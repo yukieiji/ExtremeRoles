@@ -117,6 +117,7 @@ public enum ExtremeRoleId : int
 	Forestaller,
 	Scanner,
 	Invisible,
+	Burgermon,
 
 	SpecialImpostor,
     Evolver,
@@ -396,6 +397,7 @@ public static class ExtremeRoleManager
 			{(int)ExtremeRoleId.Forestaller , new Forestaller()},
 			{(int)ExtremeRoleId.Scanner     , new ScannerRole()},
 			{(int)ExtremeRoleId.Invisible   , new InvisibleRole()},
+			{(int)ExtremeRoleId.Burgermon    , new Burgermon()},
 
 			{(int)ExtremeRoleId.SpecialImpostor, new SpecialImpostor()},
             {(int)ExtremeRoleId.Evolver        , new Evolver()},

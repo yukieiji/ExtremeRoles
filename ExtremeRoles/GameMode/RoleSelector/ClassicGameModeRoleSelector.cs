@@ -110,6 +110,7 @@ public sealed class ClassicGameModeRoleSelector : IRoleSelector
 			ExtremeRoleId.Forestaller,
 			ExtremeRoleId.Scanner,
 			ExtremeRoleId.Invisible,
+			ExtremeRoleId.Burgermon,
 
 			ExtremeRoleId.SpecialImpostor,
             ExtremeRoleId.Evolver,
