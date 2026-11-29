@@ -22,7 +22,7 @@ public sealed class SnatcherAbilityHandler
 	private readonly DoveCommonAbilityHandler handler;
 	private NormalPlayerTask? task;
 
-	private float waitTimer = 0.0f;
+	private float waitTimer = 1.0f;
 
 	public SnatcherAbilityHandler(LiberalDefaultOptionLoader option)
 	{
