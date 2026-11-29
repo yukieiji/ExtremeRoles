@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 using ExtremeRoles.Extension.Player;
@@ -12,8 +10,9 @@ using ExtremeRoles.Resources;
 
 namespace ExtremeRoles.Roles.Solo.Impostor.RemoteKiller;
 
-public sealed class RemoteKillerRobHandler(RemoteKillerStatusModel status, RemoteKillerRole role)
+public sealed class RemoteKillerRobHandler(RemoteKillerStatusModel status, RemoteKillerRole role, IResourcesProvider provider)
 {
+	private readonly IResourcesProvider provider = provider;
 	private readonly RemoteKillerStatusModel status = status;
 	private readonly RemoteKillerRole role = role;
 	private PlayerControl? currentRobTarget;
@@ -23,7 +22,7 @@ public sealed class RemoteKillerRobHandler(RemoteKillerStatusModel status, Remot
 	{
 		var behavior = new ReusableActivatingBehavior(
 			text: Tr.GetString("remoteKillerRob"),
-			img: UnityObjectLoader.LoadSpriteFromResources(ObjectPath.UmbrerFeatVirus),
+			img: provider.LoadButtonIcon(ExtremeRoleId.RemoteKiller),
 			canUse: IsUseRob,
 			ability: RobStart,
 			canActivating: IsRobCheck,
