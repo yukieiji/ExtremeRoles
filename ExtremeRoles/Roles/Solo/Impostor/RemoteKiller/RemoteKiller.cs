@@ -1,12 +1,4 @@
 
-using Hazel;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-
-using UnityEngine;
-
 using ExtremeRoles.Extension.Player;
 using ExtremeRoles.Helper;
 using ExtremeRoles.Module;
@@ -15,9 +7,17 @@ using ExtremeRoles.Module.Ability.AutoActivator;
 using ExtremeRoles.Module.CustomOption.Factory;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.SystemType;
+using ExtremeRoles.Resources;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.API.Interface.Status;
+using Hazel;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using UnityEngine;
+
 
 
 #nullable enable
@@ -285,7 +285,7 @@ public sealed class RemoteKillerRole :
 		int contactPlayerCount = loader.GetValue<RemoteKillerOption, int>(RemoteKillerOption.ContactPlayerCount);
 
 		this.statusModel = new RemoteKillerStatusModel(robRange, contactPlayerCount);
-		this.robHandler = new RemoteKillerRobHandler(this.statusModel, this);
+		this.robHandler = new RemoteKillerRobHandler(this.statusModel, this, new DefaultResourcesProvider());
 		this.purgeHandler = new RemoteKillerPurgeHandler(this.statusModel, this);
 	}
 
