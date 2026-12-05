@@ -17,31 +17,13 @@ Write-Host "Build Complete!!"
 
 Write-Host "Download BepInEx...."
 
-Invoke-WebRequest "https://builds.bepinex.dev/projects/bepinex_be/735/BepInEx-Unity.IL2CPP-win-x86-6.0.0-be.735%2B5fef357.zip" -OutFile "workspace/bepinex_x86.zip"
-Expand-Archive -Path workspace/bepinex_x86.zip -DestinationPath workspace/bepinex_x86 -Force
-
 Invoke-WebRequest "https://builds.bepinex.dev/projects/bepinex_be/735/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.735%2B5fef357.zip" -OutFile "workspace/bepinex_x64.zip"
 Expand-Archive -Path workspace/bepinex_x64.zip -DestinationPath workspace/bepinex_x64 -Force
 
 
 Write-Host "Create Packing..."
-mkdir -Path workspace/bepinex_x86/BepInEx/config -Force
-mkdir -Path workspace/bepinex_x86/BepInEx/plugins -Force
 mkdir -Path workspace/bepinex_x64/BepInEx/config -Force
 mkdir -Path workspace/bepinex_x64/BepInEx/plugins -Force
-
-
-Write-Host "Create x86 package"
-Copy-Item -Path ExtremeRoles/Resources/Config/*.cfg -Destination workspace/bepinex_x86/BepInEx/config -Force -Recurse
-
-Copy-Item -Path workspace/bepinex_x86 -Destination workspace/Itch_ExtremeRoles -Force -Recurse
-Copy-Item -Path workspace/bepinex_x86 -Destination workspace/Itch_ExtremeRolesWithSkins -Force -Recurse
-mkdir -Path workspace/dll -Force
-
-Copy-Item -Path ExtremeRoles/bin/Release/net6.0/ExtremeRoles.dll -Destination workspace/Itch_ExtremeRoles/BepInEx/plugins/ExtremeRoles.dll -Force -Recurse
-
-Copy-Item -Path ExtremeRoles/bin/Release/net6.0/ExtremeRoles.dll -Destination workspace/Itch_ExtremeRolesWithSkins/BepInEx/plugins/ExtremeRoles.dll -Force -Recurse
-Copy-Item -Path ExtremeSkins/bin/Release/net6.0/ExtremeSkins.dll -Destination workspace/Itch_ExtremeRolesWithSkins/BepInEx/plugins/ExtremeSkins.dll -Force -Recurse
 
 
 Write-Host "Create x64 package"
