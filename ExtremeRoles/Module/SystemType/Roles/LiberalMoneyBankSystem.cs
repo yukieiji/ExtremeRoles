@@ -1,9 +1,12 @@
+using System.Collections.Generic;
+
 using Hazel;
 
 using ExtremeRoles.GameMode.RoleSelector;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.GameResult;
 using ExtremeRoles.Module.Event;
+using System.Linq;
 
 #nullable enable
 
@@ -20,36 +23,22 @@ public class LiberalMoneyBankSystem(ILiberalOptionLoader option) : IDirtableSyst
 
 	private float boost = 1.0f;
 
-	public readonly DeltaInfo delta = new DeltaInfo();
+	public readonly List<DeltaInfo> delta = new List<DeltaInfo>();
 
-	public class DeltaInfo
+	public class DeltaInfo(MessageReader reader)
 	{
-		public byte PlayerId { get; private set; }
-		public LiberalMoneyHistory.Reason Reason { get; private set; }
+		public byte PlayerId { get; } = reader.ReadByte();
+		public LiberalMoneyHistory.Reason Reason { get; } = (LiberalMoneyHistory.Reason)reader.ReadByte();
 
-		public float Money { get; private set; } = 0.0f;
-		public float Boost { get; private set; } = 0.0f;
+		public float Money { get; } = reader.ReadSingle();
+		public float Boost { get; } = reader.ReadSingle();
 		
 		public bool IsDirty => this.Money > 0.0f || this.Boost > 0.0f;
-
-		public void Clear()
-		{
-			this.Money = 0.0f;
-			this.Boost = 0.0f;
-		}
 
 		public void Serialize(MessageWriter writer)
 		{
 			writer.Write(this.Money);
 			writer.Write(this.Boost);
-		}
-
-		public void Deserialize(MessageReader reader)
-		{
-			this.PlayerId = reader.ReadByte();
-			this.Reason = (LiberalMoneyHistory.Reason)reader.ReadByte();
-			this.Money = reader.ReadSingle();
-			this.Boost = reader.ReadSingle();
 		}
 	}
 
@@ -66,17 +55,29 @@ public class LiberalMoneyBankSystem(ILiberalOptionLoader option) : IDirtableSyst
 
     public void Serialize(MessageWriter writer, bool initialState)
     {
-        if (this.delta.IsDirty)
-		{
-			this.delta.Serialize(writer);
-			this.delta.Clear();
-		}
+		if (this.delta.Count > 0)
+        {
+			lock (this.delta)
+			{
+				writer.WritePacked(this.delta.Count);
+				foreach (var delta in this.delta)
+				{
+					delta.Serialize(writer);
+				}
+				this.delta.Clear();
+			}
+        }
+
 		this.IsDirty = initialState;
 	}
 
     public void Deserialize(MessageReader reader, bool initialState)
     {
-		desirialize(reader);
+		int size = reader.ReadPackedInt32();
+		for (int i = 0; i < size; i++)
+		{
+			desirialize(reader);
+		}
 		this.delta.Clear();
     }
 
@@ -105,26 +106,33 @@ public class LiberalMoneyBankSystem(ILiberalOptionLoader option) : IDirtableSyst
     public void UpdateSystem(PlayerControl player, MessageReader msgReader)
     {
 		// ホストのみ
-		desirialize(msgReader);
+		var delta = desirialize(msgReader);
 
 		Helper.Logging.Debug($"まねー: {this.Money}");
 		Helper.Logging.Debug($"ブースト: {this.boost}");
 
-		this.IsDirty = this.delta.IsDirty;
+		lock (this.delta)
+		{
+			this.delta.Add(delta);
+			this.IsDirty = this.delta.Any(d => d.IsDirty);
+		}
 	}
 
-	private void desirialize(MessageReader msgReader)
+	private DeltaInfo desirialize(MessageReader msgReader)
 	{
-		this.delta.Deserialize(msgReader);
 
-		this.boost += this.delta.Boost;
-		float amount = this.boost * this.delta.Money;
+		var delta = new DeltaInfo(msgReader);
+
+		this.boost += delta.Boost;
+		float amount = this.boost * delta.Money;
 		this.Money += amount;
-		LiberalMoneyHistory.Add(new LiberalMoneyHistory.MoneyHistory(this.delta.Reason, this.delta.PlayerId, amount));
+		LiberalMoneyHistory.Add(new LiberalMoneyHistory.MoneyHistory(delta.Reason, delta.PlayerId, amount));
 		
 		if (MeetingHud.Instance != null)
 		{
 			EventManager.Instance.Invoke(ModEvent.VisualUpdate);
 		}
+
+		return delta;
 	}
 }
