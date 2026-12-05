@@ -42,7 +42,7 @@ public sealed class TracerRole : SingleRoleBase, IRoleMeetingButtonAbility, IRol
 
 	public void CreateAbility()
 	{
-		this.CreateNormalAbilityButton(
+		this.CreateAbilityCountButton(
 			"HereticAbility", UnityObjectLoader.LoadSpriteFromResources(ObjectPath.TestButton));
 	}
 
@@ -100,6 +100,7 @@ public sealed class TracerRole : SingleRoleBase, IRoleMeetingButtonAbility, IRol
 		factory.CreateBoolOption(Option.OnMeetingAbility, true);
 		IRoleAbility.CreateAbilityCountOption(factory, 2, 15);
 		factory.CreateFloatOption(Option.Range, 0.7f, 0.1f, 5.0f, 0.1f);
+		factory.CreateBoolOption(Option.EffectOnAdmin, true);
 		factory.CreateFloatOption(Option.KillCoolPenalty, 2.0f, 0.0f, 10.0f, 0.5f);
 	}
 
