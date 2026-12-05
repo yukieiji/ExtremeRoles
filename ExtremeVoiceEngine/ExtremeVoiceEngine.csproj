@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <AnalysisLevel>preview</AnalysisLevel>
     <!--<Version>2026.9.30.0</Version>-->
-    <VersionPrefix>2026.9.30</VersionPrefix>
+    <VersionPrefix>2026.9.31</VersionPrefix>
     <VersionSuffix>AmongUsV19</VersionSuffix>
     <Description>Extreme Voice Engine for bridging Extreme Roles and Voice Engine</Description>
     <Authors>yukieiji</Authors>
