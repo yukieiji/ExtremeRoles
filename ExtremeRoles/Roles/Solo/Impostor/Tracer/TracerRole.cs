@@ -16,7 +16,7 @@ using ExtremeRoles.Roles.API.Interface.Status;
 
 namespace ExtremeRoles.Roles.Solo.Impostor.Tracer;
 
-public sealed class TracerRole : SingleRoleBase, IRoleMeetingButtonAbility, IRoleAutoBuildAbility, ITryKillTo
+public sealed class TracerRole : SingleRoleBase, IRoleMeetingButtonAbility, IRoleAutoBuildAbility, ITryKillTo, IRoleUpdate
 {
 	public ExtremeAbilityButton? Button { get; set; }
 	public override IStatusModel? Status => this.status;
@@ -76,11 +76,12 @@ public sealed class TracerRole : SingleRoleBase, IRoleMeetingButtonAbility, IRol
 
 	public bool UseAbility()
 	{
-		if (this.target == null)
+		if (this.status is null ||
+			this.target == null)
 		{
 			return false;
 		}
-		this.status?.AddTargetPlayer(this.target);
+		this.status.AddTargetPlayer(this.target);
 		return true;
 	}
 
