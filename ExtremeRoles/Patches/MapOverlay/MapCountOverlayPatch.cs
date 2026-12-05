@@ -24,7 +24,7 @@ public class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runt
 	private readonly Dictionary<SystemTypes, IReadOnlyList<int>> _playerColors = [];
 
 
-	private float? _adminTimer = 0.0f;
+	private float? _adminTimer = null;
 	private TMPro.TextMeshPro? _timerText;
 
 	private readonly IReadOnlySet<ExtremeRoleId> adminUseRole = new HashSet<ExtremeRoleId>()
@@ -56,6 +56,7 @@ public class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runt
 		{
 			Object.Destroy(_timerText);
 		}
+		_adminTimer = null;
 	}
 
 	public bool Prefix(MapCountOverlay __instance)
