@@ -34,6 +34,7 @@ using ExtremeRoles.Roles.Solo.Impostor.Nullifier;
 using ExtremeRoles.Roles.Solo.Impostor.Flasher;
 using ExtremeRoles.Roles.Solo.Impostor.RemoteKiller;
 using ExtremeRoles.Roles.Solo.Impostor.Retaliator;
+using ExtremeRoles.Roles.Solo.Impostor.Tracer;
 using ExtremeRoles.Roles.Solo.Neutral;
 using ExtremeRoles.Roles.Solo.Neutral.IronMate;
 using ExtremeRoles.Roles.Solo.Neutral.Jackal;
@@ -435,6 +436,7 @@ public static class ExtremeRoleManager
 			{(int)ExtremeRoleId.Flasher        , new FlasherRole()},
 			{(int)ExtremeRoleId.Darkpointer    , new DarkpointerRole()},
 			{(int)ExtremeRoleId.Nullifier      , new NullifierRole()},
+			{(int)ExtremeRoleId.Tracer         , new TracerRole()},
 
 			{(int)ExtremeRoleId.Alice      , new Alice()},
             {(int)ExtremeRoleId.Jackal     , new JackalRole()},

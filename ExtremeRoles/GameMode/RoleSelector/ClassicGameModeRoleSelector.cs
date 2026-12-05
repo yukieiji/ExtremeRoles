@@ -151,6 +151,7 @@ public sealed class ClassicGameModeRoleSelector : IRoleSelector
 			ExtremeRoleId.Flasher,
 			ExtremeRoleId.Darkpointer,
 			ExtremeRoleId.Nullifier,
+			ExtremeRoleId.Tracer,
 
 			ExtremeRoleId.Alice,
             ExtremeRoleId.Jackal,
