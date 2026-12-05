@@ -135,7 +135,7 @@ public sealed class Embezzle : SingleRoleBase, IRoleAutoBuildAbility, IRoleUpdat
 
 		if (totalMoneyGained > 0f)
 		{
-			LiberalMoneyBankSystem.RpcUpdateSystem(
+			LiberalMoneyBankSystem.RpcAddMoney(
 				PlayerControl.LocalPlayer.PlayerId,
 				Module.GameResult.LiberalMoneyHistory.Reason.DisguisedAccounting,
 				totalMoneyGained);

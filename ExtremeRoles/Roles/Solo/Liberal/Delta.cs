@@ -159,7 +159,7 @@ public sealed class Delta : SingleRoleBase, IRoleAutoBuildAbility, IRoleUpdate
 			float earnedMoney = diff * this.moneyPerTaskDiff;
 			if (earnedMoney > 0f)
 			{
-				LiberalMoneyBankSystem.RpcUpdateSystem(
+				LiberalMoneyBankSystem.RpcAddMoney(
 					deltaPlayerId,
 					LiberalMoneyHistory.Reason.STRMISS,
 					earnedMoney);

@@ -311,7 +311,7 @@ public sealed class Leader : SingleRoleBase, IRoleVoteModifier, IRoleUpdate, IRo
 			isLeader ? this.killSetting.LeadeKillMoney : this.killSetting.KillMoney;
 		float delta = isLeader ? this.killSetting.LeadeKillBoostDelta : 0.0f;
 
-		LiberalMoneyBankSystem.RpcUpdateSystem(source.PlayerId, LiberalMoneyHistory.Reason.AddOnKill, money, delta);
+		LiberalMoneyBankSystem.RpcAddMoney(source.PlayerId, LiberalMoneyHistory.Reason.AddOnKill, money, delta);
 	}
 
 	private void reviveIfValid(PlayerControl rolePlayer)

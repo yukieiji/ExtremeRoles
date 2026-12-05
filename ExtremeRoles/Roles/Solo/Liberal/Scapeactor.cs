@@ -42,7 +42,7 @@ public sealed class Scapeactor : SingleRoleBase, IRoleUpdate
 		if (AmongUsClient.Instance != null &&
 			AmongUsClient.Instance.AmHost)
 		{
-			LiberalMoneyBankSystem.RpcUpdateSystem(
+			LiberalMoneyBankSystem.RpcAddMoney(
 				rolePlayer.PlayerId,
 				LiberalMoneyHistory.Reason.AddOnExile,
 				this.exiledMoney);

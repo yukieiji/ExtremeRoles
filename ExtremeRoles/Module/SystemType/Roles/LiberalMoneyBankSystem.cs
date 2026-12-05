@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using Hazel;
 
@@ -6,7 +8,6 @@ using ExtremeRoles.GameMode.RoleSelector;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.GameResult;
 using ExtremeRoles.Module.Event;
-using System.Linq;
 
 #nullable enable
 
@@ -23,7 +24,8 @@ public class LiberalMoneyBankSystem(ILiberalOptionLoader option) : IDirtableSyst
 
 	private float boost = 1.0f;
 
-	public readonly List<DeltaInfo> delta = new List<DeltaInfo>();
+	public readonly List<DeltaInfo> delta = [];
+	private readonly HashSet<byte> lockedPlayerId = [];
 
 	public class DeltaInfo(MessageReader reader)
 	{
@@ -39,6 +41,29 @@ public class LiberalMoneyBankSystem(ILiberalOptionLoader option) : IDirtableSyst
 		{
 			writer.Write(this.Money);
 			writer.Write(this.Boost);
+		}
+	}
+
+	public enum Ops
+	{
+		Add,
+		Lock,
+		UnLock,
+	}
+
+	public sealed class PlayerLockReleaser(byte playerId) : IDisposable
+	{
+		private readonly byte playerId = playerId;
+
+		public void Dispose()
+		{
+			ExtremeSystemTypeManager.RpcUpdateSystemOnlyHost(
+				SystemType,
+				x =>
+				{
+					x.Write((byte)Ops.UnLock);
+					x.Write(this.playerId);
+				});
 		}
 	}
 
@@ -76,7 +101,7 @@ public class LiberalMoneyBankSystem(ILiberalOptionLoader option) : IDirtableSyst
 		int size = reader.ReadPackedInt32();
 		for (int i = 0; i < size; i++)
 		{
-			desirialize(reader);
+			addMoney(new DeltaInfo(reader));
 		}
 		this.delta.Clear();
     }
@@ -86,16 +111,17 @@ public class LiberalMoneyBankSystem(ILiberalOptionLoader option) : IDirtableSyst
 
     }
 
-	public static void RpcUpdateSystem(
+	public static void RpcAddMoney(
 		byte playerId,
 		LiberalMoneyHistory.Reason reason,
 		float deltaMoney = 0.0f,
 		float deltaBoost = 0.0f)
 	{
-		ExtremeSystemTypeManager.RpcUpdateSystem(
+		ExtremeSystemTypeManager.RpcUpdateSystemOnlyHost(
 			SystemType,
 			x =>
 			{
+				x.Write((byte)Ops.Add);
 				x.Write(playerId);
 				x.Write((byte)reason);
 				x.Write(deltaMoney);
@@ -103,10 +129,45 @@ public class LiberalMoneyBankSystem(ILiberalOptionLoader option) : IDirtableSyst
 			});
 	}
 
-    public void UpdateSystem(PlayerControl player, MessageReader msgReader)
+	public static PlayerLockReleaser GetLock(byte playerId)
+	{
+		ExtremeSystemTypeManager.RpcUpdateSystemOnlyHost(
+			SystemType,
+			x =>
+			{
+				x.Write((byte)Ops.Lock);
+				x.Write(playerId);
+			});
+		return new PlayerLockReleaser(playerId);
+	}
+
+	public void UpdateSystem(PlayerControl player, MessageReader msgReader)
     {
+		var ops = (Ops)msgReader.ReadByte();
+		switch (ops)
+		{
+			case Ops.Add:
+				var delta = new DeltaInfo(msgReader);
+				addHosetMoney(delta);
+				break;
+			case Ops.Lock:
+				this.lockedPlayerId.Add(msgReader.ReadByte());
+				break;
+			case Ops.UnLock:
+				this.lockedPlayerId.Remove(msgReader.ReadByte());
+				break;
+		}
+	}
+
+	private void addHosetMoney(DeltaInfo delta)
+	{
 		// ホストのみ
-		var delta = desirialize(msgReader);
+		if (this.lockedPlayerId.Contains(delta.PlayerId))
+		{
+			return;
+		}
+		
+		addMoney(delta);
 
 		Helper.Logging.Debug($"まねー: {this.Money}");
 		Helper.Logging.Debug($"ブースト: {this.boost}");
@@ -118,11 +179,8 @@ public class LiberalMoneyBankSystem(ILiberalOptionLoader option) : IDirtableSyst
 		}
 	}
 
-	private DeltaInfo desirialize(MessageReader msgReader)
+	private void addMoney(DeltaInfo delta)
 	{
-
-		var delta = new DeltaInfo(msgReader);
-
 		this.boost += delta.Boost;
 		float amount = this.boost * delta.Money;
 		this.Money += amount;
@@ -132,7 +190,5 @@ public class LiberalMoneyBankSystem(ILiberalOptionLoader option) : IDirtableSyst
 		{
 			EventManager.Instance.Invoke(ModEvent.VisualUpdate);
 		}
-
-		return delta;
 	}
 }

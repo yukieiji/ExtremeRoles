@@ -87,32 +87,33 @@ public sealed class Martyr : SingleRoleBase, IRoleAutoBuildAbility
 	public bool UseAbility()
 	{
 		byte selfId = PlayerControl.LocalPlayer.PlayerId;
-		List<PlayerControl> targets = Player.GetAllPlayerInRange(
+
+		var targets = Player.GetAllPlayerInRange(
 			PlayerControl.LocalPlayer, this, this.range);
+		var outcome = this.ComputeExplosion(targets, RandomGenerator.Instance);
 
-		ExplosionOutcome outcome = this.ComputeExplosion(
-			targets,
-			RandomGenerator.Instance);
-
-		foreach (byte targetId in outcome.KilledTargets)
+		using (var releaser = LiberalMoneyBankSystem.GetLock(selfId))
 		{
+			foreach (byte targetId in outcome.KilledTargets)
+			{
+				Player.RpcUncheckMurderPlayer(
+					selfId, targetId, byte.MinValue);
+				ExtremeRolesPlugin.ShipState.RpcReplaceDeadReason(
+					targetId,
+					Module.ExtremeShipStatus.ExtremeShipStatus.PlayerStatus.Explosion);
+			}
+
+			// 自身は必ず死亡(KidsWinChecker前例)
 			Player.RpcUncheckMurderPlayer(
-				selfId, targetId, byte.MinValue);
+				selfId, selfId, byte.MinValue);
 			ExtremeRolesPlugin.ShipState.RpcReplaceDeadReason(
-				targetId,
+				selfId,
 				Module.ExtremeShipStatus.ExtremeShipStatus.PlayerStatus.Explosion);
 		}
 
-		// 自身は必ず死亡(KidsWinChecker前例)
-		Player.RpcUncheckMurderPlayer(
-			selfId, selfId, byte.MinValue);
-		ExtremeRolesPlugin.ShipState.RpcReplaceDeadReason(
-			selfId,
-			Module.ExtremeShipStatus.ExtremeShipStatus.PlayerStatus.Explosion);
-
 		if (outcome.EarnedMoney > 0f)
 		{
-			LiberalMoneyBankSystem.RpcUpdateSystem(
+			LiberalMoneyBankSystem.RpcAddMoney(
 				selfId,
 				LiberalMoneyHistory.Reason.SelfBomb,
 				outcome.EarnedMoney);

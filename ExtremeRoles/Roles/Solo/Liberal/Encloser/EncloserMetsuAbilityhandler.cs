@@ -35,44 +35,48 @@ public sealed class EncloserMetsuAbilityHandler(
 
 	public bool Invoke()
 	{
+
 		var localPlayer = PlayerControl.LocalPlayer;
 		byte encloserPlayerId = localPlayer.PlayerId;
-
 		int nonLiberalKills = 0;
-		float timer = localPlayer.killTimer;
 
-		foreach (var pc in PlayerCache.AllPlayerControl)
+		using (var releaser = LiberalMoneyBankSystem.GetLock(encloserPlayerId))
 		{
-			if (pc.IsInValid())
+			float timer = localPlayer.killTimer;
+
+			foreach (var pc in PlayerCache.AllPlayerControl)
 			{
-				continue;
+				if (pc.IsInValid())
+				{
+					continue;
+				}
+
+				Vector2 pPos = pc.GetTruePosition();
+
+				if (!this.encloserStatus.IsKillPosition(pPos) ||
+					!ExtremeRoleManager.TryGetRole(pc.PlayerId, out var targetRole) ||
+					targetRole.Core.Id is ExtremeRoleId.Leader ||
+					(
+						targetRole.AbilityClass is IInvincible invincible &&
+						invincible.IsBlockKillFrom(encloserPlayerId)
+					))
+				{
+					continue;
+				}
+
+				if (!targetRole.IsLiberal())
+				{
+					nonLiberalKills++;
+				}
+
+				Player.RpcUncheckMurderPlayer(encloserPlayerId, pc.PlayerId, byte.MinValue);
 			}
-
-			Vector2 pPos = pc.GetTruePosition();
-
-			if (!this.encloserStatus.IsKillPosition(pPos) ||
-				!ExtremeRoleManager.TryGetRole(pc.PlayerId, out var targetRole) ||
-				targetRole.Core.Id is ExtremeRoleId.Leader ||
-				(
-					targetRole.AbilityClass is IInvincible invincible &&
-					invincible.IsBlockKillFrom(encloserPlayerId)
-				))
-			{
-				continue;
-			}
-
-			if (!targetRole.IsLiberal())
-			{
-				nonLiberalKills++;
-			}
-
-			Player.RpcUncheckMurderPlayer(encloserPlayerId, pc.PlayerId, byte.MinValue);
 		}
 
 		if (nonLiberalKills > 0)
 		{
 			float totalMoney = nonLiberalKills * this.encloserStatus.MetsuKillMoney;
-			LiberalMoneyBankSystem.RpcUpdateSystem(
+			LiberalMoneyBankSystem.RpcAddMoney(
 				encloserPlayerId,
 				LiberalMoneyHistory.Reason.AddOnKill,
 				totalMoney,
