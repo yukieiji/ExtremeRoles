@@ -38,11 +38,11 @@ public sealed class EncloserMetsuAbilityHandler(
 
 		var localPlayer = PlayerControl.LocalPlayer;
 		byte encloserPlayerId = localPlayer.PlayerId;
+		float timer = localPlayer.killTimer;
 		int nonLiberalKills = 0;
 
 		using (var releaser = LiberalMoneyBankSystem.GetLock(encloserPlayerId))
 		{
-			float timer = localPlayer.killTimer;
 
 			foreach (var pc in PlayerCache.AllPlayerControl)
 			{

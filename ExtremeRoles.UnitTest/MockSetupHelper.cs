@@ -46,15 +46,6 @@ public static class MockSetupHelper
         }
     }
 
-    public static void SetupSecurityLogHelpers()
-    {
-        if (MockSecurityLogEntryCtorHelper.Instance == null)
-        {
-            var mockCtor = new Mock<MockSecurityLogEntryCtorHelper>();
-            MockSecurityLogEntryCtorHelper.Instance = mockCtor.Object;
-        }
-    }
-
     public static void SetupGameObjectExtensionsHelpers()
     {
         if (MockGameObjectExtensionsSetLocalXHelper.Instance == null)
@@ -627,7 +618,7 @@ public static class MockSetupHelper
     {
         try
         {
-            var tempCfg = Path.Combine(Path.GetTempPath(), "bepinex.cfg");
+            string tempCfg = Path.Combine(Path.GetTempPath(), "bepinex.cfg");
             var setBepInExConfigPath = typeof(BepInEx.Paths).GetMethod("set_BepInExConfigPath", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
             setBepInExConfigPath?.Invoke(null, new object[] { tempCfg });
 

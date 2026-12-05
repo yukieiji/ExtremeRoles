@@ -2,6 +2,7 @@ using System;
 using ExtremeRoles.Helper;
 using ExtremeRoles.Module;
 using ExtremeRoles.Resources;
+using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.Solo.Impostor.RemoteKiller;
 using Hazel;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
@@ -115,6 +116,15 @@ public sealed class RemoteKillerHandlerTests
 		var mockMinigameHelper = new Mock<MockMinigameget_InstanceHelper>();
 		mockMinigameHelper.Setup(x => x.Invoke()).Returns(minigame!);
 		MockMinigameget_InstanceHelper.Instance = mockMinigameHelper.Object;
+	}
+
+	private static IResourcesProvider CreateMockResourcesProvider()
+	{
+		var mockSprite = new Mock<Sprite>(IntPtr.Zero);
+		var mockProvider = new Mock<IResourcesProvider>();
+		mockProvider.Setup(p => p.LoadButtonIcon(It.IsAny<ExtremeRoleId>()))
+			.Returns(mockSprite.Object);
+		return mockProvider.Object;
 	}
 
 	private static void SetupCommonSingletonsMock()
@@ -237,7 +247,8 @@ public sealed class RemoteKillerHandlerTests
 		// Arrange
 		var status = new RemoteKillerStatusModel(1.5f, 1);
 		var role = new RemoteKillerRole();
-		var handler = new RemoteKillerRobHandler(status, role);
+		IResourcesProvider provider = CreateMockResourcesProvider();
+		var handler = new RemoteKillerRobHandler(status, role, provider);
 
 		// Act
 		var behavior = handler.CreateBehavior(30.0f, 2.5f);
@@ -253,7 +264,8 @@ public sealed class RemoteKillerHandlerTests
 		// Arrange
 		var status = new RemoteKillerStatusModel(1.5f, 1);
 		var role = new RemoteKillerRole();
-		var handler = new RemoteKillerRobHandler(status, role);
+		IResourcesProvider provider = CreateMockResourcesProvider();
+		var handler = new RemoteKillerRobHandler(status, role, provider);
 
 		// Act
 		bool canUse = handler.IsUseRob();
@@ -268,7 +280,8 @@ public sealed class RemoteKillerHandlerTests
 		// Arrange
 		var status = new RemoteKillerStatusModel(1.5f, 1);
 		var role = new RemoteKillerRole();
-		var handler = new RemoteKillerRobHandler(status, role);
+		IResourcesProvider provider = CreateMockResourcesProvider();
+		var handler = new RemoteKillerRobHandler(status, role, provider);
 
 		// Act
 		bool isChecking = handler.IsRobCheck();
@@ -283,7 +296,8 @@ public sealed class RemoteKillerHandlerTests
 		// Arrange
 		var status = new RemoteKillerStatusModel(1.5f, 1);
 		var role = new RemoteKillerRole();
-		var handler = new RemoteKillerRobHandler(status, role);
+		IResourcesProvider provider = CreateMockResourcesProvider();
+		var handler = new RemoteKillerRobHandler(status, role, provider);
 
 		var mockTarget = new Mock<PlayerControl>(IntPtr.Zero);
 		mockTarget.SetupGet(p => p.PlayerId).Returns((byte)2);
@@ -304,7 +318,8 @@ public sealed class RemoteKillerHandlerTests
 		// Arrange
 		var status = new RemoteKillerStatusModel(1.5f, 1);
 		var role = new RemoteKillerRole();
-		var handler = new RemoteKillerRobHandler(status, role);
+		IResourcesProvider provider = CreateMockResourcesProvider();
+		var handler = new RemoteKillerRobHandler(status, role, provider);
 
 		var mockTarget = new Mock<PlayerControl>(IntPtr.Zero);
 		var field = typeof(RemoteKillerRobHandler).GetField("currentRobTarget", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
@@ -324,7 +339,8 @@ public sealed class RemoteKillerHandlerTests
 		// Arrange
 		var status = new RemoteKillerStatusModel(1.5f, 1);
 		var role = new RemoteKillerRole();
-		var handler = new RemoteKillerRobHandler(status, role);
+		IResourcesProvider provider = CreateMockResourcesProvider();
+		var handler = new RemoteKillerRobHandler(status, role, provider);
 
 		// Act & Assert (target 99 does not exist)
 		handler.RecordTargetContacts(99);
