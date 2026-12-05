@@ -16,7 +16,7 @@ using ExtremeRoles.Roles.API.Interface.Status;
 
 namespace ExtremeRoles.Roles.Solo.Impostor.Tracer;
 
-public sealed class TracerRole : SingleRoleBase, IRoleMeetingButtonAbility, IRoleAutoBuildAbility
+public sealed class TracerRole : SingleRoleBase, IRoleMeetingButtonAbility, IRoleAutoBuildAbility, ITryKillTo
 {
 	public ExtremeAbilityButton? Button { get; set; }
 	public override IStatusModel? Status => this.status;
@@ -146,6 +146,16 @@ public sealed class TracerRole : SingleRoleBase, IRoleMeetingButtonAbility, IRol
 			this.status.AddTargetPlayer(instance.PlayerId);
 			countBehavior.SetAbilityCount(countBehavior.AbilityCount - 1);
 		};
+
+	public bool TryRolePlayerKillTo(PlayerControl rolePlayer, PlayerControl targetPlayer)
+	{
+		if (this.status is not null &&
+			this.status.IsTargetPlayer(targetPlayer.PlayerId))
+		{
+			this.status.AddOffset();
+		}
+		return false;
+	}
 
 	public Sprite AbilityImage => UnityObjectLoader.LoadSpriteFromResources(ObjectPath.TestButton);
 }
