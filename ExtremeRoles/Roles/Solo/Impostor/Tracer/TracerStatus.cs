@@ -3,16 +3,30 @@ using System.Collections.Generic;
 
 namespace ExtremeRoles.Roles.Solo.Impostor.Tracer;
 
-public sealed class TracerStatus(float range, bool useMeetingButton, bool effectOnAdmin) : IStatusModel
+public sealed class TracerStatus(float range, bool useMeetingButton, float killCoolOffset, bool effectOnAdmin) : IStatusModel, IKillCoolOffset
 {
 	public bool UseMeetingButton { get; } = useMeetingButton;
 	public float Range { get; } = range;
+	
+	public float Offset { get; private set; } = 0f;
+
 	public bool EffectOnAdmin { get; } = effectOnAdmin;
 
+	private readonly float offset = killCoolOffset;
 	private readonly List<PlayerControl> targetPlayer = [];
 	private readonly HashSet<byte> targetPlayerId = [];
 	
 	public IReadOnlyList<PlayerControl> TargetPlayer => this.targetPlayer;
+
+	public void AddOffset()
+	{
+		this.Offset += offset;
+	}
+
+	public void Reset()
+	{
+		this.Offset = 0f;
+	}
 
 	public bool IsTargetPlayer(byte playerId) => this.targetPlayerId.Contains(playerId);
 
