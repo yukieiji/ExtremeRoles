@@ -74,24 +74,27 @@ public interface IIntroRunner
 		GameProgressSystem.Current = GameProgressSystem.Progress.RoleSetUpStart;
 		if (AmongUsClient.Instance.AmHost)
         {
-			RPCOperator.Call(localPlayer.NetId, RPCOperator.Command.Initialize);
+			// オプションのSync待ち
+			var mng = GameManager.Instance;
+			if (mng != null &&
+				mng.TryGetComponent<LazyOptionSyncer>(out var syncer))
+			{
+				while (syncer.Wait)
+				{
+					yield return null;
+				}
+			}
+
+			// クライアントのオプションロードと初期化処理が同時に発生しないように、1フレーム待機後初期化処理を先行させる
+			yield return null;
 			RPCOperator.Initialize();
+
+			RPCOperator.Call(localPlayer.NetId, RPCOperator.Command.Initialize);
 
 			var assignee = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<IRoleAssignee>();
 
 			if (!isAllPlyerDummy())
             {
-				// オプションのSync待ち
-				var mng = GameManager.Instance;
-				if (mng != null &&
-					mng.TryGetComponent<LazyOptionSyncer>(out var syncer))
-				{
-					while (syncer.Wait)
-					{
-						yield return null;
-					}
-				}
-
 				RoleAssignCheckPoint.RpcCheckpoint();
 				// ホストは全員の処理が終わるまで待つ
 				do
@@ -111,8 +114,8 @@ public interface IIntroRunner
 		}
         else
         {
-            // クライアントはここでオプション値を読み込むことで待ち時間を短く見せるトリック
-            OptionManager.Load();
+			// クライアントはここでオプション値を読み込むことで待ち時間を短く見せるトリック
+			OptionManager.Load();
 
             // ラグも有るかもしれないで1フレーム待機
             yield return null;
@@ -127,8 +130,6 @@ public interface IIntroRunner
             yield return null;
         }
 		loadingAnimation.SetActive(false);
-
-		yield break;
     }
 
     private static bool isAllPlyerDummy()

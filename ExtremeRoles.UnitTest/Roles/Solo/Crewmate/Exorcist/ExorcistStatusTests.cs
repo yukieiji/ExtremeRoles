@@ -11,7 +11,8 @@ using Xunit;
 
 namespace ExtremeRoles.UnitTest.Roles.Solo.Crewmate.Exorcist;
 
-public class ExorcistStatusTests
+[Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
+public class ExorcistStatusTests : IDisposable
 {
     public ExorcistStatusTests()
     {
@@ -36,6 +37,22 @@ public class ExorcistStatusTests
                 .Returns(Array.Empty<Collider2D>());
             UnityEngine.MockPhysics2DOverlapCircleAllHelper.Instance = mockOverlap.Object;
         }
+    }
+
+    public void Dispose()
+    {
+        // クラス間で共有されるクライアントモックの呼び出し履歴を引き継がないよう、空の新規モックに差し替える
+        SetupIsolatedAmongUsClientMock();
+    }
+
+    // 共有モックの呼び出し履歴に汚染されず、RPCの送受信回数を厳密に検証するための新規モック設定
+    private static Mock<AmongUsClient> SetupIsolatedAmongUsClientMock()
+    {
+        var mockClient = new Mock<AmongUsClient>(IntPtr.Zero);
+        var mockClientHelper = new Mock<MockAmongUsClientget_InstanceHelper>();
+        mockClientHelper.Setup(h => h.Invoke()).Returns(mockClient.Object);
+        MockAmongUsClientget_InstanceHelper.Instance = mockClientHelper.Object;
+        return mockClient;
     }
 
     [Fact]
@@ -77,7 +94,7 @@ public class ExorcistStatusTests
     public void FrameUpdate_WhenAwakeTaskGageIsZeroOrLess_DoesNotSendRpcNorChangeGage()
     {
         // Arrange
-        var clientMock = MockSetupHelper.SetupAmongUsClientMock();
+        var clientMock = SetupIsolatedAmongUsClientMock();
         var status = new ExorcistStatus(0.0f, 2.0f);
         var mockPlayer = new Mock<PlayerControl>(IntPtr.Zero);
 
@@ -93,7 +110,7 @@ public class ExorcistStatusTests
     public void FrameUpdate_WhenTaskGageIsLessThanAwakeGage_DoesNotSendRpcAndIsFakeImpostorRemainsFalse()
     {
         // Arrange
-        var clientMock = MockSetupHelper.SetupAmongUsClientMock();
+        var clientMock = SetupIsolatedAmongUsClientMock();
         var status = new ExorcistStatus(0.5f, 2.0f);
 
         var mockPlayerInfo = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
@@ -128,7 +145,7 @@ public class ExorcistStatusTests
         var mockLocalPlayer = MockSetupHelper.SetupPlayerControlMocks();
         mockLocalPlayer.SetupGet(p => p.NetId).Returns(55u);
 
-        var clientMock = MockSetupHelper.SetupAmongUsClientMock();
+        var clientMock = SetupIsolatedAmongUsClientMock();
         var mockWriter = new Mock<MessageWriter>(IntPtr.Zero);
         clientMock.Setup(c => c.StartRpcImmediately(It.IsAny<uint>(), It.IsAny<byte>(), It.IsAny<SendOption>(), It.IsAny<int>()))
             .Returns(mockWriter.Object);
