@@ -46,12 +46,19 @@ public class CounterAreaUpdatePatchBody(IGameRuntime runtime, MapCountOverlayUpd
 		}
 		for (int i = 0; i < __instance.myIcons.Count; i++)
 		{
-			PoolableBehavior icon = __instance.myIcons[i];
-			if (icon.TryGetComponent<SpriteRenderer>(out var renderer) &&
-				colors.Length > i)
+			if (!__instance.myIcons[i].TryGetComponent<SpriteRenderer>(out var renderer))
+			{
+				continue;
+			}
+
+			if (colors.Length > i)
 			{
 				renderer.material = Object.Instantiate(defaultMat);
 				PlayerMaterial.SetColors(colors[i], renderer);
+			}
+			else
+			{
+				renderer.material = defaultMat;
 			}
 		}
 	}
