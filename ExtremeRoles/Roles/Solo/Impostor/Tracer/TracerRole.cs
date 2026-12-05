@@ -1,3 +1,7 @@
+using System;
+
+using UnityEngine;
+
 using ExtremeRoles.Helper;
 using ExtremeRoles.Module.Ability;
 using ExtremeRoles.Module.Ability.Behavior.Interface;
@@ -7,8 +11,6 @@ using ExtremeRoles.Resources;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.API.Interface.Status;
-using System;
-using UnityEngine;
 
 #nullable enable
 
@@ -60,6 +62,7 @@ public sealed class TracerRole : SingleRoleBase, IRoleMeetingButtonAbility, IRol
 
 	public void ResetOnMeetingStart()
 	{
+		this.status?.Reset();
 		this.TracerAbility?.SetActive(false);
 	}
 
@@ -107,6 +110,7 @@ public sealed class TracerRole : SingleRoleBase, IRoleMeetingButtonAbility, IRol
 		this.status = new TracerStatus(
 			loader.GetValue<Option, float>(Option.Range),
 			loader.GetValue<Option, bool>(Option.OnMeetingAbility),
+			loader.GetValue<Option, float>(Option.KillCoolPenalty),
 			loader.GetValue<Option, bool>(Option.EffectOnAdmin));
 		this.TracerAbility = new TracerAbility(this.status);
 		this.AbilityClass = this.TracerAbility;
