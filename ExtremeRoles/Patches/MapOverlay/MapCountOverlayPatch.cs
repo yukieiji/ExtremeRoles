@@ -8,6 +8,7 @@ using ExtremeRoles.Roles.Solo.Impostor.Tracer;
 using HarmonyLib;
 using Microsoft.Extensions.DependencyInjection;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 
@@ -128,9 +129,9 @@ public interface IPlayerColorContainer
 	public void Flash(SystemTypes roomType, IReadOnlyList<int> colorIds);
 }
 
-public sealed class AwakeSupervisorPlayerColorContainer(Dictionary<SystemTypes, IReadOnlyList<int>> colors) : IPlayerColorContainer
+public sealed class AwakeSupervisorPlayerColorContainer(Dictionary<SystemTypes, int[]> colors) : IPlayerColorContainer
 {
-	private readonly Dictionary<SystemTypes, IReadOnlyList<int>> _playerColors = colors;
+	private readonly Dictionary<SystemTypes, int[]> _playerColors = colors;
 	private readonly List<int> _colorIds = [];
 
 	public void Add(DeadBody deadBody)
@@ -152,7 +153,7 @@ public sealed class AwakeSupervisorPlayerColorContainer(Dictionary<SystemTypes, 
 
 	public void Flash(SystemTypes roomType)
 	{
-		this._playerColors.Add(roomType, this._colorIds);
+		this._playerColors.Add(roomType, this._colorIds.ToArray());
 		this._colorIds.Clear();
 	}
 
@@ -165,9 +166,9 @@ public sealed class AwakeSupervisorPlayerColorContainer(Dictionary<SystemTypes, 
 
 public sealed class TracerPlayerColorContainer(
 	TracerStatus tracerStatus,
-	Dictionary<SystemTypes, IReadOnlyList<int>> colors) : IPlayerColorContainer
+	Dictionary<SystemTypes, int[]> colors) : IPlayerColorContainer
 {
-	private readonly Dictionary<SystemTypes, IReadOnlyList<int>> _playerColors = colors;
+	private readonly Dictionary<SystemTypes, int[]> _playerColors = colors;
 	private List<int> targetPlayerColorId = [];
 
 	public void Add(DeadBody deadBody)
@@ -190,7 +191,7 @@ public sealed class TracerPlayerColorContainer(
 	{
 		if (this.targetPlayerColorId.Count > 0)
 		{
-			this._playerColors.Add(roomType, this.targetPlayerColorId);
+			this._playerColors.Add(roomType, this.targetPlayerColorId.ToArray());
 		}
 	}
 
@@ -205,8 +206,8 @@ public class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runt
 	private readonly IGameRuntime _runtime = runtime;
 
 
-	public IReadOnlyDictionary<SystemTypes, IReadOnlyList<int>> PlayerColors => _playerColors;
-	private readonly Dictionary<SystemTypes, IReadOnlyList<int>> _playerColors = [];
+	public IReadOnlyDictionary<SystemTypes, int[]> PlayerColors => _playerColors;
+	private readonly Dictionary<SystemTypes, int[]> _playerColors = [];
 
 
 	private float? _adminTimer = null;
@@ -394,8 +395,6 @@ public class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runt
 [HarmonyPatch(typeof(MapCountOverlay), nameof(MapCountOverlay.Update))]
 public static class MapCountOverlayUpdatePatch
 {
-	public static IReadOnlyDictionary<SystemTypes, IReadOnlyList<int>> PlayerColor => MapCountOverlayUpdatePatchBody.Instance.PlayerColors;
-
 	public static bool Prefix(MapCountOverlay __instance)
 		=> MapCountOverlayUpdatePatchBody.Instance.Prefix(__instance);
 
