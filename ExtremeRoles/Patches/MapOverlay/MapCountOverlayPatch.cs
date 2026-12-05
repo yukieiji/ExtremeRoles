@@ -192,7 +192,6 @@ public sealed class TracerPlayerColorContainer(
 		if (this.targetPlayerColorId.Count > 0)
 		{
 			this._playerColors.Add(roomType, this.targetPlayerColorId.ToArray());
-			this.targetPlayerColorId.Clear();
 		}
 	}
 
