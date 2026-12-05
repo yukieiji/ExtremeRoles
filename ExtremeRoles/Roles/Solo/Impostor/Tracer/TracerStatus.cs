@@ -18,6 +18,9 @@ public sealed class TracerStatus(float range, bool useMeetingButton, float killC
 	
 	public IReadOnlyList<PlayerControl> TargetPlayer => this.targetPlayer;
 
+	public bool IsAdminTargetPlayer(PlayerControl player)
+		=> this.EffectOnAdmin && this.IsTargetPlayer(player.PlayerId);
+
 	public void AddOffset()
 	{
 		this.Offset += offset;
