@@ -1476,6 +1476,6 @@ ExR等を最低限の機能のみで起動しています</value>
     <value>&lt;color=#F9F06F&gt;リベラル役職設定&lt;/color&gt;</value>
   </data>
   <data name="LiberalSettingCanSeeOtherLiberal" xml:space="preserve">
-    <value>リベラル同士の確認</value>
+    <value>リベラル同士の視認</value>
   </data>
 </root>
