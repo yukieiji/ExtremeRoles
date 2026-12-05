@@ -157,6 +157,7 @@ public enum ExtremeRoleId : int
 	Flasher,
 	Darkpointer,
 	Nullifier,
+	Tracer,
 
 	Alice,
     Jackal,

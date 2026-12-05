@@ -54,7 +54,10 @@ public sealed class Arrow
 
 	public void UpdateTarget(Vector3? target = null)
 	{
-		if (this.arrowBehaviour == null) { return; }
+		if (this.arrowBehaviour == null)
+		{
+			return;
+		}
 
 		if (target.HasValue)
 		{
@@ -66,14 +69,20 @@ public sealed class Arrow
 
 	public void Clear()
 	{
-		if (this.arrowBehaviour == null) { return; }
+		if (this.arrowBehaviour == null)
+		{
+			return;
+		}
 
 		Object.Destroy(
 			this.arrowBehaviour.gameObject);
 	}
 	public void SetActive(bool active)
 	{
-		if (this.arrowBehaviour == null) { return; }
+		if (this.arrowBehaviour == null)
+		{
+			return;
+		}
 
 		this.arrowBehaviour.gameObject.SetActive(active);
 	}
