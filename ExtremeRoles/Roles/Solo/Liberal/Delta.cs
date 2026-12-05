@@ -44,7 +44,7 @@ public sealed class Delta : SingleRoleBase, IRoleAutoBuildAbility, IRoleUpdate
 	public void CreateAbility()
 	{
 		this.CreateAbilityCountButton(
-			"DeltaAbilityName",
+			"DeltaAbility",
 			UnityObjectLoader.LoadFromResources(ExtremeRoleId.Delta));
 		this.Button.SetLabelToCrewmate();
 	}
@@ -161,7 +161,7 @@ public sealed class Delta : SingleRoleBase, IRoleAutoBuildAbility, IRoleUpdate
 			{
 				LiberalMoneyBankSystem.RpcAddMoney(
 					deltaPlayerId,
-					LiberalMoneyHistory.Reason.STRMISS,
+					LiberalMoneyHistory.Reason.DeltaAbility,
 					earnedMoney);
 			}
 		}

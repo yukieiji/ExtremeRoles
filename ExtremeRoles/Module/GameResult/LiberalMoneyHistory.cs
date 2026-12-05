@@ -17,6 +17,7 @@ public static class LiberalMoneyHistory
 		DisguisedAccounting,
 		SelfBomb,
 		AddOnExile,
+		DeltaAbility,
 		STRMISS,
 	}
 

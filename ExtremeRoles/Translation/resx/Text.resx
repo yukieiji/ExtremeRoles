@@ -1478,4 +1478,7 @@ ExR等を最低限の機能のみで起動しています</value>
   <data name="LiberalSettingCanSeeOtherLiberal" xml:space="preserve">
     <value>リベラル同士の視認</value>
   </data>
+  <data name="AddOnExile" xml:space="preserve">
+    <value>追放</value>
+  </data>
 </root>

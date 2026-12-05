@@ -419,7 +419,7 @@ Extreme Rolesの各役職の共通設定が適用できるリベラル
   <data name="DeltaAbilityCount" xml:space="preserve">
     <value>「ディスパリティ」の使用回数</value>
   </data>
-  <data name="DeltaAbilityName" xml:space="preserve">
+  <data name="DeltaAbility" xml:space="preserve">
     <value>ディスパリティ</value>
   </data>
   <data name="Snatcher" xml:space="preserve">
