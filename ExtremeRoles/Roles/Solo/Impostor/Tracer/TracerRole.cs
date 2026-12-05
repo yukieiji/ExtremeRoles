@@ -154,7 +154,7 @@ public sealed class TracerRole : SingleRoleBase, IRoleMeetingButtonAbility, IRol
 		{
 			this.status.AddOffset();
 		}
-		return false;
+		return true;
 	}
 
 	public Sprite AbilityImage => UnityObjectLoader.LoadSpriteFromResources(ObjectPath.TestButton);
