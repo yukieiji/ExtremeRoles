@@ -43,6 +43,8 @@ public sealed class DeltaTests
 		SetupLobbyBehaviourMock();
 
 		mockClient = MockSetupHelper.SetupAmongUsClientMock();
+		// クライアント起点のRPC送信パス（UpdateExtremeSystemType RPC）を検証するため、ホスト状態を明示的に固定する
+		mockClient.SetupGet(c => c.AmHost).Returns(false);
 		var mockWriter = new Mock<MessageWriter>(IntPtr.Zero);
 		mockClient.Setup(c => c.StartRpcImmediately(It.IsAny<uint>(), It.IsAny<byte>(), It.IsAny<SendOption>(), It.IsAny<int>()))
 			.Returns(mockWriter.Object);

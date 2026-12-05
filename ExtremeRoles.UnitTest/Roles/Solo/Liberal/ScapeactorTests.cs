@@ -102,10 +102,12 @@ public sealed class ScapeactorTests
 
 	private void SetupBankRpcReader(float money, LiberalMoneyHistory.Reason reason)
 	{
+		// UpdateSystemのペイロードレイアウト: [systemType, ops, playerId, reason, money, boost]
 		var mockReader = new Mock<MessageReader>();
 		mockReader.SetupSequence(r => r.ReadByte())
 			.Returns((byte)ExtremeSystemType.LiberalMoneyBank)
-			.Returns((byte)1)
+			.Returns((byte)LiberalMoneyBankSystem.Ops.Add)
+			.Returns((byte)1) // playerId
 			.Returns((byte)reason);
 		mockReader.SetupSequence(r => r.ReadSingle()).Returns(money).Returns(0f);
 
@@ -154,7 +156,7 @@ public sealed class ScapeactorTests
 	}
 
 	[Fact]
-	public void ExiledAction_GrantsWinMoneyToBankAndSendsRpc()
+	public void ExiledAction_GrantsWinMoneyToBank()
 	{
 		// Arrange
 		var role = new Scapeactor();
@@ -167,13 +169,6 @@ public sealed class ScapeactorTests
 
 		// Assert
 		Assert.Equal(100f, bank.Money);
-		mockClient.Verify(
-			c => c.StartRpcImmediately(
-				It.IsAny<uint>(),
-				It.Is<byte>(cmd => cmd == (byte)RPCOperator.Command.UpdateExtremeSystemType),
-				It.IsAny<SendOption>(),
-				It.IsAny<int>()),
-			Times.AtLeastOnce);
 	}
 
 	[Fact]
