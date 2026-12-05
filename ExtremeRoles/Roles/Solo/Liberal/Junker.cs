@@ -94,7 +94,7 @@ public sealed class Junker : SingleRoleBase, IRoleAutoBuildAbility
         AutoParentSetOptionCategoryFactory factory)
     {
         IRoleAbility.CreateAbilityCountOption(
-            factory, 2, 5);
+            factory, 2, 5, 5.0f);
 
         factory.CreateFloatOption(
             Option.Range,
