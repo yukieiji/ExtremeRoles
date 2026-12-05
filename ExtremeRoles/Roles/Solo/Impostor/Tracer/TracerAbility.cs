@@ -17,7 +17,7 @@ public sealed class TracerAbility(TracerStatus status) : IAbility
 		{
 			this.Main.SetActive(active);
 		}
-		public void UpdateTarget(Vector2 position)
+		public void UpdateTarget(Vector3 position)
 		{
 			this.Main.UpdateTarget(position);
 		}
@@ -51,8 +51,8 @@ public sealed class TracerAbility(TracerStatus status) : IAbility
 
 				var pos = player.GetTruePosition();
 				arrow.UpdateTarget(pos);
-				float magnitude = (rolePlayerPos - pos).magnitude;
 
+				float magnitude = (rolePlayerPos - pos).magnitude;
 				arrow.SetText(Design.ColoredString(Color.black, $"{magnitude:0.0}"));
 			}
 			else if (this.arrows.TryGetValue(player.PlayerId, out var arrow))
@@ -97,6 +97,7 @@ public sealed class TracerAbility(TracerStatus status) : IAbility
 		text.alignment = TMPro.TextAlignmentOptions.Center;
 		text.transform.localPosition = new Vector3(0.0f, 0.0f, -800f);
 		text.transform.localScale = new Vector3(1.0f, 1.0f, 1.0f);
+		text.gameObject.SetActive(true);
 
 		return new PlayerArrow(playerArrow, text);
 	}
