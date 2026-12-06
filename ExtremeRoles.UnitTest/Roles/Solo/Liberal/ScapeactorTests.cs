@@ -152,7 +152,7 @@ public sealed class ScapeactorTests
 		// Assert
 		Assert.True(role.IsLiberal());
 		Assert.True(role.HasTask);
-		Assert.Equal("Sc", role.GetRoleTag());
+		Assert.Equal("Sa", role.GetRoleTag());
 	}
 
 	[Fact]
