@@ -57,7 +57,7 @@ public class YardbirdRoleTests
 	}
 
 	[Fact]
-	public void Constructor_WhenLocalPlayerIsTarget_InitializesTasksAndMoveSpeed()
+	public void Constructor_WhenLocalPlayerIsTarget_InitializesTasksAndSpeedSystem()
 	{
 		byte localPlayerId = 1;
 		var localPlayerMock = MockSetupHelper.SetupPlayerControlMocks();
@@ -75,11 +75,15 @@ public class YardbirdRoleTests
 			Sab: true
 		);
 
+		// Act
 		var yardbird = new Yardbird(optionLoaderMock.Object, localPlayerId, option);
+		bool hasSpeed = PlayerSpeedSystem.Get().TryGetSpeed(localPlayerId, out float speed);
 
+		// Assert
 		Assert.NotNull(yardbird);
 		Assert.Equal(ExtremeRoleId.Yardbird, yardbird.Core.Id);
-		Assert.Equal(1.2f, yardbird.MoveSpeed);
+		Assert.True(hasSpeed);
+		Assert.Equal(1.2f, speed);
 		Assert.True(yardbird.CanUseAdmin);
 		Assert.True(yardbird.CanUseSecurity);
 		Assert.True(yardbird.CanUseVital);
@@ -107,10 +111,14 @@ public class YardbirdRoleTests
 			Sab: false
 		);
 
+		// Act
 		var yardbird = new Yardbird(optionLoaderMock.Object, targetPlayerId, option);
+		bool hasSpeed = PlayerSpeedSystem.Get().TryGetSpeed(localPlayerId, out float speed);
 
+		// Assert
 		Assert.NotNull(yardbird);
-		Assert.Equal(0.8f, yardbird.MoveSpeed);
+		Assert.False(hasSpeed);
+		Assert.Equal(0.0f, speed);
 		Assert.False(yardbird.CanUseAdmin);
 		Assert.False(yardbird.CanUseSecurity);
 		Assert.False(yardbird.CanUseVital);
