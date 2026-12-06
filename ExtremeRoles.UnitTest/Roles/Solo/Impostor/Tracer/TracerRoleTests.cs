@@ -234,7 +234,6 @@ public sealed class TracerRoleTests
 	{
 		var role = new TracerRole();
 		var mockVoteArea = new Mock<PlayerVoteArea>(IntPtr.Zero);
-		mockVoteArea.SetupGet(p => p.PlayerId).Returns((byte)2);
 
 		// Act
 		bool blocked = role.IsBlockMeetingButtonAbility(mockVoteArea.Object);
@@ -249,7 +248,6 @@ public sealed class TracerRoleTests
 		var role = new TracerRole();
 		SetStatus(role, CreateStatus(useMeetingButton: false));
 		var mockVoteArea = new Mock<PlayerVoteArea>(IntPtr.Zero);
-		mockVoteArea.SetupGet(p => p.PlayerId).Returns((byte)2);
 
 		// Act
 		bool blocked = role.IsBlockMeetingButtonAbility(mockVoteArea.Object);
@@ -264,7 +262,6 @@ public sealed class TracerRoleTests
 		var role = new TracerRole();
 		SetStatus(role, CreateStatus());
 		var mockVoteArea = new Mock<PlayerVoteArea>(IntPtr.Zero);
-		mockVoteArea.SetupGet(p => p.PlayerId).Returns((byte)2);
 
 		// Act
 		bool blocked = role.IsBlockMeetingButtonAbility(mockVoteArea.Object);
@@ -280,7 +277,6 @@ public sealed class TracerRoleTests
 		SetStatus(role, CreateStatus());
 		role.Button = CreateButton(new DummyBehavior());
 		var mockVoteArea = new Mock<PlayerVoteArea>(IntPtr.Zero);
-		mockVoteArea.SetupGet(p => p.PlayerId).Returns((byte)2);
 
 		// Act
 		bool blocked = role.IsBlockMeetingButtonAbility(mockVoteArea.Object);
@@ -296,7 +292,6 @@ public sealed class TracerRoleTests
 		SetStatus(role, CreateStatus());
 		role.Button = CreateButton(CreateCountBehavior(0));
 		var mockVoteArea = new Mock<PlayerVoteArea>(IntPtr.Zero);
-		mockVoteArea.SetupGet(p => p.PlayerId).Returns((byte)2);
 
 		// Act
 		bool blocked = role.IsBlockMeetingButtonAbility(mockVoteArea.Object);
@@ -308,13 +303,13 @@ public sealed class TracerRoleTests
 	[Fact]
 	public void IsBlockMeetingButtonAbility_WhenAlreadyMarkedPlayer_ReturnsTrue()
 	{
+		// PlayerVoteArea.PlayerId の InnerNet.PlayerId 変換はテスト環境ではスタブ化され既定値(0)として読まれるため、対象 ID に 0 を使う
 		var role = new TracerRole();
 		var status = CreateStatus();
 		SetStatus(role, status);
-		status.AddTargetPlayer(CreatePlayerMock(2).Object);
+		status.AddTargetPlayer(CreatePlayerMock(0).Object);
 		role.Button = CreateButton(CreateCountBehavior(2));
 		var mockVoteArea = new Mock<PlayerVoteArea>(IntPtr.Zero);
-		mockVoteArea.SetupGet(p => p.PlayerId).Returns((byte)2);
 
 		// Act
 		bool blocked = role.IsBlockMeetingButtonAbility(mockVoteArea.Object);
@@ -330,7 +325,6 @@ public sealed class TracerRoleTests
 		SetStatus(role, CreateStatus());
 		role.Button = CreateButton(CreateCountBehavior(2));
 		var mockVoteArea = new Mock<PlayerVoteArea>(IntPtr.Zero);
-		mockVoteArea.SetupGet(p => p.PlayerId).Returns((byte)2);
 
 		// Act
 		bool blocked = role.IsBlockMeetingButtonAbility(mockVoteArea.Object);
@@ -348,7 +342,6 @@ public sealed class TracerRoleTests
 		var countBehavior = CreateCountBehavior(2);
 		role.Button = CreateButton(countBehavior);
 		var mockVoteArea = new Mock<PlayerVoteArea>(IntPtr.Zero);
-		mockVoteArea.SetupGet(p => p.PlayerId).Returns((byte)2);
 		mockVoteArea.SetupGet(p => p.AmDead).Returns(true);
 
 		var action = role.CreateAbilityAction(mockVoteArea.Object);
@@ -357,22 +350,22 @@ public sealed class TracerRoleTests
 		action.Invoke();
 
 		// Assert
-		Assert.False(status.IsTargetPlayer(2));
+		Assert.False(status.IsTargetPlayer(0));
 		Assert.Equal(2, countBehavior.AbilityCount);
 	}
 
 	[Fact]
 	public void CreateAbilityAction_WhenUsable_MarksTargetAndDecreasesCount()
 	{
+		// PlayerVoteArea.PlayerId の InnerNet.PlayerId 変換はテスト環境ではスタブ化され既定値(0)として読まれるため、対象 ID に 0 を使う
 		var role = new TracerRole();
 		var status = CreateStatus();
 		SetStatus(role, status);
-		var mockTarget = CreatePlayerMock(2);
+		var mockTarget = CreatePlayerMock(0);
 		PlayerCache.AddPlayerControl(mockTarget.Object);
 		var countBehavior = CreateCountBehavior(2);
 		role.Button = CreateButton(countBehavior);
 		var mockVoteArea = new Mock<PlayerVoteArea>(IntPtr.Zero);
-		mockVoteArea.SetupGet(p => p.PlayerId).Returns((byte)2);
 		mockVoteArea.SetupGet(p => p.AmDead).Returns(false);
 
 		var action = role.CreateAbilityAction(mockVoteArea.Object);
@@ -381,7 +374,7 @@ public sealed class TracerRoleTests
 		action.Invoke();
 
 		// Assert
-		Assert.True(status.IsTargetPlayer(2));
+		Assert.True(status.IsTargetPlayer(0));
 		Assert.Equal(1, countBehavior.AbilityCount);
 	}
 }
