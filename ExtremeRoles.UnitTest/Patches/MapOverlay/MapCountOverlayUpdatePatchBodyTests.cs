@@ -16,6 +16,7 @@ using ExtremeRoles.Performance;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.Solo.Crewmate;
+using ExtremeRoles.Roles.Solo.Impostor.Tracer;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -121,6 +122,47 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 
 		var category = new OptionCategory(OptionTab.GeneralTab, 0, "Test", pack);
 		return new AdminDeviceOption(category);
+	}
+
+	private static TracerRole CreateTracer(TracerStatus status)
+	{
+		var tracer = new TracerRole();
+		typeof(TracerRole)
+			.GetField("status", BindingFlags.NonPublic | BindingFlags.Instance)!
+			.SetValue(tracer, status);
+		return tracer;
+	}
+
+	private static void SetupTracerRoleContainer(
+		Mock<INomalGameRoleContainer> mockRoleContainer,
+		TracerRole tracer)
+	{
+		var rolesDict = new Dictionary<byte, SingleRoleBase> { { 0, tracer } };
+		mockRoleContainer.SetupGet(r => r.All).Returns(rolesDict);
+		TracerRole? tracerOut = tracer;
+		mockRoleContainer.Setup(r => r.TryGetSafeCastedLocalRole(out tracerOut)).Returns(true);
+	}
+
+	private static Mock<PlayerControl> CreatePlayerWithColorMock(byte playerId, int colorId)
+	{
+		var mockOutfit = new Mock<NetworkedPlayerInfo.PlayerOutfit>(IntPtr.Zero);
+		mockOutfit.SetupGet(o => o.ColorId).Returns(colorId);
+
+		var mockInfo = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
+		mockInfo.SetupGet(i => i.DefaultOutfit).Returns(mockOutfit.Object);
+
+		var mockPlayer = new Mock<PlayerControl>(IntPtr.Zero);
+		mockPlayer.SetupGet(p => p.PlayerId).Returns(playerId);
+		mockPlayer.SetupGet(p => p.Data).Returns(mockInfo.Object);
+		return mockPlayer;
+	}
+
+	private static Mock<Collider2D> CreatePlayerColliderMock(Mock<PlayerControl> playerMock)
+	{
+		var mockCollider = new Mock<Collider2D>(IntPtr.Zero);
+		var playerControl = playerMock.Object;
+		mockCollider.Setup(c => c.TryGetComponent<PlayerControl>(out playerControl)).Returns(true);
+		return mockCollider;
 	}
 
 	[Fact]
@@ -314,7 +356,6 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
 		var rolesDict = new Dictionary<byte, SingleRoleBase> { { 0, supervisor } };
 		mockRoleContainer.SetupGet(r => r.All).Returns(rolesDict);
-		mockRoleContainer.Setup(r => r.GetSafeCastedLocalPlayerRole<Supervisor>()).Returns(supervisor);
 
 		var mockContext = new Mock<IGameContext>();
 		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
@@ -342,7 +383,6 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
 		var rolesDict = new Dictionary<byte, SingleRoleBase> { { 0, supervisor } };
 		mockRoleContainer.SetupGet(r => r.All).Returns(rolesDict);
-		mockRoleContainer.Setup(r => r.GetSafeCastedLocalPlayerRole<Supervisor>()).Returns(supervisor);
 
 		var mockContext = new Mock<IGameContext>();
 		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
@@ -384,7 +424,6 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
 		var rolesDict = new Dictionary<byte, SingleRoleBase> { { 0, supervisor } };
 		mockRoleContainer.SetupGet(r => r.All).Returns(rolesDict);
-		mockRoleContainer.Setup(r => r.GetSafeCastedLocalPlayerRole<Supervisor>()).Returns(supervisor);
 
 		var mockContext = new Mock<IGameContext>();
 		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
@@ -432,7 +471,7 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
 		var rolesDict = new Dictionary<byte, SingleRoleBase> { { 0, supervisor } };
 		mockRoleContainer.SetupGet(r => r.All).Returns(rolesDict);
-		mockRoleContainer.Setup(r => r.GetSafeCastedLocalPlayerRole<Supervisor>()).Returns(supervisor);
+		mockRoleContainer.Setup(r => r.TryGetSafeCastedLocalRole(out supervisor)).Returns(true);
 
 		var mockContext = new Mock<IGameContext>();
 		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
@@ -471,7 +510,7 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
 		var rolesDict = new Dictionary<byte, SingleRoleBase> { { 0, supervisor } };
 		mockRoleContainer.SetupGet(r => r.All).Returns(rolesDict);
-		mockRoleContainer.Setup(r => r.GetSafeCastedLocalPlayerRole<Supervisor>()).Returns(supervisor);
+		mockRoleContainer.Setup(r => r.TryGetSafeCastedLocalRole(out supervisor)).Returns(true);
 
 		var mockContext = new Mock<IGameContext>();
 		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
@@ -507,7 +546,7 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 		Assert.False(result);
 		mockCounterArea.Verify(c => c.UpdateCount(2), Times.Once);
 		Assert.True(patchBody.PlayerColors.ContainsKey(SystemTypes.Cafeteria));
-		Assert.Equal(2, patchBody.PlayerColors[SystemTypes.Cafeteria].Count);
+		Assert.Equal(2, patchBody.PlayerColors[SystemTypes.Cafeteria].Length);
 	}
 
 	[Fact]
@@ -517,7 +556,6 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
 		var rolesDict = new Dictionary<byte, SingleRoleBase> { { 0, supervisor } };
 		mockRoleContainer.SetupGet(r => r.All).Returns(rolesDict);
-		mockRoleContainer.Setup(r => r.GetSafeCastedLocalPlayerRole<Supervisor>()).Returns(supervisor);
 
 		var mockContext = new Mock<IGameContext>();
 		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
@@ -560,7 +598,7 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
 		var rolesDict = new Dictionary<byte, SingleRoleBase> { { 0, supervisor } };
 		mockRoleContainer.SetupGet(r => r.All).Returns(rolesDict);
-		mockRoleContainer.Setup(r => r.GetSafeCastedLocalPlayerRole<Supervisor>()).Returns(supervisor);
+		mockRoleContainer.Setup(r => r.TryGetSafeCastedLocalRole(out supervisor)).Returns(true);
 
 		var mockContext = new Mock<IGameContext>();
 		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
@@ -601,7 +639,7 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
 		var rolesDict = new Dictionary<byte, SingleRoleBase> { { 0, supervisor } };
 		mockRoleContainer.SetupGet(r => r.All).Returns(rolesDict);
-		mockRoleContainer.Setup(r => r.GetSafeCastedLocalPlayerRole<Supervisor>()).Returns(supervisor);
+		mockRoleContainer.Setup(r => r.TryGetSafeCastedLocalRole(out supervisor)).Returns(true);
 
 		var mockContext = new Mock<IGameContext>();
 		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
@@ -647,7 +685,7 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 		Assert.False(result);
 		mockCounterArea.Verify(c => c.UpdateCount(2), Times.Once);
 		Assert.True(patchBody.PlayerColors.ContainsKey(SystemTypes.Cafeteria));
-		Assert.Equal(2, patchBody.PlayerColors[SystemTypes.Cafeteria].Count);
+		Assert.Equal(2, patchBody.PlayerColors[SystemTypes.Cafeteria].Length);
 		Assert.Contains(3, patchBody.PlayerColors[SystemTypes.Cafeteria]);
 		Assert.Contains(4, patchBody.PlayerColors[SystemTypes.Cafeteria]);
 	}
@@ -659,7 +697,6 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
 		var rolesDict = new Dictionary<byte, SingleRoleBase> { { 0, supervisor } };
 		mockRoleContainer.SetupGet(r => r.All).Returns(rolesDict);
-		mockRoleContainer.Setup(r => r.GetSafeCastedLocalPlayerRole<Supervisor>()).Returns(supervisor);
 
 		var mockContext = new Mock<IGameContext>();
 		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
@@ -703,6 +740,233 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 		Assert.False(result);
 		mockCounterArea.Verify(c => c.UpdateCount(2), Times.Once);
 		Assert.False(patchBody.PlayerColors.ContainsKey(SystemTypes.Cafeteria));
+	}
+
+	[Fact]
+	public void Prefix_WhenTracerRoleActive_StoresOnlyAdminTargetPlayerColors()
+	{
+		var status = new TracerStatus(0.7f, true, 2.0f, effectOnAdmin: true);
+		var tracer = CreateTracer(status);
+
+		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
+		SetupTracerRoleContainer(mockRoleContainer, tracer);
+
+		var mockContext = new Mock<IGameContext>();
+		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
+
+		var mockRuntime = new Mock<IGameRuntime>();
+		IGameContext? context = mockContext.Object;
+		mockRuntime.Setup(r => r.TryGetGameContext(out context)).Returns(true);
+
+		var mockHasTask = new Mock<MockPlayerTaskPlayerHasTaskOfTypeHelper>();
+		mockHasTask.Setup(x => x.Invoke<IHudOverrideTask>(It.IsAny<PlayerControl>())).Returns(false);
+		MockPlayerTaskPlayerHasTaskOfTypeHelper.Instance = mockHasTask.Object;
+
+		// アドミンの追跡対象プレイヤーがルーム内に存在する
+		var mockTargetPlayer = CreatePlayerWithColorMock(2, 7);
+		status.AddTargetPlayer(mockTargetPlayer.Object);
+
+		var mockCollider = CreatePlayerColliderMock(mockTargetPlayer);
+		var colliders = new Il2CppReferenceArray<Collider2D>([mockCollider.Object]);
+
+		var mockRoomArea = new Mock<Collider2D>(IntPtr.Zero);
+		mockRoomArea.Setup(r => r.OverlapCollider(It.IsAny<ContactFilter2D>(), It.IsAny<Il2CppReferenceArray<Collider2D>>()))
+			.Returns(colliders.Length);
+
+		var mockPlainShipRoom = new Mock<PlainShipRoom>(IntPtr.Zero);
+		mockPlainShipRoom.SetupGet(r => r.roomArea).Returns(mockRoomArea.Object);
+		ShipStatusCache.KeyedRoom[SystemTypes.Cafeteria] = mockPlainShipRoom.Object;
+
+		var mockCounterArea = new Mock<CounterArea>(IntPtr.Zero);
+		mockCounterArea.SetupGet(c => c.DetectiveExclusiveLocation).Returns(false);
+		mockCounterArea.SetupGet(c => c.RoomType).Returns(SystemTypes.Cafeteria);
+
+		var countAreas = new Il2CppReferenceArray<CounterArea>([mockCounterArea.Object]);
+
+		var mockOverlay = new Mock<MapCountOverlay>(IntPtr.Zero);
+		mockOverlay.SetupProperty(o => o.timer, 0.5f);
+		mockOverlay.SetupProperty(o => o.isSab, false);
+		mockOverlay.SetupProperty(o => o.showLivePlayerPosition, true);
+		mockOverlay.SetupGet(o => o.CountAreas).Returns(countAreas);
+		mockOverlay.SetupGet(o => o.buffer).Returns(colliders);
+
+		var mockLogger = new Mock<IModLogger>();
+		var patchBody = new MapCountOverlayUpdatePatchBody(mockLogger.Object, mockRuntime.Object);
+
+		// Act
+		bool result = patchBody.Prefix(mockOverlay.Object);
+
+		// Assert - 追跡対象のプレイヤーカラーのみ保存される
+		Assert.False(result);
+		mockCounterArea.Verify(c => c.UpdateCount(1), Times.Once);
+		Assert.True(patchBody.PlayerColors.ContainsKey(SystemTypes.Cafeteria));
+		Assert.Equal(new int[] { 7 }, patchBody.PlayerColors[SystemTypes.Cafeteria]);
+	}
+
+	[Fact]
+	public void Prefix_WhenTracerRoleActive_DeadBodyCountedButColorNotStored()
+	{
+		var status = new TracerStatus(0.7f, true, 2.0f, effectOnAdmin: true);
+		var tracer = CreateTracer(status);
+
+		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
+		SetupTracerRoleContainer(mockRoleContainer, tracer);
+
+		var mockContext = new Mock<IGameContext>();
+		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
+
+		var mockRuntime = new Mock<IGameRuntime>();
+		IGameContext? context = mockContext.Object;
+		mockRuntime.Setup(r => r.TryGetGameContext(out context)).Returns(true);
+
+		var mockHasTask = new Mock<MockPlayerTaskPlayerHasTaskOfTypeHelper>();
+		mockHasTask.Setup(x => x.Invoke<IHudOverrideTask>(It.IsAny<PlayerControl>())).Returns(false);
+		MockPlayerTaskPlayerHasTaskOfTypeHelper.Instance = mockHasTask.Object;
+
+		// 死体はカウントに含まれるがトレーサーのカラー表示対象にはならない
+		var mockDeadBody = new Mock<DeadBody>(IntPtr.Zero);
+		mockDeadBody.SetupGet(d => d.ParentId).Returns((byte)3);
+
+		var mockCollider = new Mock<Collider2D>(IntPtr.Zero);
+		mockCollider.Setup(c => c.CompareTag("DeadBody")).Returns(true);
+		DeadBody deadBody = mockDeadBody.Object;
+		mockCollider.Setup(c => c.TryGetComponent<DeadBody>(out deadBody)).Returns(true);
+
+		var colliders = new Il2CppReferenceArray<Collider2D>([mockCollider.Object]);
+
+		var mockRoomArea = new Mock<Collider2D>(IntPtr.Zero);
+		mockRoomArea.Setup(r => r.OverlapCollider(It.IsAny<ContactFilter2D>(), It.IsAny<Il2CppReferenceArray<Collider2D>>()))
+			.Returns(colliders.Length);
+
+		var mockPlainShipRoom = new Mock<PlainShipRoom>(IntPtr.Zero);
+		mockPlainShipRoom.SetupGet(r => r.roomArea).Returns(mockRoomArea.Object);
+		ShipStatusCache.KeyedRoom[SystemTypes.Cafeteria] = mockPlainShipRoom.Object;
+
+		var mockCounterArea = new Mock<CounterArea>(IntPtr.Zero);
+		mockCounterArea.SetupGet(c => c.DetectiveExclusiveLocation).Returns(false);
+		mockCounterArea.SetupGet(c => c.RoomType).Returns(SystemTypes.Cafeteria);
+
+		var countAreas = new Il2CppReferenceArray<CounterArea>([mockCounterArea.Object]);
+
+		var mockOverlay = new Mock<MapCountOverlay>(IntPtr.Zero);
+		mockOverlay.SetupProperty(o => o.timer, 0.5f);
+		mockOverlay.SetupProperty(o => o.isSab, false);
+		mockOverlay.SetupProperty(o => o.includeDeadBodies, true);
+		mockOverlay.SetupGet(o => o.CountAreas).Returns(countAreas);
+		mockOverlay.SetupGet(o => o.buffer).Returns(colliders);
+
+		var mockLogger = new Mock<IModLogger>();
+		var patchBody = new MapCountOverlayUpdatePatchBody(mockLogger.Object, mockRuntime.Object);
+
+		// Act
+		bool result = patchBody.Prefix(mockOverlay.Object);
+
+		// Assert
+		Assert.False(result);
+		mockCounterArea.Verify(c => c.UpdateCount(1), Times.Once);
+		Assert.Empty(patchBody.PlayerColors);
+	}
+
+	[Fact]
+	public void Prefix_WhenTracerRoleActive_DummyAddMode_IncludesDummyCountButDoesNotStoreDummyColors()
+	{
+		var status = new TracerStatus(0.7f, true, 2.0f, effectOnAdmin: true);
+		var tracer = CreateTracer(status);
+
+		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
+		SetupTracerRoleContainer(mockRoleContainer, tracer);
+
+		var mockContext = new Mock<IGameContext>();
+		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
+
+		var mockRuntime = new Mock<IGameRuntime>();
+		IGameContext? context = mockContext.Object;
+		mockRuntime.Setup(r => r.TryGetGameContext(out context)).Returns(true);
+
+		var mockHasTask = new Mock<MockPlayerTaskPlayerHasTaskOfTypeHelper>();
+		mockHasTask.Setup(x => x.Invoke<IHudOverrideTask>(It.IsAny<PlayerControl>())).Returns(false);
+		MockPlayerTaskPlayerHasTaskOfTypeHelper.Instance = mockHasTask.Object;
+
+		var dummySystem = AdminDummySystem.Get();
+		dummySystem.Mode = AdminDummySystem.DummyMode.Add;
+		dummySystem.Add(SystemTypes.Cafeteria, 3, 4);
+
+		var mockRoomArea = new Mock<Collider2D>(IntPtr.Zero);
+		mockRoomArea.Setup(r => r.OverlapCollider(It.IsAny<ContactFilter2D>(), It.IsAny<Il2CppReferenceArray<Collider2D>>()))
+			.Returns(0);
+
+		var mockPlainShipRoom = new Mock<PlainShipRoom>(IntPtr.Zero);
+		mockPlainShipRoom.SetupGet(r => r.roomArea).Returns(mockRoomArea.Object);
+		ShipStatusCache.KeyedRoom[SystemTypes.Cafeteria] = mockPlainShipRoom.Object;
+
+		var mockCounterArea = new Mock<CounterArea>(IntPtr.Zero);
+		mockCounterArea.SetupGet(c => c.DetectiveExclusiveLocation).Returns(false);
+		mockCounterArea.SetupGet(c => c.RoomType).Returns(SystemTypes.Cafeteria);
+
+		var countAreas = new Il2CppReferenceArray<CounterArea>([mockCounterArea.Object]);
+
+		var mockOverlay = new Mock<MapCountOverlay>(IntPtr.Zero);
+		mockOverlay.SetupProperty(o => o.timer, 0.5f);
+		mockOverlay.SetupProperty(o => o.isSab, false);
+		mockOverlay.SetupGet(o => o.CountAreas).Returns(countAreas);
+
+		var mockLogger = new Mock<IModLogger>();
+		var patchBody = new MapCountOverlayUpdatePatchBody(mockLogger.Object, mockRuntime.Object);
+
+		// Act
+		bool result = patchBody.Prefix(mockOverlay.Object);
+
+		// Assert - ダミー人数はカウントに含めるがダミーカラーは保存しない
+		Assert.False(result);
+		mockCounterArea.Verify(c => c.UpdateCount(2), Times.Once);
+		Assert.Empty(patchBody.PlayerColors);
+	}
+
+	[Fact]
+	public void Prefix_WhenTracerRoleActive_OverrideMode_DoesNotStoreDummyColors()
+	{
+		var status = new TracerStatus(0.7f, true, 2.0f, effectOnAdmin: true);
+		var tracer = CreateTracer(status);
+
+		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
+		SetupTracerRoleContainer(mockRoleContainer, tracer);
+
+		var mockContext = new Mock<IGameContext>();
+		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
+
+		var mockRuntime = new Mock<IGameRuntime>();
+		IGameContext? context = mockContext.Object;
+		mockRuntime.Setup(r => r.TryGetGameContext(out context)).Returns(true);
+
+		var mockHasTask = new Mock<MockPlayerTaskPlayerHasTaskOfTypeHelper>();
+		mockHasTask.Setup(x => x.Invoke<IHudOverrideTask>(It.IsAny<PlayerControl>())).Returns(false);
+		MockPlayerTaskPlayerHasTaskOfTypeHelper.Instance = mockHasTask.Object;
+
+		var dummySystem = AdminDummySystem.Get();
+		dummySystem.Mode = AdminDummySystem.DummyMode.Override;
+		dummySystem.Add(SystemTypes.Cafeteria, 1, 2);
+
+		var mockCounterArea = new Mock<CounterArea>(IntPtr.Zero);
+		mockCounterArea.SetupGet(c => c.DetectiveExclusiveLocation).Returns(false);
+		mockCounterArea.SetupGet(c => c.RoomType).Returns(SystemTypes.Cafeteria);
+
+		var countAreas = new Il2CppReferenceArray<CounterArea>([mockCounterArea.Object]);
+
+		var mockOverlay = new Mock<MapCountOverlay>(IntPtr.Zero);
+		mockOverlay.SetupProperty(o => o.timer, 0.5f);
+		mockOverlay.SetupProperty(o => o.isSab, false);
+		mockOverlay.SetupGet(o => o.CountAreas).Returns(countAreas);
+
+		var mockLogger = new Mock<IModLogger>();
+		var patchBody = new MapCountOverlayUpdatePatchBody(mockLogger.Object, mockRuntime.Object);
+
+		// Act
+		bool result = patchBody.Prefix(mockOverlay.Object);
+
+		// Assert - Overrideモードでもダミーカラーは保存しない
+		Assert.False(result);
+		mockCounterArea.Verify(c => c.UpdateCount(2), Times.Once);
+		Assert.Empty(patchBody.PlayerColors);
 	}
 
 	[Fact]
@@ -951,12 +1215,20 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 
 		var mockOverlay = new Mock<MapCountOverlay>(IntPtr.Zero);
 
+		var timerField = typeof(MapCountOverlayUpdatePatchBody).GetField("_adminTimer", BindingFlags.NonPublic | BindingFlags.Instance);
+		timerField?.SetValue(patchBody, 10.0f);
+
+		// Act
 		Assert.True(MapCountOverlayUpdatePatch.Prefix(mockOverlay.Object));
 		MapCountOverlayUpdatePatch.Postfix(mockOverlay.Object);
 		Assert.False(MapCountOverlayUpdatePatch.IsAbilityUse());
-		Assert.NotNull(MapCountOverlayUpdatePatch.PlayerColor);
 
+		// .playerColors はインスタンス(MapCountOverlayUpdatePatchBody.PlayerColors)へ移行されたため
+		// 静的クラスの委譲は LoadOptionValue → Initialize の状態リセットで検証する
 		MapCountOverlayUpdatePatch.LoadOptionValue();
+
+		// Assert
+		Assert.Null(timerField!.GetValue(patchBody));
 
 		field?.SetValue(null, null);
 	}

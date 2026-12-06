@@ -22,11 +22,6 @@ public class CounterAreaUpdatePatchBody(IGameRuntime runtime, MapCountOverlayUpd
 			return;
 		}
 
-		var admin = ctx.Roles.GetSafeCastedLocalPlayerRole<Roles.Solo.Crewmate.Supervisor>();
-		if (admin is null)
-		{
-			return;
-		}
 		var pool = __instance.pool.Get<PoolableBehavior>();
 		if (!pool.TryGetComponent<SpriteRenderer>(out var defaultRenderer))
 		{
@@ -35,8 +30,10 @@ public class CounterAreaUpdatePatchBody(IGameRuntime runtime, MapCountOverlayUpd
 
 		var defaultMat = Object.Instantiate(defaultRenderer.material);
 		pool.OwnerPool.Reclaim(pool);
-		
-		if (!admin.Boosted || !admin.IsAbilityActive)
+
+		if (!_countOverlayUpdatePatchBoidy.PlayerColors.TryGetValue(__instance.RoomType, out int[]? colors) ||
+			colors is null ||
+			colors.Length == 0)
 		{
 			foreach (PoolableBehavior icon in __instance.myIcons.GetFastEnumerator())
 			{
@@ -47,19 +44,18 @@ public class CounterAreaUpdatePatchBody(IGameRuntime runtime, MapCountOverlayUpd
 			}
 			return;
 		}
-		if (!_countOverlayUpdatePatchBoidy.PlayerColors.TryGetValue(
-				__instance.RoomType, out var colors))
-		{
-			return;
-		}
 		for (int i = 0; i < __instance.myIcons.Count; i++)
 		{
 			PoolableBehavior icon = __instance.myIcons[i];
 			if (icon.TryGetComponent<SpriteRenderer>(out var renderer) &&
-				colors.Count > i)
+				colors.Length > i)
 			{
 				renderer.material = Object.Instantiate(defaultMat);
 				PlayerMaterial.SetColors(colors[i], renderer);
+			}
+			else
+			{
+				renderer.material = defaultMat;
 			}
 		}
 	}
