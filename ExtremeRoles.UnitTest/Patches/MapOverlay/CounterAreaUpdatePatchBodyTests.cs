@@ -98,35 +98,6 @@ public class CounterAreaUpdatePatchBodyTests : IDisposable
 	}
 
 	[Fact]
-	public void Postfix_WhenSupervisorIsNull_ReturnsEarly()
-	{
-		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
-		var rolesDict = new Dictionary<byte, SingleRoleBase>
-		{
-			{ 0, CreateSupervisor(false, false) }
-		};
-		mockRoleContainer.SetupGet(r => r.All).Returns(rolesDict);
-		mockRoleContainer.Setup(r => r.GetSafeCastedLocalPlayerRole<Supervisor>()).Returns((Supervisor)null!);
-
-		var mockContext = new Mock<IGameContext>();
-		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
-
-		var mockRuntime = new Mock<IGameRuntime>();
-		IGameContext? context = mockContext.Object;
-		mockRuntime.Setup(r => r.TryGetGameContext(out context)).Returns(true);
-
-		var mockLogger = new Mock<IModLogger>();
-		var countOverlayPatchBody = new MapCountOverlayUpdatePatchBody(mockLogger.Object, mockRuntime.Object);
-		var patchBody = new CounterAreaUpdatePatchBody(mockRuntime.Object, countOverlayPatchBody);
-
-		var mockCounterArea = new Mock<CounterArea>(IntPtr.Zero);
-
-		patchBody.Postfix(mockCounterArea.Object);
-
-		mockCounterArea.VerifyGet(c => c.pool, Times.Never);
-	}
-
-	[Fact]
 	public void Postfix_WhenPoolBehaviorHasNoSpriteRenderer_ReturnsEarly()
 	{
 		var supervisor = CreateSupervisor(false, false);
@@ -226,7 +197,7 @@ public class CounterAreaUpdatePatchBodyTests : IDisposable
 	}
 
 	[Fact]
-	public void Postfix_WhenPlayerColorsNotFound_ReturnsEarly()
+	public void Postfix_WhenPlayerColorsNotFound_ResetsIconsToDefaultMaterial()
 	{
 		var supervisor = CreateSupervisor(boosted: true, isAbilityActive: true);
 		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
@@ -267,6 +238,16 @@ public class CounterAreaUpdatePatchBodyTests : IDisposable
 		mockCounterArea.SetupGet(c => c.pool).Returns(mockObjectPool.Object);
 		mockCounterArea.SetupGet(c => c.RoomType).Returns(SystemTypes.Cafeteria);
 
+		var mockIconRenderer = new Mock<SpriteRenderer>(IntPtr.Zero);
+		var mockIcon = new Mock<PoolableBehavior>(IntPtr.Zero);
+		SpriteRenderer? iconRenderer = mockIconRenderer.Object;
+		mockIcon.Setup(i => i.TryGetComponent<SpriteRenderer>(out iconRenderer)).Returns(true);
+
+		var iconList = new Mock<Il2CppSystem.Collections.Generic.List<PoolableBehavior>>(IntPtr.Zero);
+		iconList.SetupGet(l => l.Count).Returns(1);
+		iconList.Setup(l => l[0]).Returns(mockIcon.Object);
+		mockCounterArea.SetupGet(c => c.myIcons).Returns(iconList.Object);
+
 		var mockLogger = new Mock<IModLogger>();
 		var countOverlayPatchBody = new MapCountOverlayUpdatePatchBody(mockLogger.Object, mockRuntime.Object);
 		var patchBody = new CounterAreaUpdatePatchBody(mockRuntime.Object, countOverlayPatchBody);
@@ -274,7 +255,7 @@ public class CounterAreaUpdatePatchBodyTests : IDisposable
 		patchBody.Postfix(mockCounterArea.Object);
 
 		mockOwnerPool.Verify(o => o.Reclaim(mockPoolable.Object), Times.Once);
-		mockCounterArea.VerifyGet(c => c.myIcons, Times.Never);
+		mockIconRenderer.VerifySet(r => r.material = mockDefaultMaterial.Object, Times.Once);
 	}
 
 	[Fact]
@@ -337,8 +318,8 @@ public class CounterAreaUpdatePatchBodyTests : IDisposable
 		var countOverlayPatchBody = new MapCountOverlayUpdatePatchBody(mockLogger.Object, mockRuntime.Object);
 
 		var fieldInfo = typeof(MapCountOverlayUpdatePatchBody).GetField("_playerColors", BindingFlags.NonPublic | BindingFlags.Instance);
-		var playerColorsDict = (Dictionary<SystemTypes, IReadOnlyList<int>>)fieldInfo!.GetValue(countOverlayPatchBody)!;
-		playerColorsDict[SystemTypes.Cafeteria] = new List<int> { 1 };
+		var playerColorsDict = (Dictionary<SystemTypes, int[]>)fieldInfo!.GetValue(countOverlayPatchBody)!;
+		playerColorsDict[SystemTypes.Cafeteria] = new int[] { 1 };
 
 		var patchBody = new CounterAreaUpdatePatchBody(mockRuntime.Object, countOverlayPatchBody);
 

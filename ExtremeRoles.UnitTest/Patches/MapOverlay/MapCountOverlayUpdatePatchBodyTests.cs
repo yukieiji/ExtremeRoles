@@ -513,7 +513,7 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
 		var rolesDict = new Dictionary<byte, SingleRoleBase> { { 0, supervisor } };
 		mockRoleContainer.SetupGet(r => r.All).Returns(rolesDict);
-		mockRoleContainer.Setup(r => r.GetSafeCastedLocalPlayerRole<Supervisor>()).Returns(supervisor);
+		mockRoleContainer.Setup(r => r.TryGetSafeCastedLocalRole(out supervisor)).Returns(true);
 
 		var mockContext = new Mock<IGameContext>();
 		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
@@ -643,7 +643,7 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
 		var rolesDict = new Dictionary<byte, SingleRoleBase> { { 0, supervisor } };
 		mockRoleContainer.SetupGet(r => r.All).Returns(rolesDict);
-		mockRoleContainer.Setup(r => r.GetSafeCastedLocalPlayerRole<Supervisor>()).Returns(supervisor);
+		mockRoleContainer.Setup(r => r.TryGetSafeCastedLocalRole(out supervisor)).Returns(true);
 
 		var mockContext = new Mock<IGameContext>();
 		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
