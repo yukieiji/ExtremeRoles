@@ -28,7 +28,7 @@ public sealed class Scapeactor : SingleRoleBase, IRoleUpdate
 	}
 
 	public override string GetRoleTag()
-		=> "Sc";
+		=> "Sa";
 
 	public void Update(PlayerControl rolePlayer)
 	{

@@ -187,6 +187,7 @@
   </data>
   <data name="SpecialDoveFullDescription" xml:space="preserve">
     <value>タイプ : ドーヴ
+役職タグ: Sd
 
 Extreme Rolesの各役職の共通設定が適用できるリベラル
 設定内容は以下を確認</value>
@@ -202,6 +203,7 @@ Extreme Rolesの各役職の共通設定が適用できるリベラル
   </data>
   <data name="SpecialMilitantFullDescription" xml:space="preserve">
     <value>タイプ : ミリタント
+役職タグ: Sm
 
 Extreme Rolesの各役職の共通設定が適用できるリベラル
 設定内容は以下を確認</value>
@@ -211,6 +213,7 @@ Extreme Rolesの各役職の共通設定が適用できるリベラル
   </data>
   <data name="EmbezzleFullDescription" xml:space="preserve">
     <value>タイプ : ドーヴ
+役職タグ: Em
 
 能力「偽装計上」でタスク完了数を偽装して資金を稼ぐドーヴ
 
@@ -251,6 +254,7 @@ Extreme Rolesの各役職の共通設定が適用できるリベラル
   </data>
   <data name="AddictFullDescription" xml:space="preserve">
     <value>タイプ : ドーヴ
+役職タグ: Ad
 
 静止していると「自爆タイマー」が進むドーヴ
 ・タスク中、ベントの中、止まるなどすると自爆タイマーが進む
@@ -277,6 +281,7 @@ Extreme Rolesの各役職の共通設定が適用できるリベラル
   </data>
   <data name="MartyrFullDescription" xml:space="preserve">
     <value>タイプ : ミリタント
+役職タグ: Ma
 
 能力「自爆」で範囲内のプレイヤーを一定の確率で消し飛ばすミリタント
 ・ボタンを押すと、周囲にいるプレイヤーを確率でキルする
@@ -324,6 +329,7 @@ Extreme Rolesの各役職の共通設定が適用できるリベラル
   </data>
   <data name="EncloserFullDescription" xml:space="preserve">
     <value>タイプ : ミリタント
+役職タグ: Ec
 
 「杭」で「結界」を構築して「滅」で一括キルするミリタント
 
@@ -363,6 +369,7 @@ Extreme Rolesの各役職の共通設定が適用できるリベラル
   </data>
   <data name="ScapeactorFullDescription" xml:space="preserve">
     <value>タイプ : ドーヴ
+役職タグ: Sa
 
 追放時にも資金を得ることが出来るリベラル</value>
   </data>
@@ -386,6 +393,7 @@ Extreme Rolesの各役職の共通設定が適用できるリベラル
   </data>
   <data name="DeltaFullDescription" xml:space="preserve">
     <value>タイプ : ドーヴ
+役職タグ: Dl
 
 ボタン能力「ディスパリティ」:
 - 他のプレイヤーの近くで発動
@@ -427,6 +435,7 @@ Extreme Rolesの各役職の共通設定が適用できるリベラル
   </data>
   <data name="SnatcherFullDescription" xml:space="preserve">
     <value>タイプ : ドーヴ
+役職タグ: Sn
 
 自身のタスクがどのマップでも全て金庫タスクになる</value>
   </data>
