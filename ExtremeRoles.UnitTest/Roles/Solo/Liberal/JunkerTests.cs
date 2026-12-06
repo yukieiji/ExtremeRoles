@@ -20,6 +20,7 @@ using ExtremeRoles.Module.SystemType.Roles;
 using ExtremeRoles.Resources;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
+using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.Solo.Liberal;
 
 #nullable enable
@@ -60,6 +61,16 @@ public sealed class JunkerTests : IDisposable
 	private readonly Mock<MessageWriter> mockWriter;
 	private readonly Mock<GameData> mockGameData;
 
+	// このクラスが上書きする静的モック状態のクラス構築時値 (Dispose で復元する)
+	private readonly MockMessageWriterGetHelper? previousMessageWriterGetHelper;
+	private readonly MockMessageReaderGetHelper? previousMessageReaderGetHelper;
+	private readonly MockMeetingHudget_InstanceHelper? previousMeetingHudHelper;
+	private readonly MockPhysics2DOverlapCircleAllHelper? previousOverlapCircleAllHelper;
+	private readonly MockObjectInstantiateHelper5? previousInstantiateHelper5;
+	private readonly MockObjectInstantiateHelper10? previousInstantiateHelper10;
+	private readonly MockUnityActionop_ImplicitHelper? previousUnityActionopImplicitHelper;
+	private readonly object? previousCachedArrange;
+
 	private readonly List<RPCOperator.Command> rpcCallerCommands = [];
 	private readonly List<byte> cleanedDeadBodyIds = [];
 	private readonly List<byte> writtenBytes = [];
@@ -67,6 +78,21 @@ public sealed class JunkerTests : IDisposable
 
 	public JunkerTests()
 	{
+		// 上書き対象の静的モック状態を捕捉する (所有しない状態を null 化すると
+		// 並列実行中の別コレクションのテストを壊すため、Dispose ではこの値へ戻す)
+		this.previousMessageWriterGetHelper = MockMessageWriterGetHelper.Instance;
+		this.previousMessageReaderGetHelper = MockMessageReaderGetHelper.Instance;
+		this.previousMeetingHudHelper = MockMeetingHudget_InstanceHelper.Instance;
+		this.previousOverlapCircleAllHelper = MockPhysics2DOverlapCircleAllHelper.Instance;
+		this.previousInstantiateHelper5 = MockObjectInstantiateHelper5.Instance;
+		this.previousInstantiateHelper10 = MockObjectInstantiateHelper10.Instance;
+		this.previousUnityActionopImplicitHelper = MockUnityActionop_ImplicitHelper.Instance;
+
+		var cachedArrangeField = typeof(ExtremeRoles.Extension.Manager.HudManagerExtension)
+			.GetField("cachedArrange", BindingFlags.NonPublic | BindingFlags.Static);
+		Assert.NotNull(cachedArrangeField);
+		this.previousCachedArrange = cachedArrangeField.GetValue(null);
+
 		MockSetupHelper.SetupUnityCommonMocks();
 		MockSetupHelper.SetupObjectImplicitHelpers();
 		MockSetupHelper.SetupExtremeSystemTypeManagerMock();
@@ -81,12 +107,10 @@ public sealed class JunkerTests : IDisposable
 		this.mockWriter.Setup(w => w.Write(It.IsAny<byte>())).Callback((byte b) => this.writtenBytes.Add(b));
 		this.mockWriter.Setup(w => w.Write(It.IsAny<float>())).Callback((float f) => this.writtenFloats.Add(f));
 		this.mockWriter.Setup(w => w.ToByteArray(It.IsAny<bool>())).Returns(new Mock<Il2CppStructArray<byte>>(IntPtr.Zero).Object);
-		this.mockClient.Setup(c => c.StartRpcImmediately(It.IsAny<uint>(), It.IsAny<byte>(), It.IsAny<SendOption>(), It.IsAny<int>()))
-			.Returns(this.mockWriter.Object);
 
-		var mockWriterGet = new Mock<Hazel.MockMessageWriterGetHelper>();
+		var mockWriterGet = new Mock<MockMessageWriterGetHelper>();
 		mockWriterGet.Setup(h => h.Invoke(It.IsAny<SendOption>())).Returns(this.mockWriter.Object);
-		Hazel.MockMessageWriterGetHelper.Instance = mockWriterGet.Object;
+		MockMessageWriterGetHelper.Instance = mockWriterGet.Object;
 
 		this.mockLocalPlayer = MockSetupHelper.SetupPlayerControlMocks();
 		this.mockLocalPlayer.SetupGet(p => p.PlayerId).Returns(localPlayerId);
@@ -119,7 +143,8 @@ public sealed class JunkerTests : IDisposable
 			.Setup(t => t.GetString(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Il2CppSystem.Object[]>()))
 			.Returns((string id, string defaultStr, Il2CppSystem.Object[] parts) => !string.IsNullOrEmpty(defaultStr) ? defaultStr : id);
 
-		SetupConstantsAndPhysicsMocks();
+		setupConstantsMocks();
+		setupNoDeadBodyInRange();
 
 		var anythingBetweenTarget = typeof(PhysicsHelpers).GetMethod(
 			nameof(PhysicsHelpers.AnythingBetween),
@@ -132,18 +157,18 @@ public sealed class JunkerTests : IDisposable
 		var createCallerTarget = typeof(RPCOperator).GetMethod(
 			nameof(RPCOperator.CreateCaller),
 			new[] { typeof(uint), typeof(RPCOperator.Command) })!;
-		this.createCallerHook = new Hook(createCallerTarget, new CreateCallerHook(this.GetCreateCallerHook));
+		this.createCallerHook = new Hook(createCallerTarget, new CreateCallerHook(this.getCreateCallerHook));
 
 		var rpcWriteByteTarget = typeof(RPCOperator.RpcCaller).GetMethod(nameof(RPCOperator.RpcCaller.WriteByte))!;
-		this.rpcWriteByteHook = new Hook(rpcWriteByteTarget, new RpcWriteByteHook(this.GetRpcWriteByteHook));
+		this.rpcWriteByteHook = new Hook(rpcWriteByteTarget, new RpcWriteByteHook(this.getRpcWriteByteHook));
 
 		var rpcDisposeTarget = typeof(RPCOperator.RpcCaller).GetMethod(nameof(RPCOperator.RpcCaller.Dispose))!;
-		this.rpcDisposeHook = new Hook(rpcDisposeTarget, new RpcDisposeHook(this.GetRpcDisposeHook));
+		this.rpcDisposeHook = new Hook(rpcDisposeTarget, new RpcDisposeHook(this.getRpcDisposeHook));
 
 		var cleanDeadBodyTarget = typeof(RPCOperator).GetMethod(
 			nameof(RPCOperator.CleanDeadBody),
 			new[] { typeof(byte) })!;
-		this.cleanDeadBodyHook = new Hook(cleanDeadBodyTarget, new CleanDeadBodyHook(this.GetCleanDeadBodyHook));
+		this.cleanDeadBodyHook = new Hook(cleanDeadBodyTarget, new CleanDeadBodyHook(this.getCleanDeadBodyHook));
 
 		ExtremeRoleManager.GameRole.Clear();
 	}
@@ -155,9 +180,31 @@ public sealed class JunkerTests : IDisposable
 		this.rpcWriteByteHook.Dispose();
 		this.rpcDisposeHook.Dispose();
 		this.cleanDeadBodyHook.Dispose();
+
+		// Annihilate: クラス構築時捕捉した静的モック状態を復元する
+		MockMessageWriterGetHelper.Instance = this.previousMessageWriterGetHelper!;
+		MockMessageReaderGetHelper.Instance = this.previousMessageReaderGetHelper!;
+		MockMeetingHudget_InstanceHelper.Instance = this.previousMeetingHudHelper!;
+		MockPhysics2DOverlapCircleAllHelper.Instance = this.previousOverlapCircleAllHelper!;
+		MockObjectInstantiateHelper5.Instance = this.previousInstantiateHelper5!;
+		MockObjectInstantiateHelper10.Instance = this.previousInstantiateHelper10!;
+		MockUnityActionop_ImplicitHelper.Instance = this.previousUnityActionopImplicitHelper!;
+
+		var cachedArrangeField = typeof(ExtremeRoles.Extension.Manager.HudManagerExtension)
+			.GetField("cachedArrange", BindingFlags.NonPublic | BindingFlags.Static);
+		Assert.NotNull(cachedArrangeField);
+		cachedArrangeField.SetValue(null, this.previousCachedArrange);
+
+		// 復元対象外 (意図的): LruCache のスプライトキャッシュは共有キャッシュで他クラスも追加/参照する。
+		// LiberalMoneyHistory.history (静的Queue) も ScapeactorTests 等の他テストが同じく生産し、
+		// 下流の LiberalMoneyHistoryTests は自身の投入分を排出して検証するため触らない。
+		// DestroyableSingleton 系は各クラス ctor が毎回上書きする共有状態、
+		// MockVector3get_oneHelper は他クラス (当クラス含む) も null の時のみ設定する共有状態のため対象外。
+
+		ExtremeRoleManager.GameRole.Clear();
 	}
 
-	private static void SetupConstantsAndPhysicsMocks()
+	private static void setupConstantsMocks()
 	{
 		if (UnityEngine.MockLayerMaskop_ImplicitHelper.Instance == null)
 		{
@@ -179,17 +226,18 @@ public sealed class JunkerTests : IDisposable
 			mockMask.Setup(m => m.Invoke()).Returns(new LayerMask());
 			MockConstantsget_ShipAndObjectsMaskHelper.Instance = mockMask.Object;
 		}
-
-		if (UnityEngine.MockPhysics2DOverlapCircleAllHelper.Instance == null)
-		{
-			var mockOverlap = new Mock<UnityEngine.MockPhysics2DOverlapCircleAllHelper>();
-			mockOverlap.Setup(x => x.Invoke(It.IsAny<Vector2>(), It.IsAny<float>(), It.IsAny<int>()))
-				.Returns(Array.Empty<Collider2D>());
-			UnityEngine.MockPhysics2DOverlapCircleAllHelper.Instance = mockOverlap.Object;
-		}
 	}
 
-	private static void InitializeRole(Junker role)
+	// GetDeadBodyInfo の範囲判定に当たり死体を掛けない既定状態 (OverlapCircleAll 空)
+	private static void setupNoDeadBodyInRange()
+	{
+		var mockOverlap = new Mock<MockPhysics2DOverlapCircleAllHelper>();
+		mockOverlap.Setup(x => x.Invoke(It.IsAny<Vector2>(), It.IsAny<float>(), It.IsAny<int>()))
+			.Returns(Array.Empty<Collider2D>());
+		MockPhysics2DOverlapCircleAllHelper.Instance = mockOverlap.Object;
+	}
+
+	private static void initializeRole(Junker role)
 	{
 		role.CreateRoleAllOption();
 		role.Initialize();
@@ -197,39 +245,26 @@ public sealed class JunkerTests : IDisposable
 		ExtremeRoleManager.GameRole[localPlayerId] = role;
 	}
 
-	private static void SetPrivateField(object target, string name, object value)
-	{
-		var field = target.GetType().GetField(
-			name, BindingFlags.NonPublic | BindingFlags.Instance);
-		field?.SetValue(target, value);
-	}
-
-	private static float GetPrivateFloatField(object target, string name)
+	private static void setPrivateField(object target, string name, object value)
 	{
 		var field = target.GetType().GetField(
 			name, BindingFlags.NonPublic | BindingFlags.Instance);
 		Assert.NotNull(field);
-		return (float)field.GetValue(target)!;
+		field.SetValue(target, value);
 	}
 
-	private static byte GetPrivateByteField(object target, string name)
+	private static T getPrivateField<T>(object target, string name)
 	{
 		var field = target.GetType().GetField(
 			name, BindingFlags.NonPublic | BindingFlags.Instance);
 		Assert.NotNull(field);
-		return (byte)field.GetValue(target)!;
-	}
-
-	private void SetupNoDeadBodyInRange()
-	{
-		var mockOverlap = new Mock<UnityEngine.MockPhysics2DOverlapCircleAllHelper>();
-		mockOverlap.Setup(x => x.Invoke(It.IsAny<Vector2>(), It.IsAny<float>(), It.IsAny<int>()))
-			.Returns(Array.Empty<Collider2D>());
-		UnityEngine.MockPhysics2DOverlapCircleAllHelper.Instance = mockOverlap.Object;
+		var value = field.GetValue(target);
+		Assert.NotNull(value);
+		return (T)value;
 	}
 
 	// 範囲内に未通報の死体 (ParentId = deadBodyOwnerId) がある状態を作る
-	private void SetupDeadBodyInRange()
+	private void setupDeadBodyInRange()
 	{
 		var mockCollider = new Mock<Collider2D>(IntPtr.Zero);
 		mockCollider.Setup(c => c.CompareTag("DeadBody")).Returns(true);
@@ -241,17 +276,17 @@ public sealed class JunkerTests : IDisposable
 
 		mockCollider.Setup(c => c.GetComponent<DeadBody>()).Returns(mockDeadBody.Object);
 
-		var mockOverlap = new Mock<UnityEngine.MockPhysics2DOverlapCircleAllHelper>();
+		var mockOverlap = new Mock<MockPhysics2DOverlapCircleAllHelper>();
 		mockOverlap.Setup(x => x.Invoke(It.IsAny<Vector2>(), It.IsAny<float>(), It.IsAny<int>()))
 			.Returns(new[] { mockCollider.Object });
-		UnityEngine.MockPhysics2DOverlapCircleAllHelper.Instance = mockOverlap.Object;
+		MockPhysics2DOverlapCircleAllHelper.Instance = mockOverlap.Object;
 
 		var mockDeadBodyOwner = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
 		mockDeadBodyOwner.SetupGet(i => i.PlayerId).Returns(deadBodyOwnerId);
 		this.mockGameData.Setup(g => g.GetPlayerById(deadBodyOwnerId)).Returns(mockDeadBodyOwner.Object);
 	}
 
-	private LiberalMoneyBankSystem CreateRegisteredMoneyBank()
+	private LiberalMoneyBankSystem createRegisteredMoneyBank()
 	{
 		var option = new Mock<ILiberalOptionLoader>();
 		option.Setup(o => o.GetValue<LiberalGlobalSetting, int>(LiberalGlobalSetting.WinMoney)).Returns(100);
@@ -262,7 +297,7 @@ public sealed class JunkerTests : IDisposable
 	}
 
 	// RpcUpdateSystemOnlyHost のホスト側受け取りペイロード: [systemType, ops, playerId, reason, money, boost]
-	private void SetupMoneyBankRpcReader(float money, LiberalMoneyHistory.Reason reason)
+	private void setupMoneyBankRpcReader(float money, LiberalMoneyHistory.Reason reason)
 	{
 		var mockReader = new Mock<MessageReader>();
 		mockReader.SetupSequence(r => r.ReadByte())
@@ -272,23 +307,27 @@ public sealed class JunkerTests : IDisposable
 			.Returns((byte)reason);
 		mockReader.SetupSequence(r => r.ReadSingle()).Returns(money).Returns(0f);
 
-		var mockReaderHelper = new Mock<Hazel.MockMessageReaderGetHelper>();
+		var mockReaderHelper = new Mock<MockMessageReaderGetHelper>();
 		mockReaderHelper.Setup(g => g.Invoke(It.IsAny<Il2CppStructArray<byte>>()))
 			.Returns(mockReader.Object);
-		Hazel.MockMessageReaderGetHelper.Instance = mockReaderHelper.Object;
+		MockMessageReaderGetHelper.Instance = mockReaderHelper.Object;
 	}
 
-	private RPCOperator.RpcCaller GetCreateCallerHook(CreateCallerOrig orig, uint netId, RPCOperator.Command command)
+	private RPCOperator.RpcCaller getCreateCallerHook(CreateCallerOrig orig, uint netId, RPCOperator.Command command)
 	{
 		this.rpcCallerCommands.Add(command);
 		return (RPCOperator.RpcCaller)RuntimeHelpers.GetUninitializedObject(typeof(RPCOperator.RpcCaller));
 	}
 
-	private void GetRpcWriteByteHook(RpcWriteByteOrig orig, RPCOperator.RpcCaller self, byte value) { }
+	private void getRpcWriteByteHook(RpcWriteByteOrig orig, RPCOperator.RpcCaller self, byte value)
+	{
+	}
 
-	private void GetRpcDisposeHook(RpcDisposeOrig orig, RPCOperator.RpcCaller self) { }
+	private void getRpcDisposeHook(RpcDisposeOrig orig, RPCOperator.RpcCaller self)
+	{
+	}
 
-	private void GetCleanDeadBodyHook(CleanDeadBodyOrig orig, byte playerId)
+	private void getCleanDeadBodyHook(CleanDeadBodyOrig orig, byte playerId)
 	{
 		this.cleanedDeadBodyIds.Add(playerId);
 	}
@@ -300,13 +339,18 @@ public sealed class JunkerTests : IDisposable
 		var role = new Junker();
 
 		// Act
-		InitializeRole(role);
+		initializeRole(role);
 
 		// Assert
 		Assert.True(role.CanKill);
 		Assert.False(role.HasTask);
 		Assert.Equal(ExtremeRoleType.Liberal, role.Core.Team);
 		Assert.Equal("Ju", role.GetRoleTag());
+
+		// CreateSpecificOption で登録される能力系オプションの既定値
+		// (ability count: 既定2, ActiveTime: 既定5.0f)
+		Assert.Equal(2, role.Loader.GetValue<RoleAbilityCommonOption, int>(RoleAbilityCommonOption.AbilityCount));
+		Assert.Equal(5.0f, role.Loader.GetValue<RoleAbilityCommonOption, float>(RoleAbilityCommonOption.AbilityActiveTime));
 	}
 
 	[Fact]
@@ -330,8 +374,8 @@ public sealed class JunkerTests : IDisposable
 		role.Initialize();
 
 		// Assert
-		Assert.Equal(1.25f, GetPrivateFloatField(role, "range"));
-		Assert.Equal(7.1f, GetPrivateFloatField(role, "money"));
+		Assert.Equal(1.25f, getPrivateField<float>(role, "range"));
+		Assert.Equal(7.1f, getPrivateField<float>(role, "money"));
 	}
 
 	[Fact]
@@ -339,9 +383,9 @@ public sealed class JunkerTests : IDisposable
 	{
 		// Arrange
 		var role = new Junker();
-		InitializeRole(role);
-		SetPrivateField(role, "activeTargetDeadBodyId", deadBodyOwnerId);
-		SetupNoDeadBodyInRange();
+		initializeRole(role);
+		setPrivateField(role, "activeTargetDeadBodyId", deadBodyOwnerId);
+		setupNoDeadBodyInRange();
 
 		// Act
 		bool isActivating = role.IsActivating();
@@ -355,9 +399,9 @@ public sealed class JunkerTests : IDisposable
 	{
 		// Arrange
 		var role = new Junker();
-		InitializeRole(role);
-		SetPrivateField(role, "activeTargetDeadBodyId", deadBodyOwnerId);
-		SetupDeadBodyInRange();
+		initializeRole(role);
+		setPrivateField(role, "activeTargetDeadBodyId", deadBodyOwnerId);
+		setupDeadBodyInRange();
 
 		// Act
 		bool isActivating = role.IsActivating();
@@ -371,9 +415,9 @@ public sealed class JunkerTests : IDisposable
 	{
 		// Arrange
 		var role = new Junker();
-		InitializeRole(role);
-		SetPrivateField(role, "activeTargetDeadBodyId", activeTargetBodyId);
-		SetupDeadBodyInRange();
+		initializeRole(role);
+		setPrivateField(role, "activeTargetDeadBodyId", activeTargetBodyId);
+		setupDeadBodyInRange();
 
 		// Act
 		bool isActivating = role.IsActivating();
@@ -387,16 +431,16 @@ public sealed class JunkerTests : IDisposable
 	{
 		// Arrange
 		var role = new Junker();
-		InitializeRole(role);
-		SetPrivateField(role, "tmpTargetDeadBodyId", activeTargetBodyId);
-		SetupNoDeadBodyInRange();
+		initializeRole(role);
+		setPrivateField(role, "tmpTargetDeadBodyId", activeTargetBodyId);
+		setupNoDeadBodyInRange();
 
 		// Act
 		bool canUse = role.IsAbilityUse();
 
 		// Assert
 		Assert.False(canUse);
-		Assert.Equal(byte.MaxValue, GetPrivateByteField(role, "tmpTargetDeadBodyId"));
+		Assert.Equal(byte.MaxValue, getPrivateField<byte>(role, "tmpTargetDeadBodyId"));
 	}
 
 	[Fact]
@@ -404,15 +448,15 @@ public sealed class JunkerTests : IDisposable
 	{
 		// Arrange
 		var role = new Junker();
-		InitializeRole(role);
-		SetupDeadBodyInRange();
+		initializeRole(role);
+		setupDeadBodyInRange();
 
 		// Act
 		bool canUse = role.IsAbilityUse();
 
 		// Assert
 		Assert.True(canUse);
-		Assert.Equal(deadBodyOwnerId, GetPrivateByteField(role, "tmpTargetDeadBodyId"));
+		Assert.Equal(deadBodyOwnerId, getPrivateField<byte>(role, "tmpTargetDeadBodyId"));
 	}
 
 	[Fact]
@@ -420,16 +464,16 @@ public sealed class JunkerTests : IDisposable
 	{
 		// Arrange
 		var role = new Junker();
-		InitializeRole(role);
+		initializeRole(role);
 		this.mockLocalPlayerData.SetupGet(d => d.IsDead).Returns(true);
-		SetupDeadBodyInRange();
+		setupDeadBodyInRange();
 
 		// Act
 		bool canUse = role.IsAbilityUse();
 
 		// Assert
 		Assert.False(canUse);
-		Assert.Equal(deadBodyOwnerId, GetPrivateByteField(role, "tmpTargetDeadBodyId"));
+		Assert.Equal(deadBodyOwnerId, getPrivateField<byte>(role, "tmpTargetDeadBodyId"));
 	}
 
 	[Fact]
@@ -437,15 +481,15 @@ public sealed class JunkerTests : IDisposable
 	{
 		// Arrange
 		var role = new Junker();
-		InitializeRole(role);
-		SetPrivateField(role, "tmpTargetDeadBodyId", activeTargetBodyId);
+		initializeRole(role);
+		setPrivateField(role, "tmpTargetDeadBodyId", activeTargetBodyId);
 
 		// Act
 		bool used = role.UseAbility();
 
 		// Assert
 		Assert.True(used);
-		Assert.Equal(activeTargetBodyId, GetPrivateByteField(role, "activeTargetDeadBodyId"));
+		Assert.Equal(activeTargetBodyId, getPrivateField<byte>(role, "activeTargetDeadBodyId"));
 	}
 
 	[Fact]
@@ -454,46 +498,69 @@ public sealed class JunkerTests : IDisposable
 		// Arrange
 		const float lostMoney = 12.5f;
 
-		var bank = CreateRegisteredMoneyBank();
-		this.SetupMoneyBankRpcReader(lostMoney, LiberalMoneyHistory.Reason.STRMISS);
+		var bank = createRegisteredMoneyBank();
+		this.setupMoneyBankRpcReader(lostMoney, LiberalMoneyHistory.Reason.STRMISS);
 
 		var role = new Junker();
-		InitializeRole(role);
-		SetPrivateField(role, "activeTargetDeadBodyId", activeTargetBodyId);
-		SetPrivateField(role, "money", lostMoney);
+		initializeRole(role);
+		setPrivateField(role, "activeTargetDeadBodyId", activeTargetBodyId);
+		setPrivateField(role, "money", lostMoney);
 
 		// Act
 		role.CleanUp();
 
 		// Assert
+		// 死体クリーンアップは能動ターゲットに対してのみ発行される
 		Assert.Equal(new[] { RPCOperator.Command.CleanDeadBody }, this.rpcCallerCommands);
 		Assert.Equal(new[] { activeTargetBodyId }, this.cleanedDeadBodyIds);
-		Assert.Contains((byte)LiberalMoneyHistory.Reason.STRMISS, this.writtenBytes);
-		Assert.Contains(lostMoney, this.writtenFloats);
+
+		// 送信ペイロード: [systemType, Ops.Add, playerId, reason] + [money, boost]
+		// (完全一致は createWriter の systemType バイト先行フレーミングに依存。
+		//  フレーミング変更時は ScapeactorTests 側の期待値も併せて修正すること)
+		Assert.Equal(
+			new byte[]
+			{
+				(byte)ExtremeSystemType.LiberalMoneyBank,
+				(byte)LiberalMoneyBankSystem.Ops.Add,
+				localPlayerId,
+				(byte)LiberalMoneyHistory.Reason.STRMISS,
+			},
+			this.writtenBytes);
+		Assert.Equal(new[] { lostMoney, 0f }, this.writtenFloats);
+
+		// ホスト側 UpdateSystem 経路が登録済み銀行に到達することを確認 (金額自体は上のペイロードアサートで検証済み)
 		Assert.Equal(lostMoney, bank.Money);
-		Assert.Equal(byte.MaxValue, GetPrivateByteField(role, "activeTargetDeadBodyId"));
+
+		// 能動ターゲットは解除される
+		Assert.Equal(byte.MaxValue, getPrivateField<byte>(role, "activeTargetDeadBodyId"));
 	}
 
 	[Fact]
 	public void CreateAbility_CreatesActivatingCountButton()
 	{
 		// Arrange
-		SetupSpriteCacheMock();
-		SetupHudManagerMock();
+		setupSpriteCacheMock();
+		setupHudManagerMock();
 
 		var role = new Junker();
-		InitializeRole(role);
+		initializeRole(role);
 
 		// Act
 		role.CreateAbility();
 
 		// Assert
 		Assert.NotNull(role.Button);
-		Assert.IsType<ActivatingCountBehavior>(role.Button.Behavior);
+		var behavior = Assert.IsType<ActivatingCountBehavior>(role.Button.Behavior);
+		// CreateAbilityCountOption の defaultActiveTime (5.0f) が RoleAbilityInit 経由で挙動に反映される
+		Assert.Equal(5.0f, behavior.ActiveTime);
 	}
 
-	private static void SetupSpriteCacheMock()
+	// Junker.ResetOnMeetingStart / ResetOnMeetingEnd は状態変更を伴わない no-op のため検証対象としない
+	// (doc/dev/TESTING.md「無意味なテストの絶対禁止」)
+
+	private static void setupSpriteCacheMock()
 	{
+		// UnityObjectLoader.LoadSpriteFromResources のキャッシュキーは $"{path}{pixelsPerUnit(既定115f)}"
 		string spriteKey = $"{ObjectPath.CrackerCrack}115";
 		if (!LruCache<string, Sprite>.TryGetValue(spriteKey, out _))
 		{
@@ -502,7 +569,7 @@ public sealed class JunkerTests : IDisposable
 		}
 	}
 
-	private static void SetupHudManagerMock()
+	private static void setupHudManagerMock()
 	{
 		if (MockVector3get_oneHelper.Instance == null)
 		{
@@ -514,8 +581,10 @@ public sealed class JunkerTests : IDisposable
 		var mockGridArrange = new Mock<GridArrange>(IntPtr.Zero);
 		mockGridArrange.Setup(g => g.ArrangeChilds());
 
-		var field = typeof(ExtremeRoles.Extension.Manager.HudManagerExtension).GetField("cachedArrange", BindingFlags.NonPublic | BindingFlags.Static);
-		field?.SetValue(null, mockGridArrange.Object);
+		var cachedArrangeField = typeof(ExtremeRoles.Extension.Manager.HudManagerExtension)
+			.GetField("cachedArrange", BindingFlags.NonPublic | BindingFlags.Static);
+		Assert.NotNull(cachedArrangeField);
+		cachedArrangeField.SetValue(null, mockGridArrange.Object);
 
 		var mockGameObject = new Mock<GameObject>(IntPtr.Zero);
 		mockGameObject.Setup(g => g.SetActive(It.IsAny<bool>()));
