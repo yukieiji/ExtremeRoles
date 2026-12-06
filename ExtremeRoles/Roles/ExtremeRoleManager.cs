@@ -208,6 +208,7 @@ public enum ExtremeRoleId : int
 	Scapeactor,
 	Delta,
 	Snatcher,
+	Junker,
 
 	Xion,
 
@@ -478,6 +479,7 @@ public static class ExtremeRoleManager
 			{(int)ExtremeRoleId.Scapeactor     , new Scapeactor()},
 			{(int)ExtremeRoleId.Delta          , new Delta()},
 			{(int)ExtremeRoleId.Snatcher       , new Snatcher()},
+			{(int)ExtremeRoleId.Junker         , new Junker()},
 		}.ToImmutableDictionary();
 
     public static readonly ImmutableDictionary<byte, CombinationRoleManagerBase> CombRole =

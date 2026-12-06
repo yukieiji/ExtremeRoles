@@ -192,7 +192,8 @@ public sealed class ClassicGameModeRoleSelector : IRoleSelector
 			ExtremeRoleId.Encloser,
 			ExtremeRoleId.Scapeactor,
 			ExtremeRoleId.Delta,
-			ExtremeRoleId.Snatcher
+			ExtremeRoleId.Snatcher,
+			ExtremeRoleId.Junker
 		];
 
     private CombinationRoleType[] getUseCombRoleType() =>
