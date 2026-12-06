@@ -29,7 +29,7 @@ public sealed class Junker : SingleRoleBase, IRoleAutoBuildAbility
 	public ExtremeAbilityButton? Button { get; set; }
 
     public Junker() : base(
-		RoleArgs.BuildLiberalMilitant(ExtremeRoleId.Martyr))
+		RoleArgs.BuildLiberalMilitant(ExtremeRoleId.Junker))
     { }
 
 	public override string GetRoleTag()
@@ -102,7 +102,7 @@ public sealed class Junker : SingleRoleBase, IRoleAutoBuildAbility
 
 		factory.CreateFloatOption(
 			Option.AddMoney,
-			5f, 0.1f, 25.0f, 0.5f);
+			5f, 0.5f, 25.0f, 0.5f);
 	}
 
     protected override void RoleSpecificInit()
