@@ -361,7 +361,7 @@ public sealed class JunkerTests : IDisposable
 		role.CreateRoleAllOption();
 
 		// Range: min 0.25f step 0.25f -> selection 4 => 1.25f
-		// AddMoney: min 0.1f step 0.5f -> selection 14 => 7.1f
+		// AddMoney: min 0.5f step 0.5f -> selection 14 => 7.5f
 		Assert.True(role.Loader.TryGet(Junker.Option.Range, out var rangeOption));
 		Assert.NotNull(rangeOption);
 		rangeOption.Selection = 4;
@@ -375,7 +375,7 @@ public sealed class JunkerTests : IDisposable
 
 		// Assert
 		Assert.Equal(1.25f, getPrivateField<float>(role, "range"));
-		Assert.Equal(7.1f, getPrivateField<float>(role, "money"));
+		Assert.Equal(7.5f, getPrivateField<float>(role, "money"));
 	}
 
 	[Fact]
