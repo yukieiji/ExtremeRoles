@@ -261,7 +261,7 @@ Extreme Rolesに読み上げ機能を追加するクライアントアドオン�
      - アセット周りがうまく読み込まれない場合は再度ビルドしてみてください
 
 # クレジット&Thanks
-- TheOtherRoles - 開発当時から[TOR](https://github.com/Eisbison/TheOtherRoles)及び[TOR-GM](https://github.com/yukinogatari/TheOtherRoles-GM)のコード(ロールに関するところ以外(オプションやパッチ等))を参考、引用、改変して開発しています。TORがなければ開発をこのMODを開発することは不可能でした。また、バウンティハンター、カーペンター、シューター、キャプテンのアイディア元
+- TheOtherRoles - 開発当時から[TOR](https://github.com/Eisbison/TheOtherRoles)及び[TOR-GM](https://github.com/yukinogatari/TheOtherRoles-GM)のコード(ロールに関するところ以外(オプションやパッチ等))を参考、引用、改変して開発しています。TORがなければ開発をこのMODを開発することは不可能でした。また、バウンティハンター、カーペンター、シューター、キャプテン、ゲッサーのアイディア元
 - [Jackal and Sidekick](https://www.twitch.tv/dhalucard) - **Dhalucard**氏によって作成されたMOD、ジャッカルとサイドキックのアイディア元
 - [Sheriff-Mod](https://github.com/Woodi-dev/Among-Us-Sheriff-Mod) - **Woodi-dev**氏によって作成されたMOD、シェリフのアイディア元
 - [Among-Us-Love-Couple-Mod](https://www.curseforge.com/among-us/all-mods/love-couple-mod) - **Woodi-dev**氏によって作成されたMOD、ラバーズのアイディア元
@@ -270,6 +270,9 @@ Extreme Rolesに読み上げ機能を追加するクライアントアドオン�
 - [Jester](https://github.com/Maartii/Jester) - **Maartii**氏によって作成されたMOD、ジェスターのアイディア元
 - [Goose-Goose-Duck](https://store.steampowered.com/app/1568590/Goose_Goose_Duck) - **Slushygoose**氏によって作成されたMOD、イーターのアイディア元
 - [PropHunt](https://github.com/ugackMiner53/PropHunt) - **ugackMiner53**氏によって作成されたMOD、スライムとムーバーのコード参考に使用
+- Town Of Us -　フォーストーラーのアディア元
+- [EndlessHostRoles](https://github.com/Gurge44/EndlessHostRoles) -　チャージャーのアディア元
+
 
 - [Unity VOICEVOX Bridge](https://github.com/mikito/unity-voicevox-bridge) - **mikito**氏作成のUnityからボイボを呼び出すライブラリ、EVEのボイボ周りの参考に使用
 - [CuiCommandParser](https://github.com/oika/CuiCommandParser) - **oika**氏作成のCUIのオプションパーサーライブラリ、EVEのコマンドライン解析の参考に使用
