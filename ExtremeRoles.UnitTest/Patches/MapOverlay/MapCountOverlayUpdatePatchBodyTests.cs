@@ -202,7 +202,7 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 	}
 
 	[Fact]
-	public void Initialize_WhenTryGetGameContextReturnsTrue_SetsAdminTimerAndLogs()
+	public void Postfix_WhenAdminTimerIsNull_LoadsTimerFromAdminOptionAndLogs()
 	{
 		var mockLogger = new Mock<IModLogger>();
 		var mockRuntime = new Mock<IGameRuntime>();
@@ -212,20 +212,58 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 		var mockGlobalOpt = new Mock<IShipGlobalOption>();
 		mockGlobalOpt.SetupGet(g => g.Admin).Returns(adminOpt);
 
+		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
+		var rolesDict = new Dictionary<byte, SingleRoleBase> { { 0, CreateSupervisor(false, false) } };
+		mockRoleContainer.SetupGet(r => r.All).Returns(rolesDict);
+
 		var mockContext = new Mock<IGameContext>();
+		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
 		mockContext.SetupGet(c => c.GlobalOption).Returns(mockGlobalOpt.Object);
 
 		IGameContext? context = mockContext.Object;
 		mockRuntime.Setup(r => r.TryGetGameContext(out context)).Returns(true);
 
+		var mockTextGo = new Mock<GameObject>(IntPtr.Zero);
+		mockTextGo.Setup(g => g.SetActive(It.IsAny<bool>()));
+
+		var mockCoolText = new Mock<TextMeshPro>(IntPtr.Zero);
+		mockCoolText.SetupGet(t => t.transform).Returns((Transform)null!);
+		mockCoolText.SetupGet(t => t.gameObject).Returns(mockTextGo.Object);
+
+		var mockKillButton = new Mock<KillButton>(IntPtr.Zero);
+		mockKillButton.SetupGet(k => k.cooldownTimerText).Returns(mockCoolText.Object);
+
+		var mockHudManager = MockSetupHelper.SetupDestroyableSingletonMock<HudManager>();
+		mockHudManager.SetupGet(h => h.KillButton).Returns(mockKillButton.Object);
+
+		var mockTransform = new Mock<Transform>(IntPtr.Zero);
+		var mockInstantiatedText = new Mock<TextMeshPro>(IntPtr.Zero);
+		mockInstantiatedText.SetupGet(t => t.transform).Returns(mockTransform.Object);
+		mockInstantiatedText.SetupGet(t => t.gameObject).Returns(mockTextGo.Object);
+
+		var mockInstantiate5 = new Mock<MockObjectInstantiateHelper5>();
+		mockInstantiate5.Setup(x => x.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
+			.Returns(mockInstantiatedText.Object);
+		MockObjectInstantiateHelper5.Instance = mockInstantiate5.Object;
+
+		var mockInstantiate10 = new Mock<MockObjectInstantiateHelper10>();
+		mockInstantiate10.Setup(x => x.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
+			.Returns(mockInstantiatedText.Object);
+		MockObjectInstantiateHelper10.Instance = mockInstantiate10.Object;
+
 		var patchBody = new MapCountOverlayUpdatePatchBody(mockLogger.Object, mockRuntime.Object);
 
-		patchBody.Initialize();
-
 		var timerField = typeof(MapCountOverlayUpdatePatchBody).GetField("_adminTimer", BindingFlags.NonPublic | BindingFlags.Instance);
-		float timerValue = (float)timerField!.GetValue(patchBody)!;
+		timerField?.SetValue(patchBody, null);
 
-		Assert.Equal(45f, timerValue);
+		var mockOverlay = new Mock<MapCountOverlay>(IntPtr.Zero);
+
+		// Act
+		patchBody.Postfix(mockOverlay.Object);
+
+		// Assert - LimitTime(45f)がロードされ、1フレーム分のdeltaTime(0.1f)が減算される
+		float timerValue = (float)timerField!.GetValue(patchBody)!;
+		Assert.Equal(45f - 0.1f, timerValue);
 		mockLogger.Verify(l => l.LogTrace(It.IsAny<string>()), Times.AtLeast(4));
 	}
 

@@ -22,7 +22,7 @@ jobs:
       - name: SetupPython
         uses: actions/setup-python@v7
         with:
-          python-version: '3.11'
+          python-version: '3.12'
           architecture: 'x64'
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -43,16 +43,6 @@ jobs:
         with:
           name: "ExtremeRoles-v${{ github.event.inputs.versions }} with Extreme Skins"
           path: ./workspace/ExtremeRolesWithSkins/
-      # ITCH_ONLY_ExtremeRoles.zip
-      - uses: actions/upload-artifact@v7
-        with:
-          name: "ITCH_ONLY_ExtremeRoles-v${{ github.event.inputs.versions }}"
-          path: ./workspace/Itch_ExtremeRoles/
-      # - ITCH_ExtremeRoles-v with skins.zip
-      - uses: actions/upload-artifact@v7
-        with:
-          name: "ITCH_ONLY_ExtremeRoles-v${{ github.event.inputs.versions }} with Extreme Skins"
-          path: ./workspace/Itch_ExtremeRolesWithSkins/
       # Mod zip Only
       - uses: actions/upload-artifact@v7
         with:
