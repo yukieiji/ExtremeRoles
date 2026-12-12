@@ -1,12 +1,12 @@
 """ExtremeRoles カラーパレットのカラーマトリクス表示ツール。
 
 使い方:
-    uv run scripts/color_palette_tool.py                       # GUI を起動
-    uv run scripts/color_palette_tool.py "#69A5FF" "#FFF"      # CLI で近似色判定
-    uv run scripts/color_palette_tool.py --matrix              # 配置表を表示
-    uv run scripts/color_palette_tool.py --near 10 SheriffOrange
-    uv run scripts/color_palette_tool.py --debug "#69A5FF"     # GUI のスクショを保存して終了
-    uv run scripts/color_palette_tool.py --debug --shot tmp.png
+    uv run scripts/color_palette/color_palette_tool.py                       # GUI を起動
+    uv run scripts/color_palette/color_palette_tool.py "#69A5FF" "#FFF"      # CLI で近似色判定
+    uv run scripts/color_palette/color_palette_tool.py --matrix              # 配置表を表示
+    uv run scripts/color_palette/color_palette_tool.py --near 10 SheriffOrange
+    uv run scripts/color_palette/color_palette_tool.py --debug "#69A5FF"     # GUI のスクショを保存して終了
+    uv run scripts/color_palette/color_palette_tool.py --debug --shot tmp.png
 """
 
 import argparse

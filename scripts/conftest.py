@@ -11,10 +11,13 @@ if TYPE_CHECKING:
     from tkinter import Tk
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
+COLOR_PALETTE_DIR = SCRIPTS_DIR / "color_palette"
+TRANSLATION_DIR = SCRIPTS_DIR / "translation"
 TK_CREATE_ATTEMPTS = 3
 
-if str(SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS_DIR))
+for _path in (SCRIPTS_DIR, COLOR_PALETTE_DIR, TRANSLATION_DIR):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
 
 
 def create_tk_window[T](factory: Callable[[], T]) -> T:

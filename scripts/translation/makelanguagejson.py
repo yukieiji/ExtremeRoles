@@ -1,9 +1,10 @@
 import os
 import json
+from pathlib import Path
 
 from pylightxl import readxl
 
-from lib.paths import REPO_ROOT as WORKING_DIR
+WORKING_DIR = Path(__file__).resolve().parents[2]
 
 EXTREMERORLS_IN_FILE = os.path.join(WORKING_DIR, "ExtremeRolesTransData.xlsx")
 EXTREMERORLS_OUT_FILE = os.path.join(
