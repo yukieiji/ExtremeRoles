@@ -1,7 +1,7 @@
 """プロジェクト全体の翻訳漏れ・空白値・重複値を一括検証する全チェッカー。
 
 使い方:
-    uv run scripts/translation/check_translations.py
+    uv run scripts/translation/search_lock_translations.py
 """
 
 from dataclasses import dataclass, field

@@ -8,6 +8,12 @@ from pylightxl import readxl
 
 from pathlib import Path
 
+_SCRIPT_DIR = Path(__file__).resolve().parent
+if str(_SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPT_DIR))
+
+from search_lock_translations import check_all_translations, format_report  # noqa: E402
+
 WORKING_DIR = Path(__file__).resolve().parents[2]
 
 EXTREMERORLS_FILE = os.path.join(WORKING_DIR, "ExtremeRoles", "Translation", "resx")
@@ -210,8 +216,25 @@ def output_md_report(
         result = f"{result}\n - FileName:**{os.path.basename(file)}**\n\n"
         result = f"{result}{convert_md_table(xlsx_data)}\n"
 
+    try:
+        lock_report = check_all_translations(strict_team=False)
+        lock_report_text = format_report(lock_report)
+    except Exception as e:
+        print(
+            f"Warning: Failed to run search_lock_translations: {e}",
+            file=sys.stderr,
+        )
+        lock_report_text = f"Warning: Failed to run search_lock_translations: {e}"
+
+    result = (
+        f"{result}\n### Search Lock Translations Report\n\n"
+        f"<details>\n<summary>Details</summary>\n\n```\n{lock_report_text}\n```\n\n</details>\n"
+    )
+
+    comment_dir = os.path.join(WORKING_DIR, ".github", "workflows")
+    os.makedirs(comment_dir, exist_ok=True)
     with open(
-        os.path.join(WORKING_DIR, ".github/workflows/comment.md"), "w", encoding="UTF-8"
+        os.path.join(comment_dir, "comment.md"), "w", encoding="UTF-8"
     ) as md:
         md.write(result)
 

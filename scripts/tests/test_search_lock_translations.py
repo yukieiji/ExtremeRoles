@@ -1,10 +1,10 @@
-"""check_translations.py のユニットテスト。"""
+"""search_lock_translations.py のユニットテスト。"""
 
 from pathlib import Path
 
 from pytest import CaptureFixture, MonkeyPatch
 
-from check_translations import (
+from search_lock_translations import (
     check_all_translations,
     check_role_translation,
     format_report,

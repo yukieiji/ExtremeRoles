@@ -31,7 +31,7 @@
 
 日本語向けのキーは`scripts/translation/add_role_translation_keys.py {role_id}`を使用して自動生成することができます。
 キーの一括追加は`scripts/translation/translation_keys_adder.py`を使用すると楽です。
-役職の翻訳キー追加漏れや `Tr.GetString` の参照漏れ・空白・重複は`uv run scripts/translation/check_translations.py`で確認できます。
+役職の翻訳キー追加漏れや `Tr.GetString` の参照漏れ・空白・重複は`uv run scripts/translation/search_lock_translations.py`で確認できます。
 
 ## 注意事項
 
