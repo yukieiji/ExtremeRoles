@@ -37,7 +37,7 @@ public static class DebugTool
         }
 
         // Spawn dummys
-        if ((Input.GetKeyDown(KeyCode.F)) && GameSystem.IsLobby)
+        if (Input.GetKeyDown(KeyCode.F) && GameSystem.IsLobby)
         {
             GameSystem.SpawnDummyPlayer();
         }
