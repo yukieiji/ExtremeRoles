@@ -52,7 +52,7 @@ internal sealed class Updater : OperatorBase
 		if (repoData.Count == 0 ||
 			repoData.Count == 1 && this.isRequireReactor)
 		{
-			SetPopupText(Tr.GetString("updateManual"));
+			SetPopupText(Tr.GetString("updateManually"));
 		}
 		else
 		{
