@@ -8,10 +8,25 @@
     - [doc/dev/role](./doc/dev/role) : 役職実装時のガイドライン
     - [doc/dev/TESTING.md](./doc/dev/TESTING.md)　: テストガイドライン、厳守すること。
     - [doc/dev/CODE_REVIEW.md](./doc/dev/CODE_REVIEW.md)　: コードレビューガイドライン
+    - [doc/dev/DEBUG_API.md](./doc/dev/DEBUG_API.md) : DebugApi の仕様・利用ガイド（既存 `/au/...`・`/exr/...` API と併用すること）
 2. **プロジェクト構成ファイルの変更禁止**:
    - `.sln` ファイルおよび `.csproj` ファイルの変更・編集は固く禁じる。
 3. **コードレビュー必須**:
    - コードを変更した場合は必ずコードレビューを行うこと
+
+## ビルド・DebugApi 検証手順
+1. **サブモジュール初期化**（worktree 等で `UnityAsset` が空の場合）:
+   - `git submodule update --init --recursive`
+2. **インストーラー事前ビルド**（`ExtremeRoles.csproj` が埋め込みリソースとして参照）:
+   - `MSBuild.exe ExtremeBepInExInstaller\ExtremeBepInExInstaller.vcxproj /p:Configuration=Debug /p:Platform=Win32`
+   - 生成物を `ExtremeRoles\Resources\Installer\ExtremeBepInExInstaller.exe` へコピー
+3. **MOD ビルド**:
+   - `BepInEx.IL2CPP.MSBuild` のため `dotnet build` ではなく Visual Studio の `MSBuild.exe` を使用し、`/p:SolutionDir="<リポジトリルート>\\"` を指定してビルドする。
+   - 例: `& "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" ExtremeRoles.DebugApi\ExtremeRoles.DebugApi.csproj /t:Build /p:Configuration=Debug "/p:SolutionDir=<RepoRoot>\\"`
+4. **ポート設定・実機検証**:
+   - `ApiServer` のベースポートは `57700`。
+   - 他インスタンスとポート競合する場合は、**Debug ビルド時のみ**環境変数 `EXR_API_PORT`（例: `$env:EXR_API_PORT = "57701"`）でポートを切り替え可能。
+   - テスト用クライアント起動時は `WorkingDirectory` を対象 Among Us フォルダに設定して `Among Us.exe` を起動し、[doc/dev/DEBUG_API.md](./doc/dev/DEBUG_API.md) に従い `/debug/.../` および既存 `/au/...`・`/exr/...` API を併用する。
 
 ## コードスタイルガイドライン
 
