@@ -2,8 +2,6 @@ using System.Collections.Generic;
 
 using UnityEngine;
 
-using HarmonyLib;
-
 using ExtremeRoles.Helper;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.API.Extension.State;
@@ -13,14 +11,9 @@ namespace ExtremeRoles.Patches.DebugPatch;
 
 
 #if DEBUG
-[HarmonyPatch(typeof(KeyboardJoystick), nameof(KeyboardJoystick.Update))]
 public static class DebugTool
 {
-    private static List<PlayerControl> bots = new List<PlayerControl>();
-    const string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-
-    [HarmonyPostfix, HarmonyPriority(Priority.Last)]
-    public static void Postfix(KeyboardJoystick __instance)
+    public static void Postfix()
     {
         // ExtremeRolesPlugin.Logger.LogInfo($"DebugMode: {ExtremeRolesPlugin.DebugMode.Value}");
 

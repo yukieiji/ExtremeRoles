@@ -70,5 +70,8 @@ public static class KeyboardJoystickPatch
                 hudManager.ImpostorVentButton.DoClick();
             }
         }
-    }
+#if DEBUG
+		ExtremeRoles.Patches.DebugPatch.DebugTool.Postfix();
+#endif
+	}
 }
