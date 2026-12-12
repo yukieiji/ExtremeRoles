@@ -24,9 +24,9 @@ public static class DebugTool
 
         if (Input.GetKeyDown(KeyCode.F9))
         {
-            foreach (var (key, value) in TranslationController.Instance.currentLanguage.AllStrings)
+            foreach (var val in TranslationController.Instance.currentLanguage.AllStrings)
             {
-                Logging.Debug($"TransKey:{key}    Value:{value}");
+                Logging.Debug($"TransKey:{val.Key}    Value:{val.Value}");
             }
         }
 
@@ -54,10 +54,10 @@ public static class DebugTool
             var dict = Roles.ExtremeRoleManager.GameRole;
             if (dict.Count == 0) { return; }
 
-            foreach (KeyValuePair<byte, SingleRoleBase> value in dict)
+            foreach (var (id, role) in dict)
             {
                 Logging.Debug(
-                    $"PlayerId:{value.Key}    AssignedTo:{value.Value.RoleName}   Team:{value.Value.Core.Team}");
+                    $"PlayerId:{id}    AssignedTo:{role.RoleName}   Team:{role.Core.Team}");
             }
         }
 
