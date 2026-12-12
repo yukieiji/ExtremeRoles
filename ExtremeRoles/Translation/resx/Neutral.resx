@@ -1376,6 +1376,9 @@
   <data name="Surrogator" xml:space="preserve">
     <value>サロゲーター</value>
   </data>
+  <data name="SurrogatorShortDescription" xml:space="preserve">
+    <value>死体を纏い、「ヤンデレ」と勝利せよ</value>
+  </data>
   <data name="SurrogatorUseVent" xml:space="preserve">
     <value>ベントを使用できるか</value>
   </data>
