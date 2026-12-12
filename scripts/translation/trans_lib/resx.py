@@ -8,6 +8,20 @@ from lxml import etree as ET
 
 RESX_DIR = Path("ExtremeRoles/Translation/resx")
 MISSING_VALUE_MARKER = "STRMISS"
+IGNORED_TRANSLATION_KEYS: frozenset[str] = frozenset(
+    {
+        "InvestigatorApprenticeIntroDescription",
+        "YardbirdIntroDescription",
+        "SidekickIntroDescription",
+        "ServantIntroDescription",
+        "DollIntroDescription",
+        "LawbreakerIntroDescription",
+        "ChimeraIntroDescription",
+        "IronMateIntroDescription",
+        "langTranslate",
+        "translatorMember",
+    }
+)
 _XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace"
 _KEY_CLEANER_RE = re.compile(r"(<.*?>)|(^-\s*)")
 _IGNORE_TRANS_KEY_RE = re.compile(r"\|.*?\|")
@@ -74,7 +88,7 @@ def build_expected_role_keys(
 ) -> list[str]:
     """チーム種別を考慮して役職に期待される翻訳キー一覧を生成します。"""
     keys = generate_translation_keys(role_name, option_names)
-    if "Ghost" in team_name:
+    if "Ghost" in team_name or role_name == "Wisp":
         intro_key = f"{role_name}IntroDescription"
         if intro_key in keys:
             keys.remove(intro_key)
@@ -139,6 +153,8 @@ def find_resx_issues(all_resx: dict[str, dict[str, str]]) -> ResxValueIssues:
     for resx_name, entries in sorted(all_resx.items()):
         for key, value in entries.items():
             key_locations.setdefault(key, []).append(resx_name)
+            if key in IGNORED_TRANSLATION_KEYS:
+                continue
             stripped = value.strip()
             if stripped == "" or stripped == MISSING_VALUE_MARKER:
                 empty_entries.append(

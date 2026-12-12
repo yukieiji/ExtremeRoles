@@ -110,6 +110,7 @@ def test_build_expected_role_keys_for_normal_and_ghost_roles() -> None:
     # Act
     normal_keys = build_expected_role_keys("Sheriff", "Crewmate", options)
     ghost_keys = build_expected_role_keys("Poltergeist", "GhostCrewmate", options)
+    wisp_keys = build_expected_role_keys("Wisp", "Combination", options)
 
     # Assert
     assert "SheriffIntroDescription" in normal_keys
@@ -117,6 +118,8 @@ def test_build_expected_role_keys_for_normal_and_ghost_roles() -> None:
     assert "SheriffRange" in normal_keys
     assert "PoltergeistIntroDescription" not in ghost_keys
     assert "PoltergeistCount" in ghost_keys
+    assert "WispIntroDescription" not in wisp_keys
+    assert "WispCount" in wisp_keys
 
 
 def test_load_resx_entries_and_base_filter(tmp_path: Path) -> None:
@@ -176,6 +179,8 @@ def test_find_resx_issues_detects_empty_duplicate_values_and_duplicate_keys() ->
             "KeyB": "同じ文言",
             "KeyStrmiss": "STRMISS",
             "SharedKey": "値2",
+            "langTranslate": "",
+            "translatorMember": "",
         },
     }
 

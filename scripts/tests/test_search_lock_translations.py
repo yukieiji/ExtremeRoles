@@ -292,3 +292,61 @@ def test_check_all_translations_detects_tr_calls_and_resx_duplicates(
     assert "missingLiteral" in formatted
     assert "MyUnit.MissingUnit" in formatted
     assert "[同じ値(重複値)]" not in formatted
+
+
+def test_ignored_keys_and_wisp_are_skipped(
+    tmp_path: Path, monkeypatch: MonkeyPatch
+) -> None:
+    # Arrange
+    monkeypatch.chdir(tmp_path)
+    _create_enum_files(tmp_path, ["Yardbird", "Wisp"], [])
+    _create_role_file(
+        tmp_path,
+        "ExtremeRoles/Roles/Solo/Crewmate/Yardbird.cs",
+        """
+        public sealed class Yardbird : SingleRoleBase
+        {
+            void Use() { _ = Tr.GetString("langTranslate"); }
+        }
+        """,
+    )
+    _create_role_file(
+        tmp_path,
+        "ExtremeRoles/Roles/Combination/Wisp.cs",
+        "public sealed class Wisp : GhostRoleBase { }",
+    )
+    _create_resx_file(
+        tmp_path,
+        "Crewmate",
+        {
+            "Yardbird": "ヤードバード",
+            "YardbirdFullDescription": "詳細",
+            "YardbirdShortDescription": "短縮",
+        },
+    )
+    _create_resx_file(
+        tmp_path,
+        "Combination",
+        {
+            "Wisp": "ウィスプ",
+            "WispFullDescription": "詳細",
+            "WispShortDescription": "短縮",
+        },
+    )
+    _create_resx_file(
+        tmp_path,
+        "Text",
+        {
+            "langTranslate": "",
+            "translatorMember": "",
+        },
+    )
+
+    # Act
+    report = check_all_translations(strict_team=False)
+
+    # Assert
+    assert not report.has_errors
+    assert report.role_issue_results == []
+    assert report.empty_tr_strings == []
+    assert report.resx_issues.empty_entries == []

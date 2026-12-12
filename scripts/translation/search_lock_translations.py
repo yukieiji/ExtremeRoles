@@ -13,6 +13,7 @@ from trans_lib.code_scanner import (
     scan_tr_get_string_calls,
 )
 from trans_lib.resx import (
+    IGNORED_TRANSLATION_KEYS,
     MISSING_VALUE_MARKER,
     RESX_DIR,
     ResxValueIssues,
@@ -149,6 +150,8 @@ def check_role_translation(
     empty_or_strmiss_keys: list[str] = []
 
     for key in expected_keys:
+        if key in IGNORED_TRANSLATION_KEYS:
+            continue
         value = _find_key_value(key, team_name, all_resx, strict_team)
         if value is None:
             missing_keys.append(key)
@@ -171,7 +174,7 @@ def _check_tr_string_calls(
     empty: list[TrCallIssue] = []
 
     for call in calls:
-        if not call.cleaned_key:
+        if not call.cleaned_key or call.cleaned_key in IGNORED_TRANSLATION_KEYS:
             continue
         value = _find_key_value(call.cleaned_key, "", all_resx, strict_team=False)
         issue = TrCallIssue(
@@ -195,6 +198,8 @@ def _check_tr_enum_calls(
     empty: list[TrCallIssue] = []
 
     for call in calls:
+        if call.value_name in IGNORED_TRANSLATION_KEYS:
+            continue
         value = _find_key_value(call.value_name, "", all_resx, strict_team=False)
         issue = TrCallIssue(
             file_path=call.file_path,
