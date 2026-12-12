@@ -230,7 +230,6 @@ def test_check_all_translations_passes_when_everything_valid(
     assert "OK: 未登録・未翻訳のキーはありません。" in out
     assert "OK: 未登録・未翻訳の Enum.Value キーはありません。" in out
     assert "OK: 空白/STRMISS のエントリーはありません。" in out
-    assert "OK: 同じ値を持つキーはありません。" in out
 
 
 def test_check_all_translations_detects_tr_calls_and_resx_duplicates(
@@ -292,5 +291,4 @@ def test_check_all_translations_detects_tr_calls_and_resx_duplicates(
     assert len(report.resx_issues.duplicate_values) == 1
     assert "missingLiteral" in formatted
     assert "MyUnit.MissingUnit" in formatted
-    assert "[同じ値(重複値)] 1 グループ:" in formatted
-    assert "'同じ説明'" in formatted
+    assert "[同じ値(重複値)]" not in formatted

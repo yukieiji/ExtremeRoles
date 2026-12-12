@@ -321,16 +321,6 @@ def format_report(report: FullTranslationCheckReport) -> str:
     else:
         lines.append("  OK: 空白/STRMISS のエントリーはありません。")
 
-    if report.resx_issues.duplicate_values:
-        lines.append(
-            f"  [同じ値(重複値)] {len(report.resx_issues.duplicate_values)} グループ:"
-        )
-        for group in report.resx_issues.duplicate_values:
-            keys_str = ", ".join(f"{r}.{k}" for r, k in group.entries)
-            lines.append(f"    - {group.value!r}: {keys_str}")
-    else:
-        lines.append("  OK: 同じ値を持つキーはありません。")
-
     return "\n".join(lines)
 
 
