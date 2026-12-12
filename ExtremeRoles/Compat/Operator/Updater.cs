@@ -44,7 +44,7 @@ internal sealed class Updater : OperatorBase
 			return;
 		}
 
-		string info = Tr.GetString("checkUpdateNow");
+		string info = Tr.GetString("chekUpdateCompat");
 		Popup.Show(info);
 
 		Dictionary<string, CompatModRepoData> repoData = getGithubUpdate().GetAwaiter().GetResult();

@@ -797,7 +797,7 @@ Veuillez patienter</value>
   <data name="compatModMenu" xml:space="preserve">
     <value>Gestionnaire de MOD Extreme Roles</value>
   </data>
-  <data name="chekUpdateWait" xml:space="preserve">
+  <data name="chekUpdateCompat" xml:space="preserve">
     <value>Vérification des mises à jour...</value>
   </data>
   <data name="updateNow" xml:space="preserve">

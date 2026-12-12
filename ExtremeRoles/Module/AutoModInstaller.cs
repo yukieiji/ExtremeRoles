@@ -183,7 +183,7 @@ public sealed class AutoModInstaller
 	{
 		await autoModInstallFromWeb(
 			InstallType.Update,
-			new("chekUpdateWait",
+			new("chekUpdateCompat",
 				"latestNow",
 				"updateNow",
 				"updateInProgress",

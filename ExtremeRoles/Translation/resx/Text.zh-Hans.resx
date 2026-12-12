@@ -672,7 +672,7 @@
   <data name="compatModMenu" xml:space="preserve">
     <value>Extreme Roles MOD管理器</value>
   </data>
-  <data name="chekUpdateWait" xml:space="preserve">
+  <data name="chekUpdateCompat" xml:space="preserve">
     <value>正在确认更新....</value>
   </data>
   <data name="updateNow" xml:space="preserve">

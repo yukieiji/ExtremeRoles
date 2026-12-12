@@ -781,7 +781,7 @@ option.csvを削除して再実行してください</value>
   <data name="compatModMenu" xml:space="preserve">
     <value>Extreme Roles MODマネージャー</value>
   </data>
-  <data name="chekUpdateWait" xml:space="preserve">
+  <data name="chekUpdateCompat" xml:space="preserve">
     <value>アップデート先を確認中・・・</value>
   </data>
   <data name="updateNow" xml:space="preserve">
