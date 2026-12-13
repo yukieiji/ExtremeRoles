@@ -33,6 +33,9 @@ internal sealed class GetRolesCatalogHandler : IRequestHandler
 		{
 			solo.Add(new CatalogRoleDto(pair.Key, pair.Value.Core.Id.ToString(), pair.Value.Core.Team.ToString()));
 		}
+		solo.Add(new CatalogRoleDto((int)ExtremeRoleId.Leader, ExtremeRoleId.Leader.ToString(), ExtremeRoleType.Liberal.ToString()));
+		solo.Add(new CatalogRoleDto((int)ExtremeRoleId.Dove, ExtremeRoleId.Dove.ToString(), ExtremeRoleType.Liberal.ToString()));
+		solo.Add(new CatalogRoleDto((int)ExtremeRoleId.Militant, ExtremeRoleId.Militant.ToString(), ExtremeRoleType.Liberal.ToString()));
 
 		var comb = new List<CatalogCombRoleDto>();
 		foreach (KeyValuePair<byte, CombinationRoleManagerBase> pair in ExtremeRoleManager.CombRole)
