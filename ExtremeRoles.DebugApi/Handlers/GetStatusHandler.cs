@@ -29,10 +29,10 @@ internal readonly record struct DebugStatusDto(
 	bool IsMovementEmulating);
 
 internal sealed class GetStatusHandler(
-	RoleAssignment.RoleReservationStore roleReservations,
+	RoleAssignment.IRoleReservationStore roleReservations,
 	IMovementEmulatorState movementEmulator) : IRequestHandler
 {
-	private readonly RoleAssignment.RoleReservationStore roleReservations = roleReservations;
+	private readonly RoleAssignment.IRoleReservationStore roleReservations = roleReservations;
 	private readonly IMovementEmulatorState movementEmulator = movementEmulator;
 
 	public Action<HttpListenerContext> Request => this.handle;

@@ -14,6 +14,7 @@ using ExtremeRoles.DebugApi.Input;
 using ExtremeRoles.DebugApi.Patches.Input;
 using ExtremeRoles.DebugApi.Patches.Navigation;
 using ExtremeRoles.DebugApi.Patches.RemoveAccount;
+using ExtremeRoles.DebugApi.Patches.RoleAssign;
 using ExtremeRoles.DebugApi.RoleAssignment;
 using ExtremeRoles.DebugApi.State;
 using ExtremeRoles.Module;
@@ -112,7 +113,7 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 			.AddSingleton(settings)
 			.AddSingleton<ILobbyNavigationState, LobbyNavigationState>()
 			.AddSingleton<ILobbyNavigationController, LobbyNavigationController>()
-			.AddSingleton<RoleReservationStore>()
+			.AddSingleton<IRoleReservationStore, RoleReservationStore>()
 			.AddSingleton<IVirtualKeyboardState, VirtualKeyboardState>()
 			.AddSingleton<IMovementEmulatorState, MovementEmulatorState>()
 			.AddSingleton<ILocalAbilityButtonResolver, LocalAbilityButtonResolver>()
@@ -126,6 +127,8 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 			.AddSingleton<MainMenuManagerStartPatchBody>()
 			.AddSingleton<HostLocalGameButtonPatchBody>()
 			.AddSingleton<JoinLocalGameButtonPatchBody>()
+			.AddSingleton<ExtremeRoleAssignDataBuilderPatchBody>()
+			.AddSingleton<RoleManagerSelectRolesPatchBody>()
 
 			.AddSingleton<GetStatusHandler>()
 			.AddSingleton<GetPlayersHandler>()

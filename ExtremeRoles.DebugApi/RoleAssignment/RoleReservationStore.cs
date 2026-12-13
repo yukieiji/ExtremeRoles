@@ -1,10 +1,21 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace ExtremeRoles.DebugApi.RoleAssignment;
 
 #nullable enable
 
-public sealed class RoleReservationStore
+internal interface IRoleReservationStore
+{
+	bool HasReservation { get; }
+	RoleReservationConfig? Get();
+	void Clear();
+	RoleReservationValidationResult Set(
+		RoleReservationConfig config,
+		IReadOnlyDictionary<byte, CombinationGroupRequirement> combinationRequirements);
+}
+
+internal sealed class RoleReservationStore : IRoleReservationStore
 {
 	private readonly object gate = new();
 	private RoleReservationConfig? current;
@@ -36,9 +47,11 @@ public sealed class RoleReservationStore
 		}
 	}
 
-	public RoleReservationValidationResult Set(RoleReservationConfig config)
+	public RoleReservationValidationResult Set(
+		RoleReservationConfig config,
+		IReadOnlyDictionary<byte, CombinationGroupRequirement> combinationRequirements)
 	{
-		var validation = Validate(config);
+		RoleReservationValidationResult validation = Validate(config, combinationRequirements);
 		if (!validation.IsValid)
 		{
 			return validation;
@@ -51,7 +64,9 @@ public sealed class RoleReservationStore
 		return validation;
 	}
 
-	public static RoleReservationValidationResult Validate(RoleReservationConfig config)
+	public static RoleReservationValidationResult Validate(
+		RoleReservationConfig config,
+		IReadOnlyDictionary<byte, CombinationGroupRequirement> combinationRequirements)
 	{
 		var errors = new List<string>();
 		if (config.Assignments.Count == 0)
@@ -61,6 +76,8 @@ public sealed class RoleReservationStore
 		}
 
 		var seenPlayers = new HashSet<byte>();
+		var combGroups = new Dictionary<(byte CombType, int GroupId), List<int>>();
+
 		for (int i = 0; i < config.Assignments.Count; i++)
 		{
 			RoleReservationEntry entry = config.Assignments[i];
@@ -97,6 +114,89 @@ public sealed class RoleReservationStore
 			{
 				errors.Add($"PlayerId {entry.PlayerId}: AnotherRoleId can only be used with CombinationType.");
 			}
+
+			if (entry.CombinationType.HasValue && entry.CombinationRoleId.HasValue)
+			{
+				var groupKey = (entry.CombinationType.Value, entry.GroupId ?? 0);
+				if (!combGroups.TryGetValue(groupKey, out List<int>? roleIds))
+				{
+					roleIds = new List<int>();
+					combGroups.Add(groupKey, roleIds);
+				}
+				roleIds.Add(entry.CombinationRoleId.Value);
+			}
+		}
+
+		foreach (KeyValuePair<(byte CombType, int GroupId), List<int>> group in combGroups)
+		{
+			byte combType = group.Key.CombType;
+			int groupId = group.Key.GroupId;
+			if (!combinationRequirements.TryGetValue(combType, out CombinationGroupRequirement? requirement))
+			{
+				errors.Add($"CombinationType {combType} (groupId={groupId}) is missing combination requirement.");
+				continue;
+			}
+
+			var actualSorted = group.Value.OrderBy(x => x).ToList();
+			var requiredSorted = requirement.RequiredRoleIds.OrderBy(x => x).ToList();
+			if (!actualSorted.SequenceEqual(requiredSorted))
+			{
+				string expected = string.Join(", ", requiredSorted);
+				string actual = string.Join(", ", actualSorted);
+				errors.Add(
+					$"Combination '{requirement.CombinationName}' (groupId={groupId}) requires all members [{expected}], but got [{actual}].");
+			}
+		}
+
+		return new RoleReservationValidationResult(errors.Count == 0, errors);
+	}
+
+	public static RoleReservationValidationResult ValidateCoverage(
+		RoleReservationConfig config,
+		IReadOnlyCollection<byte> activePlayerIds,
+		byte? xionPlayerId)
+	{
+		var errors = new List<string>();
+		var reservedPlayers = new HashSet<byte>();
+		for (int i = 0; i < config.Assignments.Count; i++)
+		{
+			reservedPlayers.Add(config.Assignments[i].PlayerId);
+		}
+
+		var activeSet = new HashSet<byte>(activePlayerIds);
+
+		var missingPlayers = new List<byte>();
+		foreach (byte playerId in activeSet)
+		{
+			if (xionPlayerId.HasValue && playerId == xionPlayerId.Value)
+			{
+				continue;
+			}
+			if (!reservedPlayers.Contains(playerId))
+			{
+				missingPlayers.Add(playerId);
+			}
+		}
+
+		if (missingPlayers.Count > 0)
+		{
+			missingPlayers.Sort();
+			errors.Add($"Role reservation is missing assignment(s) for playerId(s): {string.Join(", ", missingPlayers)}.");
+		}
+
+		var unknownPlayers = new List<byte>();
+		foreach (byte playerId in reservedPlayers)
+		{
+			if (!activeSet.Contains(playerId))
+			{
+				unknownPlayers.Add(playerId);
+			}
+		}
+
+		if (unknownPlayers.Count > 0)
+		{
+			unknownPlayers.Sort();
+			errors.Add($"Role reservation references unknown playerId(s): {string.Join(", ", unknownPlayers)}.");
 		}
 
 		return new RoleReservationValidationResult(errors.Count == 0, errors);

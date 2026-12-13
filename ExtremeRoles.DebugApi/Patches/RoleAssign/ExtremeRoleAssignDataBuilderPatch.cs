@@ -1,64 +1,44 @@
 using System.Collections.Generic;
 using System.Linq;
 
-using BepInEx.Logging;
+using AmongUs.GameOptions;
 using HarmonyLib;
 using InnerNet;
 using Microsoft.Extensions.DependencyInjection;
 
 using ExtremeRoles.DebugApi.RoleAssignment;
+using ExtremeRoles.DebugApi.State;
+using ExtremeRoles.GameMode;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.RoleAssign;
 using ExtremeRoles.Performance.Il2Cpp;
 using ExtremeRoles.Roles;
+using ExtremeRoles.Roles.API;
 
 namespace ExtremeRoles.DebugApi.Patches.RoleAssign;
 
 #nullable enable
 
-[HarmonyPatch(typeof(ExtremeRoleAssignDataBuilder), nameof(ExtremeRoleAssignDataBuilder.Build))]
-public static class ExtremeRoleAssignDataBuilderPatch
+internal sealed class ExtremeRoleAssignDataBuilderPatchBody(
+	IRoleReservationStore store,
+	IDebugApiLogger logger)
 {
-	[HarmonyPostfix]
-	public static void Postfix(ref IReadOnlyList<IPlayerToExRoleAssignData> __result)
+	private readonly IRoleReservationStore store = store;
+	private readonly IDebugApiLogger logger = logger;
+
+	public bool Prefix(ref IReadOnlyList<IPlayerToExRoleAssignData> __result)
 	{
 		if (AmongUsClient.Instance == null ||
 			AmongUsClient.Instance.GameState != InnerNetClient.GameStates.Started ||
 			GameData.Instance == null)
 		{
-			return;
+			return true;
 		}
 
-		RoleReservationStore store = ExtremeRolesDebugApiPlugin.Instance.Provider.GetRequiredService<RoleReservationStore>();
-		RoleReservationConfig? config = store.Get();
+		RoleReservationConfig? config = this.store.Get();
 		if (config is null || config.Assignments.Count == 0)
 		{
-			return;
-		}
-
-		var baseRecords = new List<RoleAssignRecord>(__result.Count);
-		foreach (IPlayerToExRoleAssignData item in __result)
-		{
-			if (item is PlayerToCombRoleAssignData comb)
-			{
-				baseRecords.Add(new RoleAssignRecord(
-					comb.PlayerId,
-					true,
-					comb.RoleId,
-					comb.ControlId,
-					comb.CombTypeId,
-					comb.AmongUsRoleId));
-			}
-			else
-			{
-				baseRecords.Add(new RoleAssignRecord(
-					item.PlayerId,
-					false,
-					item.RoleId,
-					item.ControlId,
-					0,
-					0));
-			}
+			return true;
 		}
 
 		var playerVanillaRoles = new Dictionary<byte, byte>();
@@ -70,25 +50,45 @@ public static class ExtremeRoleAssignDataBuilderPatch
 			}
 		}
 
-		int impNum = playerVanillaRoles.Values.Count(r => r == (byte)AmongUs.GameOptions.RoleTypes.Impostor);
+		int impNum = playerVanillaRoles.Values.Count(
+			r => VanillaRoleProvider.IsImpostorRole((RoleTypes)r));
+
+		var useGhostCombRole = new List<(CombinationRoleType, GhostAndAliveCombinationRoleManagerBase)>();
 		foreach (byte combType in config.Assignments
 			.Where(x => x.CombinationType.HasValue)
 			.Select(x => x.CombinationType!.Value)
 			.Distinct())
 		{
-			if (ExtremeRoleManager.CombRole.TryGetValue(combType, out var manager))
+			if (ExtremeRoleManager.CombRole.TryGetValue(combType, out CombinationRoleManagerBase? manager))
 			{
 				manager.AssignSetUpInit(impNum);
+				if (manager is GhostAndAliveCombinationRoleManagerBase ghostComb)
+				{
+					useGhostCombRole.Add(((CombinationRoleType)combType, ghostComb));
+				}
 			}
 		}
 
-		IReadOnlyList<RoleAssignRecord> merged = RoleReservationMerger.Merge(
-			baseRecords,
-			config,
-			playerVanillaRoles);
+		GhostRoleSpawnDataManager.Instance.Create(useGhostCombRole);
 
-		var converted = new List<IPlayerToExRoleAssignData>(merged.Count);
-		foreach (RoleAssignRecord record in merged)
+		byte? xionPlayerId = ExtremeGameModeManager.Instance.EnableXion && PlayerControl.LocalPlayer != null
+			? PlayerControl.LocalPlayer.PlayerId
+			: null;
+
+		RoleReservationBuildResult buildResult = RoleReservationMerger.Build(
+			config,
+			playerVanillaRoles,
+			xionPlayerId,
+			(int)ExtremeRoleId.Xion);
+
+		if (buildResult.FallbackPlayerIds.Count > 0)
+		{
+			this.logger.LogWarning(
+				$"Role reservation did not cover all players; fell back to vanilla for playerId(s): {string.Join(", ", buildResult.FallbackPlayerIds)}");
+		}
+
+		var converted = new List<IPlayerToExRoleAssignData>(buildResult.Records.Count);
+		foreach (RoleAssignRecord record in buildResult.Records)
 		{
 			if (record.IsCombination)
 			{
@@ -109,13 +109,29 @@ public static class ExtremeRoleAssignDataBuilderPatch
 		}
 
 		__result = converted;
-
-		var logger = ExtremeRolesDebugApiPlugin.Instance.Provider.GetRequiredService<ManualLogSource>();
-		logger.LogInfo($"Merged ExR role assignments: total={converted.Count}, clearAfterAssign={config.ClearAfterAssign}");
+		this.logger.LogInfo(
+			$"Built ExR role assignments from reservation: total={converted.Count}, clearAfterAssign={config.ClearAfterAssign}");
 
 		if (config.ClearAfterAssign)
 		{
-			store.Clear();
+			this.store.Clear();
 		}
+
+		return false;
+	}
+}
+
+[HarmonyPatch(typeof(ExtremeRoleAssignDataBuilder), nameof(ExtremeRoleAssignDataBuilder.Build))]
+internal static class ExtremeRoleAssignDataBuilderPatch
+{
+	private static ExtremeRoleAssignDataBuilderPatchBody? body;
+
+	private static ExtremeRoleAssignDataBuilderPatchBody Body =>
+		body ??= ExtremeRolesDebugApiPlugin.Instance.Provider.GetRequiredService<ExtremeRoleAssignDataBuilderPatchBody>();
+
+	[HarmonyPrefix]
+	public static bool Prefix(ref IReadOnlyList<IPlayerToExRoleAssignData> __result)
+	{
+		return Body.Prefix(ref __result);
 	}
 }
