@@ -48,6 +48,7 @@ public sealed class FemmeFataleRole :
 	{
 		SpecialVote,
 		CoverDead,
+		AddCandidate,
 	}
 
 	public int Order => (int)IRoleVoteModifier.ModOrder.FemmeFataleSpecialVote;
@@ -101,6 +102,16 @@ public sealed class FemmeFataleRole :
 					killerPlayerId, prevTargetPlayerId, targetJosePlayerId);
 				break;
 			}
+			case RpcOps.AddCandidate:
+			{
+				byte femmeId = reader.ReadByte();
+				byte targetId = reader.ReadByte();
+				if (ExtremeRoleManager.TryGetSafeCastedRole<FemmeFataleRole>(femmeId, out var femme))
+				{
+					femme.AddJoseCandidate(targetId);
+				}
+				break;
+			}
 		}
 	}
 
@@ -109,6 +120,12 @@ public sealed class FemmeFataleRole :
 
 	public void AddJosePlayer(byte playerId)
 		=> this.joseStatus?.AddJose(playerId);
+
+	public void AddJoseCandidate(byte playerId)
+		=> this.joseStatus?.AddCandidate(playerId);
+
+	public void RemoveJoseCandidate(byte playerId)
+		=> this.joseStatus?.RemoveCandidate(playerId);
 
 	public void RemoveJosePlayer(byte playerId)
 		=> this.joseStatus?.RemoveJose(playerId);
@@ -143,7 +160,14 @@ public sealed class FemmeFataleRole :
 			return false;
 		}
 
-		this.josePromotionHandler.AddCandidate(this.target.PlayerId);
+		byte targetId = this.target.PlayerId;
+		using (var caller = RPCOperator.CreateCaller(RPCOperator.Command.FemmeFataleAbility))
+		{
+			caller.WriteByte((byte)RpcOps.AddCandidate);
+			caller.WriteByte(PlayerControl.LocalPlayer.PlayerId);
+			caller.WriteByte(targetId);
+		}
+		this.josePromotionHandler.AddCandidate(targetId);
 
 		return true;
 	}

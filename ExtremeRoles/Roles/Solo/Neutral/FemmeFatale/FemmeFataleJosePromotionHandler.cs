@@ -127,6 +127,7 @@ public sealed class FemmeFataleJosePromotionHandler(
             ExtremeRoleManager.SetNewRole(targetPlayerId, jose);
         }
 
+        femme.RemoveJoseCandidate(targetPlayerId);
         femme.AddJosePlayer(targetPlayerId);
 
         if (targetPlayerId == PlayerControl.LocalPlayer.PlayerId)
