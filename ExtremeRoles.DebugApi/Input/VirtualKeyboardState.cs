@@ -37,6 +37,7 @@ internal sealed class VirtualKeyboardState : IVirtualKeyboardState
 		public bool Held { get; private set; }
 		public bool UpThisFrame { get; private set; }
 		private bool pendingTapRelease;
+		private bool preserveDownForNextFrame;
 		private float? remainingSeconds;
 
 		public void Press(VirtualKeyMode mode, float? durationSeconds)
@@ -44,6 +45,7 @@ internal sealed class VirtualKeyboardState : IVirtualKeyboardState
 			this.DownThisFrame = true;
 			this.Held = true;
 			this.UpThisFrame = false;
+			this.preserveDownForNextFrame = true;
 
 			if (mode == VirtualKeyMode.Tap)
 			{
@@ -67,6 +69,7 @@ internal sealed class VirtualKeyboardState : IVirtualKeyboardState
 			this.Held = false;
 			this.UpThisFrame = true;
 			this.pendingTapRelease = false;
+			this.preserveDownForNextFrame = false;
 			this.remainingSeconds = null;
 		}
 
@@ -75,6 +78,12 @@ internal sealed class VirtualKeyboardState : IVirtualKeyboardState
 			if (this.UpThisFrame && !this.Held)
 			{
 				return true;
+			}
+
+			if (this.preserveDownForNextFrame)
+			{
+				this.preserveDownForNextFrame = false;
+				return false;
 			}
 
 			this.DownThisFrame = false;
