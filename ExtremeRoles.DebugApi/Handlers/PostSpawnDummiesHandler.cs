@@ -9,47 +9,53 @@ namespace ExtremeRoles.DebugApi.Handlers;
 
 #nullable enable
 
-public sealed record SpawnDummiesRequestDto(
+internal sealed record SpawnDummiesRequestDto(
 	int? Count,
 	string? Prefix,
 	IReadOnlyList<string>? Names);
 
-public sealed class PostSpawnDummiesHandler : IRequestHandler
+internal sealed class PostSpawnDummiesHandler : IRequestHandler
 {
-	public Action<HttpListenerContext> Request => Handle;
+	public Action<HttpListenerContext> Request => handle;
 
-	private static void Handle(HttpListenerContext context)
+	private static void handle(HttpListenerContext context)
 	{
 		if (AmongUsClient.Instance == null ||
 			!AmongUsClient.Instance.AmHost ||
-			LobbyBehaviour.Instance == null)
+			LobbyBehaviour.Instance == null ||
+			GameData.Instance == null)
 		{
 			DebugApiResponse.WriteError(context.Response, HttpStatusCode.PreconditionFailed, "Must be host in lobby to spawn dummies.");
 			return;
 		}
 
-		SpawnDummiesRequestDto? body = DebugApiResponse.TryDeserializeBody<SpawnDummiesRequestDto>(context.Request);
-		int spawned = 0;
-
-		if (body?.Names is not null && body.Names.Count > 0)
+		if (!DebugApiResponse.TryReadBody(context.Request, out SpawnDummiesRequestDto? body, out string parseError))
 		{
-			for (int i = 0; i < body.Names.Count; i++)
-			{
-				GameSystem.SpawnDummyPlayer(body.Names[i]);
-				spawned++;
-			}
-		}
-		else
-		{
-			int count = Math.Clamp(body?.Count ?? 1, 1, 15);
-			string prefix = string.IsNullOrWhiteSpace(body?.Prefix) ? "Dummy_" : body.Prefix;
-			for (int i = 0; i < count; i++)
-			{
-				GameSystem.SpawnDummyPlayer($"{prefix}{i}");
-				spawned++;
-			}
+			DebugApiResponse.WriteError(context.Response, HttpStatusCode.BadRequest, parseError);
+			return;
 		}
 
-		DebugApiResponse.WriteOk(context.Response, new ApiOkDto(true, $"Spawned {spawned} dummy player(s)."));
+		int currentPlayerCount = GameData.Instance.AllPlayers.Count;
+		int maxPlayers = GameSystem.VanillaMaxPlayerNum;
+
+		if (!ActionRequestValidators.TryValidateSpawnDummies(
+			body?.Count,
+			body?.Prefix,
+			body?.Names,
+			currentPlayerCount,
+			maxPlayers,
+			out ValidatedSpawnPlan plan,
+			out string validationError))
+		{
+			DebugApiResponse.WriteError(context.Response, HttpStatusCode.BadRequest, validationError);
+			return;
+		}
+
+		for (int i = 0; i < plan.Names.Count; i++)
+		{
+			GameSystem.SpawnDummyPlayer(plan.Names[i]);
+		}
+
+		DebugApiResponse.WriteOk(context.Response, new ApiOkDto(true, $"Spawned {plan.Names.Count} dummy player(s)."));
 	}
 }

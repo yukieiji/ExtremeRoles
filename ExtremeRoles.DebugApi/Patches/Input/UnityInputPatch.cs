@@ -7,7 +7,7 @@ namespace ExtremeRoles.DebugApi.Patches.Input;
 #nullable enable
 
 [HarmonyPatch(typeof(UnityEngine.Input))]
-public static class UnityInputPatch
+internal static class UnityInputPatch
 {
 	private static UnityInputPatchBody? body;
 

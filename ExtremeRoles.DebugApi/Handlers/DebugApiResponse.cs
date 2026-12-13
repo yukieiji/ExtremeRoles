@@ -4,21 +4,17 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
+using ExtremeRoles.Module.Interface;
+
 namespace ExtremeRoles.DebugApi.Handlers;
 
 #nullable enable
 
-public readonly record struct ApiErrorDto(bool Ok, string Error);
-public readonly record struct ApiOkDto(bool Ok, string Message);
+internal readonly record struct ApiErrorDto(bool Ok, string Error);
+internal readonly record struct ApiOkDto(bool Ok, string Message);
 
-public static class DebugApiResponse
+internal static class DebugApiResponse
 {
-	private static readonly JsonSerializerOptions readOptions = new()
-	{
-		DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault,
-		PropertyNameCaseInsensitive = true,
-	};
-
 	private static readonly JsonSerializerOptions writeOptions = new()
 	{
 		DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
@@ -26,37 +22,43 @@ public static class DebugApiResponse
 		WriteIndented = true,
 	};
 
-	public static T? TryDeserializeBody<T>(HttpListenerRequest request) where T : class
+	public static bool TryReadBody<T>(
+		HttpListenerRequest request,
+		out T? body,
+		out string error) where T : class
 	{
 		if (!request.HasEntityBody)
 		{
-			return null;
+			body = null;
+			error = string.Empty;
+			return true;
 		}
 
 		using var reader = new StreamReader(request.InputStream, request.ContentEncoding);
 		string jsonStr = reader.ReadToEnd();
-		if (string.IsNullOrWhiteSpace(jsonStr))
-		{
-			return null;
-		}
+		return DebugApiBodyParser.TryDeserializeJson(jsonStr, out body, out error);
+	}
 
-		return JsonSerializer.Deserialize<T>(jsonStr, readOptions);
+	public static T? TryDeserializeBody<T>(HttpListenerRequest request) where T : class
+	{
+		TryReadBody(request, out T? body, out string _);
+		return body;
 	}
 
 	public static void WriteOk<T>(HttpListenerResponse response, T payload)
 	{
-		WriteJson(response, HttpStatusCode.OK, payload);
+		writeJson(response, HttpStatusCode.OK, payload);
 	}
 
 	public static void WriteError(HttpListenerResponse response, HttpStatusCode statusCode, string error)
 	{
-		WriteJson(response, statusCode, new ApiErrorDto(false, error));
+		writeJson(response, statusCode, new ApiErrorDto(false, error));
 	}
 
-	private static void WriteJson<T>(HttpListenerResponse response, HttpStatusCode statusCode, T payload)
+	private static void writeJson<T>(HttpListenerResponse response, HttpStatusCode statusCode, T payload)
 	{
 		response.StatusCode = (int)statusCode;
-		response.ContentType = "application/json";
+		response.ContentType = IRequestHandler.JsonContent;
 		response.ContentEncoding = Encoding.UTF8;
 
 		using var stream = new MemoryStream();

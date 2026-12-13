@@ -1,5 +1,6 @@
 using ExtremeRoles.DebugApi.Input;
 using ExtremeRoles.DebugApi.Patches.Input;
+using Moq;
 using Xunit;
 
 namespace ExtremeRoles.DebugApi.UnitTest.Patches.Input;
@@ -7,13 +8,29 @@ namespace ExtremeRoles.DebugApi.UnitTest.Patches.Input;
 public sealed class KeyboardJoystickPatchBodyTests
 {
 	[Fact]
-	public void TryComputeMovement_WhenCannotMove_StopsEmulatorAndReturnsFalse()
+	public void TryComputeMovement_WhenNotActive_ReturnsFalse()
 	{
 		// Arrange
-		var kb = new VirtualKeyboardState();
-		var movement = new MovementEmulatorState();
-		movement.StartDirection(1.0f, 0.0f, 1.0f);
-		var body = new KeyboardJoystickPatchBody(kb, movement);
+		var movement = new Mock<IMovementEmulatorState>();
+		movement.SetupGet(x => x.IsActive).Returns(false);
+		var body = new KeyboardJoystickPatchBody(movement.Object);
+
+		// Act
+		bool moving = body.TryComputeMovement(true, 0.0f, 0.0f, 0.016f, out float dx, out float dy);
+
+		// Assert
+		Assert.False(moving);
+		Assert.Equal(0.0f, dx, 3);
+		Assert.Equal(0.0f, dy, 3);
+	}
+
+	[Fact]
+	public void TryComputeMovement_WhenCannotMove_ReturnsFalseWithoutStoppingEmulator()
+	{
+		// Arrange
+		var movement = new Mock<IMovementEmulatorState>();
+		movement.SetupGet(x => x.IsActive).Returns(true);
+		var body = new KeyboardJoystickPatchBody(movement.Object);
 
 		// Act
 		bool moving = body.TryComputeMovement(false, 0.0f, 0.0f, 0.016f, out float dx, out float dy);
@@ -22,23 +39,50 @@ public sealed class KeyboardJoystickPatchBodyTests
 		Assert.False(moving);
 		Assert.Equal(0.0f, dx, 3);
 		Assert.Equal(0.0f, dy, 3);
-		Assert.False(movement.IsActive);
+		movement.Verify(x => x.Stop(), Times.Never);
 	}
 
 	[Fact]
-	public void OnUpdatePrefix_TicksVirtualKeyboard()
+	public void TryComputeMovement_WhenCanMoveAndStepSucceeds_ReturnsTrueWithDirection()
 	{
 		// Arrange
-		var kb = new VirtualKeyboardState();
-		kb.PressKey(102, VirtualKeyMode.Tap, null);
-		var movement = new MovementEmulatorState();
-		var body = new KeyboardJoystickPatchBody(kb, movement);
+		var movement = new Mock<IMovementEmulatorState>();
+		movement.SetupGet(x => x.IsActive).Returns(true);
+		float expectedX = 0.6f;
+		float expectedY = 0.8f;
+		movement
+			.Setup(x => x.TryStep(1.0f, 2.0f, 0.016f, out expectedX, out expectedY))
+			.Returns(true);
+		var body = new KeyboardJoystickPatchBody(movement.Object);
 
 		// Act
-		body.OnUpdatePrefix(0.016f);
-		bool up = kb.GetKeyUp(102);
+		bool moving = body.TryComputeMovement(true, 1.0f, 2.0f, 0.016f, out float dx, out float dy);
 
 		// Assert
-		Assert.True(up);
+		Assert.True(moving);
+		Assert.Equal(0.6f, dx, 3);
+		Assert.Equal(0.8f, dy, 3);
+	}
+
+	[Fact]
+	public void TryComputeMovement_WhenCanMoveAndStepReturnsFalse_ReturnsFalse()
+	{
+		// Arrange
+		var movement = new Mock<IMovementEmulatorState>();
+		movement.SetupGet(x => x.IsActive).Returns(true);
+		float outX = 0.0f;
+		float outY = 0.0f;
+		movement
+			.Setup(x => x.TryStep(1.0f, 2.0f, 0.016f, out outX, out outY))
+			.Returns(false);
+		var body = new KeyboardJoystickPatchBody(movement.Object);
+
+		// Act
+		bool moving = body.TryComputeMovement(true, 1.0f, 2.0f, 0.016f, out float dx, out float dy);
+
+		// Assert
+		Assert.False(moving);
+		Assert.Equal(0.0f, dx, 3);
+		Assert.Equal(0.0f, dy, 3);
 	}
 }

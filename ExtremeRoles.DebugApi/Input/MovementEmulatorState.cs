@@ -4,14 +4,14 @@ namespace ExtremeRoles.DebugApi.Input;
 
 #nullable enable
 
-public enum MovementMode
+internal enum MovementMode
 {
 	Idle = 0,
 	Direction = 1,
 	WalkToTarget = 2,
 }
 
-public readonly record struct MovementSnapshot(
+internal readonly record struct MovementSnapshot(
 	MovementMode Mode,
 	float DirectionX,
 	float DirectionY,
@@ -20,7 +20,18 @@ public readonly record struct MovementSnapshot(
 	float? TargetY,
 	float StopDistance);
 
-public sealed class MovementEmulatorState
+internal interface IMovementEmulatorState
+{
+	bool IsActive { get; }
+	MovementSnapshot GetSnapshot();
+	bool TryStartDirection(float x, float y, float? durationSeconds, out string error);
+	bool TryStartWalkTo(float x, float y, float stopDist, float? timeoutSeconds, out string error);
+	void Stop();
+	bool TryStep(float currentX, float currentY, float deltaTime, out float outX, out float outY);
+	bool IsMovementActionPressed(int actionId);
+}
+
+internal sealed class MovementEmulatorState : IMovementEmulatorState
 {
 	public const int RewiredRightActionId = 40;
 	public const int RewiredLeftActionId = 39;
@@ -62,8 +73,21 @@ public sealed class MovementEmulatorState
 		}
 	}
 
-	public void StartDirection(float x, float y, float? durationSeconds)
+	public bool TryStartDirection(float x, float y, float? durationSeconds, out string error)
 	{
+		if (!float.IsFinite(x) || !float.IsFinite(y))
+		{
+			error = "Direction X and Y must be finite numbers.";
+			return false;
+		}
+
+		if (durationSeconds.HasValue &&
+			(!float.IsFinite(durationSeconds.Value) || durationSeconds.Value <= 0.0f))
+		{
+			error = "DurationSeconds must be a finite positive number.";
+			return false;
+		}
+
 		float magnitude = MathF.Sqrt((x * x) + (y * y));
 		float nx = magnitude > 0.0001f ? x / magnitude : 0.0f;
 		float ny = magnitude > 0.0001f ? y / magnitude : 0.0f;
@@ -77,10 +101,32 @@ public sealed class MovementEmulatorState
 			this.targetX = null;
 			this.targetY = null;
 		}
+
+		error = string.Empty;
+		return true;
 	}
 
-	public void StartWalkTo(float x, float y, float stopDist, float? timeoutSeconds)
+	public bool TryStartWalkTo(float x, float y, float stopDist, float? timeoutSeconds, out string error)
 	{
+		if (!float.IsFinite(x) || !float.IsFinite(y))
+		{
+			error = "TargetX and TargetY must be finite numbers.";
+			return false;
+		}
+
+		if (!float.IsFinite(stopDist) || stopDist <= 0.0f)
+		{
+			error = "StopDistance must be a finite positive number.";
+			return false;
+		}
+
+		if (timeoutSeconds.HasValue &&
+			(!float.IsFinite(timeoutSeconds.Value) || timeoutSeconds.Value <= 0.0f))
+		{
+			error = "TimeoutSeconds must be a finite positive number.";
+			return false;
+		}
+
 		lock (this.gate)
 		{
 			this.mode = MovementMode.WalkToTarget;
@@ -91,18 +137,28 @@ public sealed class MovementEmulatorState
 			this.stopDistance = MathF.Max(0.05f, stopDist);
 			this.remainingSeconds = timeoutSeconds;
 		}
+
+		error = string.Empty;
+		return true;
 	}
 
 	public void Stop()
 	{
 		lock (this.gate)
 		{
-			ResetLocked();
+			this.resetLocked();
 		}
 	}
 
 	public bool TryStep(float currentX, float currentY, float deltaTime, out float outX, out float outY)
 	{
+		if (!float.IsFinite(currentX) || !float.IsFinite(currentY) || !float.IsFinite(deltaTime))
+		{
+			outX = 0.0f;
+			outY = 0.0f;
+			return false;
+		}
+
 		float dt = MathF.Max(0.0f, deltaTime);
 		lock (this.gate)
 		{
@@ -118,7 +174,7 @@ public sealed class MovementEmulatorState
 				this.remainingSeconds = this.remainingSeconds.Value - dt;
 				if (this.remainingSeconds.Value <= 0.0f)
 				{
-					ResetLocked();
+					this.resetLocked();
 					outX = 0.0f;
 					outY = 0.0f;
 					return false;
@@ -138,7 +194,7 @@ public sealed class MovementEmulatorState
 
 			if (dist <= this.stopDistance)
 			{
-				ResetLocked();
+				this.resetLocked();
 				outX = 0.0f;
 				outY = 0.0f;
 				return false;
@@ -172,7 +228,7 @@ public sealed class MovementEmulatorState
 		}
 	}
 
-	private void ResetLocked()
+	private void resetLocked()
 	{
 		this.mode = MovementMode.Idle;
 		this.dirX = 0.0f;

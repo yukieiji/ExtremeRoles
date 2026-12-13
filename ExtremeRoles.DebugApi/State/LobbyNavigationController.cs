@@ -1,71 +1,46 @@
-using BepInEx.Logging;
-
 namespace ExtremeRoles.DebugApi.State;
 
 #nullable enable
 
-public sealed class LobbyNavigationController(ManualLogSource logger)
+internal interface ILobbyNavigationController
 {
-	private readonly ManualLogSource logger = logger;
-	private readonly object gate = new();
+	void RegisterMainMenu(MainMenuManager manager);
+	void RegisterHostButton(HostLocalGameButton button);
+	void RegisterJoinButton(JoinGameButton button);
+	bool ConsumeHostRequest();
+	bool ConsumeJoinRequest(out string ip);
+	(bool Started, string Message) RequestHostLocalLobby();
+	(bool Started, string Message) RequestJoinLocalLobby(string ip);
+}
+
+internal sealed class LobbyNavigationController(
+	ILobbyNavigationState state,
+	IDebugApiLogger logger) : ILobbyNavigationController
+{
+	private readonly ILobbyNavigationState state = state;
+	private readonly IDebugApiLogger logger = logger;
 	private MainMenuManager? mainMenuManager;
 	private HostLocalGameButton? hostLocalGameButton;
 	private JoinGameButton? joinLocalGameButton;
-	private bool isHostRequested;
-	private bool isJoinRequested;
-	private string requestedJoinIp = "127.0.0.1";
 
 	public void RegisterMainMenu(MainMenuManager manager)
 	{
-		lock (this.gate)
-		{
-			this.mainMenuManager = manager;
-		}
+		this.mainMenuManager = manager;
 	}
 
 	public void RegisterHostButton(HostLocalGameButton button)
 	{
-		lock (this.gate)
-		{
-			this.hostLocalGameButton = button;
-		}
+		this.hostLocalGameButton = button;
 	}
 
 	public void RegisterJoinButton(JoinGameButton button)
 	{
-		lock (this.gate)
-		{
-			this.joinLocalGameButton = button;
-		}
+		this.joinLocalGameButton = button;
 	}
 
-	public bool ConsumeHostRequest()
-	{
-		lock (this.gate)
-		{
-			if (!this.isHostRequested)
-			{
-				return false;
-			}
-			this.isHostRequested = false;
-			return true;
-		}
-	}
+	public bool ConsumeHostRequest() => this.state.ConsumeHostRequest();
 
-	public bool ConsumeJoinRequest(out string ip)
-	{
-		lock (this.gate)
-		{
-			if (!this.isJoinRequested)
-			{
-				ip = string.Empty;
-				return false;
-			}
-			this.isJoinRequested = false;
-			ip = this.requestedJoinIp;
-			return true;
-		}
-	}
+	public bool ConsumeJoinRequest(out string ip) => this.state.ConsumeJoinRequest(out ip);
 
 	public (bool Started, string Message) RequestHostLocalLobby()
 	{
@@ -74,42 +49,28 @@ public sealed class LobbyNavigationController(ManualLogSource logger)
 			return (true, "Already in lobby");
 		}
 
-		MainMenuManager? menu;
-		HostLocalGameButton? hostButton;
-
-		lock (this.gate)
+		if (ShipStatus.Instance != null)
 		{
-			menu = this.mainMenuManager;
-			hostButton = this.hostLocalGameButton;
+			return (false, "Cannot navigate to lobby while in game.");
 		}
 
-		if (hostButton != null && hostButton.isActiveAndEnabled)
+		if (this.hostLocalGameButton != null && this.hostLocalGameButton.isActiveAndEnabled)
 		{
+			this.state.Clear();
 			this.logger.LogInfo("Triggering HostLocalGameButton.OnClick directly.");
-			hostButton.OnClick();
+			this.hostLocalGameButton.OnClick();
 			return (true, "Triggered HostLocalGameButton.OnClick");
 		}
 
-		if (menu == null)
+		if (this.mainMenuManager == null)
 		{
 			this.logger.LogWarning("MainMenuManager is not available.");
 			return (false, "MainMenuManager is not available");
 		}
 
-		lock (this.gate)
-		{
-			this.isHostRequested = true;
-		}
-
+		this.state.RequestHost();
 		this.logger.LogInfo("Navigating MainMenu -> Play -> Local.");
-		if (menu.playButton != null)
-		{
-			menu.playButton.OnClick.Invoke();
-		}
-		if (menu.playLocalButton != null)
-		{
-			menu.playLocalButton.OnClick.Invoke();
-		}
+		this.navigateToLocalMenu(this.mainMenuManager);
 
 		return (true, "Initiated navigation to local lobby");
 	}
@@ -121,45 +82,43 @@ public sealed class LobbyNavigationController(ManualLogSource logger)
 			return (true, "Already in lobby");
 		}
 
-		MainMenuManager? menu;
-		JoinGameButton? joinButton;
-
-		lock (this.gate)
+		if (ShipStatus.Instance != null)
 		{
-			menu = this.mainMenuManager;
-			joinButton = this.joinLocalGameButton;
+			return (false, "Cannot navigate to lobby while in game.");
 		}
 
-		if (joinButton != null && joinButton.isActiveAndEnabled)
+		if (this.joinLocalGameButton != null && this.joinLocalGameButton.isActiveAndEnabled)
 		{
+			this.state.Clear();
 			this.logger.LogInfo($"Triggering JoinGameButton.OnClick directly (ip={ip}).");
-			joinButton.netAddress = ip;
-			joinButton.OnClick();
+			this.joinLocalGameButton.netAddress = ip;
+			this.joinLocalGameButton.OnClick();
 			return (true, $"Triggered JoinGameButton.OnClick ({ip})");
 		}
 
-		if (menu == null)
+		if (this.mainMenuManager == null)
 		{
 			this.logger.LogWarning("MainMenuManager is not available.");
 			return (false, "MainMenuManager is not available");
 		}
 
-		lock (this.gate)
-		{
-			this.isJoinRequested = true;
-			this.requestedJoinIp = ip;
-		}
-
+		this.state.RequestJoin(ip);
 		this.logger.LogInfo($"Navigating MainMenu -> Play -> Local to join {ip}.");
+		this.navigateToLocalMenu(this.mainMenuManager);
+
+		return (true, $"Initiated navigation to local lobby join ({ip})");
+	}
+
+	private void navigateToLocalMenu(MainMenuManager menu)
+	{
 		if (menu.playButton != null)
 		{
 			menu.playButton.OnClick.Invoke();
 		}
+
 		if (menu.playLocalButton != null)
 		{
 			menu.playLocalButton.OnClick.Invoke();
 		}
-
-		return (true, $"Initiated navigation to local lobby join ({ip})");
 	}
 }

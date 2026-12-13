@@ -1,4 +1,3 @@
-using BepInEx.Logging;
 using HarmonyLib;
 using Microsoft.Extensions.DependencyInjection;
 using UnityEngine.SceneManagement;
@@ -9,26 +8,42 @@ namespace ExtremeRoles.DebugApi.Patches.Navigation;
 
 #nullable enable
 
-[HarmonyPatch(typeof(HostLocalGameButton), nameof(HostLocalGameButton.Start))]
-public static class HostLocalGameButtonPatch
+internal sealed class HostLocalGameButtonPatchBody(
+	ILobbyNavigationController controller,
+	IDebugApiLogger logger)
 {
-	public static void Postfix(HostLocalGameButton __instance)
+	private readonly ILobbyNavigationController controller = controller;
+	private readonly IDebugApiLogger logger = logger;
+
+	public void Postfix(HostLocalGameButton instance)
 	{
-		if (__instance.NetworkMode != NetworkModes.LocalGame)
+		if (instance.NetworkMode != NetworkModes.LocalGame)
 		{
 			return;
 		}
 
-		var controller = ExtremeRolesDebugApiPlugin.Instance.Provider.GetRequiredService<LobbyNavigationController>();
-		var logger = ExtremeRolesDebugApiPlugin.Instance.Provider.GetRequiredService<ManualLogSource>();
 		string sceneName = SceneManager.GetActiveScene().name;
-		logger.LogInfo($"HostLocalGameButton.Start: name={__instance.name}, scene={sceneName}, networkMode={__instance.NetworkMode}");
-		controller.RegisterHostButton(__instance);
+		this.logger.LogInfo($"HostLocalGameButton.Start: name={instance.name}, scene={sceneName}, networkMode={instance.NetworkMode}");
+		this.controller.RegisterHostButton(instance);
 
-		if (controller.ConsumeHostRequest())
+		if (this.controller.ConsumeHostRequest())
 		{
-			logger.LogInfo($"HostLocalGameButton.Start -> OnClick() on {__instance.name}");
-			__instance.OnClick();
+			this.logger.LogInfo($"HostLocalGameButton.Start -> OnClick() on {instance.name}");
+			instance.OnClick();
 		}
+	}
+}
+
+[HarmonyPatch(typeof(HostLocalGameButton), nameof(HostLocalGameButton.Start))]
+internal static class HostLocalGameButtonPatch
+{
+	private static HostLocalGameButtonPatchBody? body;
+
+	private static HostLocalGameButtonPatchBody Body =>
+		body ??= ExtremeRolesDebugApiPlugin.Instance.Provider.GetRequiredService<HostLocalGameButtonPatchBody>();
+
+	public static void Postfix(HostLocalGameButton __instance)
+	{
+		Body.Postfix(__instance);
 	}
 }

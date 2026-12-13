@@ -7,41 +7,42 @@ using AmongUs.GameOptions;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
+using ExtremeRoles.Roles.Combination;
 
 namespace ExtremeRoles.DebugApi.Handlers;
 
 #nullable enable
 
-public readonly record struct CatalogRoleDto(int Id, string Name, string Team);
-public readonly record struct CatalogCombRoleDto(byte TypeId, string Name, IReadOnlyList<CatalogRoleDto> Roles);
-public readonly record struct CatalogVanillaRoleDto(byte Id, string Name);
+internal readonly record struct CatalogRoleDto(int Id, string Name, string Team);
+internal readonly record struct CatalogCombRoleDto(byte TypeId, string Name, IReadOnlyList<CatalogRoleDto> Roles);
+internal readonly record struct CatalogVanillaRoleDto(byte Id, string Name);
 
-public readonly record struct RolesCatalogDto(
+internal readonly record struct RolesCatalogDto(
 	IReadOnlyList<CatalogRoleDto> SoloRoles,
 	IReadOnlyList<CatalogCombRoleDto> CombinationRoles,
 	IReadOnlyList<CatalogVanillaRoleDto> VanillaRoles);
 
-public sealed class GetRolesCatalogHandler : IRequestHandler
+internal sealed class GetRolesCatalogHandler : IRequestHandler
 {
-	public Action<HttpListenerContext> Request => Handle;
+	public Action<HttpListenerContext> Request => handle;
 
-	private static void Handle(HttpListenerContext context)
+	private static void handle(HttpListenerContext context)
 	{
 		var solo = new List<CatalogRoleDto>();
-		foreach (var (roleId, role) in ExtremeRoleManager.NormalRole)
+		foreach (KeyValuePair<int, SingleRoleBase> pair in ExtremeRoleManager.NormalRole)
 		{
-			solo.Add(new CatalogRoleDto(roleId, role.Core.Id.ToString(), role.Core.Team.ToString()));
+			solo.Add(new CatalogRoleDto(pair.Key, pair.Value.Core.Id.ToString(), pair.Value.Core.Team.ToString()));
 		}
 
 		var comb = new List<CatalogCombRoleDto>();
-		foreach (var (typeId, manager) in ExtremeRoleManager.CombRole)
+		foreach (KeyValuePair<byte, CombinationRoleManagerBase> pair in ExtremeRoleManager.CombRole)
 		{
 			var inner = new List<CatalogRoleDto>();
-			foreach (MultiAssignRoleBase role in manager.Roles)
+			foreach (MultiAssignRoleBase role in pair.Value.Roles)
 			{
 				inner.Add(new CatalogRoleDto((int)role.Core.Id, role.Core.Id.ToString(), role.Core.Team.ToString()));
 			}
-			comb.Add(new CatalogCombRoleDto(typeId, ((CombinationRoleType)typeId).ToString(), inner));
+			comb.Add(new CatalogCombRoleDto(pair.Key, ((CombinationRoleType)pair.Key).ToString(), inner));
 		}
 
 		var vanilla = new List<CatalogVanillaRoleDto>();

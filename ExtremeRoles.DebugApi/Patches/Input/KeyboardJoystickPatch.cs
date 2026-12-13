@@ -7,18 +7,12 @@ namespace ExtremeRoles.DebugApi.Patches.Input;
 #nullable enable
 
 [HarmonyPatch(typeof(KeyboardJoystick), nameof(KeyboardJoystick.Update))]
-public static class KeyboardJoystickPatch
+internal static class KeyboardJoystickPatch
 {
 	private static KeyboardJoystickPatchBody? body;
 
 	private static KeyboardJoystickPatchBody Body =>
 		body ??= ExtremeRolesDebugApiPlugin.Instance.Provider.GetRequiredService<KeyboardJoystickPatchBody>();
-
-	[HarmonyPrefix]
-	public static void Prefix()
-	{
-		Body.OnUpdatePrefix(Time.deltaTime);
-	}
 
 	[HarmonyPostfix]
 	public static void Postfix(KeyboardJoystick __instance)

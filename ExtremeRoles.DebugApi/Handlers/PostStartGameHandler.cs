@@ -7,11 +7,11 @@ namespace ExtremeRoles.DebugApi.Handlers;
 
 #nullable enable
 
-public sealed class PostStartGameHandler : IRequestHandler
+internal sealed class PostStartGameHandler : IRequestHandler
 {
-	public Action<HttpListenerContext> Request => Handle;
+	public Action<HttpListenerContext> Request => handle;
 
-	private static void Handle(HttpListenerContext context)
+	private static void handle(HttpListenerContext context)
 	{
 		if (AmongUsClient.Instance == null ||
 			!AmongUsClient.Instance.AmHost ||

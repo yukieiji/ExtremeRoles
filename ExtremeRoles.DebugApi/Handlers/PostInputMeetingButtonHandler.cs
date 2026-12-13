@@ -7,13 +7,13 @@ namespace ExtremeRoles.DebugApi.Handlers;
 
 #nullable enable
 
-public sealed record MeetingButtonRequestDto(byte TargetPlayerId, string? Action, string? ButtonName);
+internal sealed record MeetingButtonRequestDto(byte TargetPlayerId, string? Action, string? ButtonName);
 
-public sealed class PostInputMeetingButtonHandler : IRequestHandler
+internal sealed class PostInputMeetingButtonHandler : IRequestHandler
 {
-	public Action<HttpListenerContext> Request => Handle;
+	public Action<HttpListenerContext> Request => handle;
 
-	private static void Handle(HttpListenerContext context)
+	private static void handle(HttpListenerContext context)
 	{
 		MeetingHud meeting = MeetingHud.Instance;
 		if (meeting == null)
@@ -25,7 +25,15 @@ public sealed class PostInputMeetingButtonHandler : IRequestHandler
 			return;
 		}
 
-		MeetingButtonRequestDto? body = DebugApiResponse.TryDeserializeBody<MeetingButtonRequestDto>(context.Request);
+		if (!DebugApiResponse.TryReadBody(context.Request, out MeetingButtonRequestDto? body, out string parseError))
+		{
+			DebugApiResponse.WriteError(
+				context.Response,
+				HttpStatusCode.BadRequest,
+				parseError);
+			return;
+		}
+
 		if (body is null)
 		{
 			DebugApiResponse.WriteError(
@@ -35,7 +43,7 @@ public sealed class PostInputMeetingButtonHandler : IRequestHandler
 			return;
 		}
 
-		PlayerVoteArea? targetArea = FindPlayerVoteArea(meeting, body.TargetPlayerId);
+		PlayerVoteArea? targetArea = findPlayerVoteArea(meeting, body.TargetPlayerId);
 		if (targetArea == null)
 		{
 			DebugApiResponse.WriteError(
@@ -65,7 +73,7 @@ public sealed class PostInputMeetingButtonHandler : IRequestHandler
 			return;
 		}
 
-		PassiveButton? button = ResolveButton(targetArea, action, body.ButtonName);
+		PassiveButton? button = resolveButton(targetArea, action, body.ButtonName);
 		if (button == null)
 		{
 			DebugApiResponse.WriteError(
@@ -81,7 +89,7 @@ public sealed class PostInputMeetingButtonHandler : IRequestHandler
 			new ApiOkDto(true, $"Clicked meeting button '{button.name}' (action='{action}') on player {body.TargetPlayerId}."));
 	}
 
-	private static PlayerVoteArea? FindPlayerVoteArea(MeetingHud meeting, byte targetPlayerId)
+	private static PlayerVoteArea? findPlayerVoteArea(MeetingHud meeting, byte targetPlayerId)
 	{
 		if (meeting.playerStates == null)
 		{
@@ -99,7 +107,7 @@ public sealed class PostInputMeetingButtonHandler : IRequestHandler
 		return null;
 	}
 
-	private static PassiveButton? ResolveButton(PlayerVoteArea area, string action, string? buttonName)
+	private static PassiveButton? resolveButton(PlayerVoteArea area, string action, string? buttonName)
 	{
 		if (string.Equals(action, "confirm", StringComparison.OrdinalIgnoreCase))
 		{

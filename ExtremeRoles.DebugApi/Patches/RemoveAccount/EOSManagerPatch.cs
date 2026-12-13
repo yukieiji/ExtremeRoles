@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Reflection;
 
@@ -5,7 +6,10 @@ using AmongUs.Data;
 using Epic.OnlineServices;
 using HarmonyLib;
 using InnerNet;
+using Microsoft.Extensions.DependencyInjection;
 using UnityEngine;
+
+using ExtremeRoles.DebugApi.State;
 
 namespace ExtremeRoles.DebugApi.Patches.RemoveAccount;
 
@@ -14,11 +18,29 @@ namespace ExtremeRoles.DebugApi.Patches.RemoveAccount;
 [HarmonyPatch]
 public static class EOSManagerRunLoginPatch
 {
-	public static MethodBase TargetMethod()
+	public static bool Prepare()
 	{
-		var type = typeof(EOSManager)
+		if (TargetMethod() is not null)
+		{
+			return true;
+		}
+
+		ExtremeRolesDebugApiPlugin.Instance.Provider
+			.GetRequiredService<IDebugApiLogger>()
+			.LogWarning("EOSManager.RunLogin target method not found; skipping patch.");
+		return false;
+	}
+
+	public static MethodBase? TargetMethod()
+	{
+		Type? type = typeof(EOSManager)
 			.GetNestedTypes(AccessTools.all)
 			.FirstOrDefault(t => t.Name.Contains(nameof(EOSManager.RunLogin)));
+		if (type is null)
+		{
+			return null;
+		}
+
 		return AccessTools.Method(type, nameof(Il2CppSystem.Collections.IEnumerator.MoveNext));
 	}
 
@@ -45,7 +67,7 @@ public static class EOSManagerAwakePatch
 		DestroyableSingleton<EOSManager>._instance = __instance;
 		if (__instance.DontDestroy)
 		{
-			Object.DontDestroyOnLoad(__instance.gameObject);
+			UnityEngine.Object.DontDestroyOnLoad(__instance.gameObject);
 		}
 
 		__instance.platformInitialized = true;

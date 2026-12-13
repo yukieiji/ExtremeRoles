@@ -11,16 +11,31 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+    <PackageReference Include="Moq" Version="4.21.0" />
     <PackageReference Include="xunit.v3" Version="4.0.3" />
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\ExtremeRoles.DebugApi\Input\AbilitySlotHotKeyResolver.cs" Link="Source\Input\AbilitySlotHotKeyResolver.cs" />
+    <Compile Include="..\ExtremeRoles.DebugApi\Input\InputActionRequestPlanner.cs" Link="Source\Input\InputActionRequestPlanner.cs" />
+    <Compile Include="..\ExtremeRoles.DebugApi\Input\InputMoveRequestPlanner.cs" Link="Source\Input\InputMoveRequestPlanner.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\Input\KeyDirectionParser.cs" Link="Source\Input\KeyDirectionParser.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\Input\MovementEmulatorState.cs" Link="Source\Input\MovementEmulatorState.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\Input\VirtualKeyboardState.cs" Link="Source\Input\VirtualKeyboardState.cs" />
+    <Compile Include="..\ExtremeRoles.DebugApi\Patches\Input\InputTickerBody.cs" Link="Source\Patches\Input\InputTickerBody.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\Patches\Input\UnityInputPatchBody.cs" Link="Source\Patches\Input\UnityInputPatchBody.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\Patches\Input\RewiredPlayerPatchBody.cs" Link="Source\Patches\Input\RewiredPlayerPatchBody.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\Patches\Input\KeyboardJoystickPatchBody.cs" Link="Source\Patches\Input\KeyboardJoystickPatchBody.cs" />
+    <Compile Include="..\ExtremeRoles.DebugApi\State\DebugApiSettings.cs" Link="Source\State\DebugApiSettings.cs" />
+    <Compile Include="..\ExtremeRoles.DebugApi\State\IDebugApiLogger.cs" Link="Source\State\IDebugApiLogger.cs" />
+    <Compile Include="..\ExtremeRoles.DebugApi\State\LobbyNavigationState.cs" Link="Source\State\LobbyNavigationState.cs" />
+    <Compile Include="..\ExtremeRoles.DebugApi\Handlers\DebugApiBodyParser.cs" Link="Source\Handlers\DebugApiBodyParser.cs" />
+    <Compile Include="..\ExtremeRoles.DebugApi\Handlers\ActionRequestValidators.cs" Link="Source\Handlers\ActionRequestValidators.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\RoleAssignment\RoleReservationModels.cs" Link="Source\RoleAssignment\RoleReservationModels.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\RoleAssignment\RoleReservationStore.cs" Link="Source\RoleAssignment\RoleReservationStore.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\RoleAssignment\RoleReservationMerger.cs" Link="Source\RoleAssignment\RoleReservationMerger.cs" />

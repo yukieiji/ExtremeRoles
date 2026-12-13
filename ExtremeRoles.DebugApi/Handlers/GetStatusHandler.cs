@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Net;
 
 using ExtremeRoles.DebugApi.Input;
@@ -12,7 +11,7 @@ namespace ExtremeRoles.DebugApi.Handlers;
 
 #nullable enable
 
-public readonly record struct DebugStatusDto(
+internal readonly record struct DebugStatusDto(
 	string Scene,
 	string GameState,
 	string Progress,
@@ -29,16 +28,16 @@ public readonly record struct DebugStatusDto(
 	int ReservedRolesCount,
 	bool IsMovementEmulating);
 
-public sealed class GetStatusHandler(
+internal sealed class GetStatusHandler(
 	RoleAssignment.RoleReservationStore roleReservations,
-	MovementEmulatorState movementEmulator) : IRequestHandler
+	IMovementEmulatorState movementEmulator) : IRequestHandler
 {
 	private readonly RoleAssignment.RoleReservationStore roleReservations = roleReservations;
-	private readonly MovementEmulatorState movementEmulator = movementEmulator;
+	private readonly IMovementEmulatorState movementEmulator = movementEmulator;
 
-	public Action<HttpListenerContext> Request => Handle;
+	public Action<HttpListenerContext> Request => this.handle;
 
-	private void Handle(HttpListenerContext context)
+	private void handle(HttpListenerContext context)
 	{
 		bool isLobby = LobbyBehaviour.Instance != null;
 		bool isMeeting = MeetingHud.Instance != null;

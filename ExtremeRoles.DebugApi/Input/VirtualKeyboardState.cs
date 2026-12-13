@@ -5,32 +5,188 @@ namespace ExtremeRoles.DebugApi.Input;
 
 #nullable enable
 
-public enum VirtualKeyMode
+internal enum VirtualKeyMode
 {
 	Tap = 0,
 	Hold = 1,
 }
 
-public sealed class VirtualKeyboardState
+internal interface IVirtualKeyboardState
 {
-	private sealed class Entry
+	void PressKey(int keyCode, VirtualKeyMode mode, float? durationSeconds);
+	void ReleaseKey(int keyCode);
+	void PressAction(int actionId, VirtualKeyMode mode, float? durationSeconds);
+	void ReleaseAction(int actionId);
+	void ClearAll();
+	void Tick(float deltaTime);
+	bool GetKey(int keyCode);
+	bool GetKeyDown(int keyCode);
+	bool GetKeyUp(int keyCode);
+	bool GetAction(int actionId);
+	bool GetActionDown(int actionId);
+	bool GetActionUp(int actionId);
+	IReadOnlyList<int> GetActiveKeys();
+	IReadOnlyList<int> GetActiveActions();
+}
+
+internal sealed class VirtualKeyboardState : IVirtualKeyboardState
+{
+	private sealed class InputChannelEntry
 	{
-		public bool DownThisFrame;
-		public bool Held;
-		public bool UpThisFrame;
-		public bool PendingTapRelease;
-		public float? RemainingSeconds;
+		public bool DownThisFrame { get; private set; }
+		public bool Held { get; private set; }
+		public bool UpThisFrame { get; private set; }
+		private bool pendingTapRelease;
+		private float? remainingSeconds;
+
+		public void Press(VirtualKeyMode mode, float? durationSeconds)
+		{
+			this.DownThisFrame = true;
+			this.Held = true;
+			this.UpThisFrame = false;
+
+			if (mode == VirtualKeyMode.Tap)
+			{
+				this.pendingTapRelease = true;
+				this.remainingSeconds = null;
+				return;
+			}
+
+			this.pendingTapRelease = false;
+			this.remainingSeconds =
+				durationSeconds.HasValue &&
+				float.IsFinite(durationSeconds.Value) &&
+				durationSeconds.Value > 0.0f
+					? durationSeconds.Value
+					: null;
+		}
+
+		public void Release()
+		{
+			this.DownThisFrame = false;
+			this.Held = false;
+			this.UpThisFrame = true;
+			this.pendingTapRelease = false;
+			this.remainingSeconds = null;
+		}
+
+		public bool Tick(float deltaTime)
+		{
+			if (this.UpThisFrame && !this.Held)
+			{
+				return true;
+			}
+
+			this.DownThisFrame = false;
+
+			if (this.pendingTapRelease)
+			{
+				this.pendingTapRelease = false;
+				this.Held = false;
+				this.UpThisFrame = true;
+				return false;
+			}
+
+			if (this.remainingSeconds.HasValue)
+			{
+				this.remainingSeconds = this.remainingSeconds.Value - deltaTime;
+				if (this.remainingSeconds.Value <= 0.0f)
+				{
+					this.remainingSeconds = null;
+					this.Held = false;
+					this.UpThisFrame = true;
+				}
+			}
+
+			return false;
+		}
+	}
+
+	private sealed class InputChannelMap
+	{
+		private readonly Dictionary<int, InputChannelEntry> entries = new();
+
+		public void Press(int id, VirtualKeyMode mode, float? durationSeconds)
+		{
+			if (!this.entries.TryGetValue(id, out InputChannelEntry? entry))
+			{
+				entry = new InputChannelEntry();
+				this.entries.Add(id, entry);
+			}
+
+			entry.Press(mode, durationSeconds);
+		}
+
+		public void Release(int id)
+		{
+			if (!this.entries.TryGetValue(id, out InputChannelEntry? entry))
+			{
+				return;
+			}
+
+			entry.Release();
+		}
+
+		public void Clear()
+		{
+			this.entries.Clear();
+		}
+
+		public void Tick(float deltaTime)
+		{
+			var toRemove = new List<int>();
+			foreach (KeyValuePair<int, InputChannelEntry> pair in this.entries)
+			{
+				if (pair.Value.Tick(deltaTime))
+				{
+					toRemove.Add(pair.Key);
+				}
+			}
+
+			for (int i = 0; i < toRemove.Count; i++)
+			{
+				this.entries.Remove(toRemove[i]);
+			}
+		}
+
+		public bool IsHeld(int id)
+		{
+			return this.entries.TryGetValue(id, out InputChannelEntry? entry) && entry.Held;
+		}
+
+		public bool IsDown(int id)
+		{
+			return this.entries.TryGetValue(id, out InputChannelEntry? entry) && entry.DownThisFrame;
+		}
+
+		public bool IsUp(int id)
+		{
+			return this.entries.TryGetValue(id, out InputChannelEntry? entry) && entry.UpThisFrame;
+		}
+
+		public IReadOnlyList<int> GetActiveIds()
+		{
+			var active = new List<int>();
+			foreach (KeyValuePair<int, InputChannelEntry> pair in this.entries)
+			{
+				if (pair.Value.Held || pair.Value.DownThisFrame)
+				{
+					active.Add(pair.Key);
+				}
+			}
+			return active;
+		}
 	}
 
 	private readonly object gate = new();
-	private readonly Dictionary<int, Entry> keys = new();
-	private readonly Dictionary<int, Entry> actions = new();
+	private readonly InputChannelMap keys = new();
+	private readonly InputChannelMap actions = new();
 
 	public void PressKey(int keyCode, VirtualKeyMode mode, float? durationSeconds)
 	{
 		lock (this.gate)
 		{
-			ApplyPress(this.keys, keyCode, mode, durationSeconds);
+			this.keys.Press(keyCode, mode, durationSeconds);
 		}
 	}
 
@@ -38,7 +194,7 @@ public sealed class VirtualKeyboardState
 	{
 		lock (this.gate)
 		{
-			ApplyRelease(this.keys, keyCode);
+			this.keys.Release(keyCode);
 		}
 	}
 
@@ -46,7 +202,7 @@ public sealed class VirtualKeyboardState
 	{
 		lock (this.gate)
 		{
-			ApplyPress(this.actions, actionId, mode, durationSeconds);
+			this.actions.Press(actionId, mode, durationSeconds);
 		}
 	}
 
@@ -54,7 +210,7 @@ public sealed class VirtualKeyboardState
 	{
 		lock (this.gate)
 		{
-			ApplyRelease(this.actions, actionId);
+			this.actions.Release(actionId);
 		}
 	}
 
@@ -69,11 +225,11 @@ public sealed class VirtualKeyboardState
 
 	public void Tick(float deltaTime)
 	{
-		float dt = MathF.Max(0.0f, deltaTime);
+		float dt = float.IsFinite(deltaTime) ? MathF.Max(0.0f, deltaTime) : 0.0f;
 		lock (this.gate)
 		{
-			TickMap(this.keys, dt);
-			TickMap(this.actions, dt);
+			this.keys.Tick(dt);
+			this.actions.Tick(dt);
 		}
 	}
 
@@ -81,7 +237,7 @@ public sealed class VirtualKeyboardState
 	{
 		lock (this.gate)
 		{
-			return this.keys.TryGetValue(keyCode, out Entry? entry) && entry.Held;
+			return this.keys.IsHeld(keyCode);
 		}
 	}
 
@@ -89,7 +245,7 @@ public sealed class VirtualKeyboardState
 	{
 		lock (this.gate)
 		{
-			return this.keys.TryGetValue(keyCode, out Entry? entry) && entry.DownThisFrame;
+			return this.keys.IsDown(keyCode);
 		}
 	}
 
@@ -97,7 +253,7 @@ public sealed class VirtualKeyboardState
 	{
 		lock (this.gate)
 		{
-			return this.keys.TryGetValue(keyCode, out Entry? entry) && entry.UpThisFrame;
+			return this.keys.IsUp(keyCode);
 		}
 	}
 
@@ -105,7 +261,7 @@ public sealed class VirtualKeyboardState
 	{
 		lock (this.gate)
 		{
-			return this.actions.TryGetValue(actionId, out Entry? entry) && entry.Held;
+			return this.actions.IsHeld(actionId);
 		}
 	}
 
@@ -113,7 +269,7 @@ public sealed class VirtualKeyboardState
 	{
 		lock (this.gate)
 		{
-			return this.actions.TryGetValue(actionId, out Entry? entry) && entry.DownThisFrame;
+			return this.actions.IsDown(actionId);
 		}
 	}
 
@@ -121,7 +277,7 @@ public sealed class VirtualKeyboardState
 	{
 		lock (this.gate)
 		{
-			return this.actions.TryGetValue(actionId, out Entry? entry) && entry.UpThisFrame;
+			return this.actions.IsUp(actionId);
 		}
 	}
 
@@ -129,15 +285,7 @@ public sealed class VirtualKeyboardState
 	{
 		lock (this.gate)
 		{
-			var active = new List<int>();
-			foreach (var (keyCode, entry) in this.keys)
-			{
-				if (entry.Held || entry.DownThisFrame)
-				{
-					active.Add(keyCode);
-				}
-			}
-			return active;
+			return this.keys.GetActiveIds();
 		}
 	}
 
@@ -145,96 +293,7 @@ public sealed class VirtualKeyboardState
 	{
 		lock (this.gate)
 		{
-			var active = new List<int>();
-			foreach (var (actionId, entry) in this.actions)
-			{
-				if (entry.Held || entry.DownThisFrame)
-				{
-					active.Add(actionId);
-				}
-			}
-			return active;
-		}
-	}
-
-	private static void ApplyPress(
-		Dictionary<int, Entry> map,
-		int id,
-		VirtualKeyMode mode,
-		float? durationSeconds)
-	{
-		if (!map.TryGetValue(id, out Entry? entry))
-		{
-			entry = new Entry();
-			map.Add(id, entry);
-		}
-
-		entry.DownThisFrame = true;
-		entry.Held = true;
-		entry.UpThisFrame = false;
-
-		if (mode == VirtualKeyMode.Tap)
-		{
-			entry.PendingTapRelease = true;
-			entry.RemainingSeconds = null;
-		}
-		else
-		{
-			entry.PendingTapRelease = false;
-			entry.RemainingSeconds = durationSeconds;
-		}
-	}
-
-	private static void ApplyRelease(Dictionary<int, Entry> map, int id)
-	{
-		if (!map.TryGetValue(id, out Entry? entry))
-		{
-			return;
-		}
-
-		entry.DownThisFrame = false;
-		entry.Held = false;
-		entry.UpThisFrame = true;
-		entry.PendingTapRelease = false;
-		entry.RemainingSeconds = null;
-	}
-
-	private static void TickMap(Dictionary<int, Entry> map, float deltaTime)
-	{
-		var toRemove = new List<int>();
-		foreach (var (id, entry) in map)
-		{
-			if (entry.UpThisFrame && !entry.Held)
-			{
-				toRemove.Add(id);
-				continue;
-			}
-
-			entry.DownThisFrame = false;
-
-			if (entry.PendingTapRelease)
-			{
-				entry.PendingTapRelease = false;
-				entry.Held = false;
-				entry.UpThisFrame = true;
-				continue;
-			}
-
-			if (entry.RemainingSeconds.HasValue)
-			{
-				entry.RemainingSeconds = entry.RemainingSeconds.Value - deltaTime;
-				if (entry.RemainingSeconds.Value <= 0.0f)
-				{
-					entry.RemainingSeconds = null;
-					entry.Held = false;
-					entry.UpThisFrame = true;
-				}
-			}
-		}
-
-		for (int i = 0; i < toRemove.Count; i++)
-		{
-			map.Remove(toRemove[i]);
+			return this.actions.GetActiveIds();
 		}
 	}
 }

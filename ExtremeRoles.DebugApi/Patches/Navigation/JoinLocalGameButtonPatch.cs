@@ -1,4 +1,3 @@
-using BepInEx.Logging;
 using HarmonyLib;
 using Microsoft.Extensions.DependencyInjection;
 using UnityEngine.SceneManagement;
@@ -9,27 +8,43 @@ namespace ExtremeRoles.DebugApi.Patches.Navigation;
 
 #nullable enable
 
-[HarmonyPatch(typeof(JoinGameButton), nameof(JoinGameButton.Start))]
-public static class JoinLocalGameButtonPatch
+internal sealed class JoinLocalGameButtonPatchBody(
+	ILobbyNavigationController controller,
+	IDebugApiLogger logger)
 {
-	public static void Postfix(JoinGameButton __instance)
+	private readonly ILobbyNavigationController controller = controller;
+	private readonly IDebugApiLogger logger = logger;
+
+	public void Postfix(JoinGameButton instance)
 	{
-		if (__instance.NetworkMode != NetworkModes.LocalGame)
+		if (instance.NetworkMode != NetworkModes.LocalGame)
 		{
 			return;
 		}
 
-		var controller = ExtremeRolesDebugApiPlugin.Instance.Provider.GetRequiredService<LobbyNavigationController>();
-		var logger = ExtremeRolesDebugApiPlugin.Instance.Provider.GetRequiredService<ManualLogSource>();
 		string sceneName = SceneManager.GetActiveScene().name;
-		logger.LogInfo($"JoinGameButton.Start: name={__instance.name}, scene={sceneName}, networkMode={__instance.NetworkMode}");
-		controller.RegisterJoinButton(__instance);
+		this.logger.LogInfo($"JoinGameButton.Start: name={instance.name}, scene={sceneName}, networkMode={instance.NetworkMode}");
+		this.controller.RegisterJoinButton(instance);
 
-		if (controller.ConsumeJoinRequest(out string ip))
+		if (this.controller.ConsumeJoinRequest(out string ip))
 		{
-			logger.LogInfo($"JoinGameButton.Start -> OnClick() on {__instance.name} (ip={ip})");
-			__instance.netAddress = ip;
-			__instance.OnClick();
+			this.logger.LogInfo($"JoinGameButton.Start -> OnClick() on {instance.name} (ip={ip})");
+			instance.netAddress = ip;
+			instance.OnClick();
 		}
+	}
+}
+
+[HarmonyPatch(typeof(JoinGameButton), nameof(JoinGameButton.Start))]
+internal static class JoinLocalGameButtonPatch
+{
+	private static JoinLocalGameButtonPatchBody? body;
+
+	private static JoinLocalGameButtonPatchBody Body =>
+		body ??= ExtremeRolesDebugApiPlugin.Instance.Provider.GetRequiredService<JoinLocalGameButtonPatchBody>();
+
+	public static void Postfix(JoinGameButton __instance)
+	{
+		Body.Postfix(__instance);
 	}
 }
