@@ -13,6 +13,15 @@ internal sealed class PostMeetingProceedHandler : IRequestHandler
 
 	private static void handle(HttpListenerContext context)
 	{
+		if (AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost)
+		{
+			DebugApiResponse.WriteError(
+				context.Response,
+				HttpStatusCode.PreconditionFailed,
+				"Must be host to proceed meeting.");
+			return;
+		}
+
 		MeetingHud meeting = MeetingHud.Instance;
 		if (meeting == null)
 		{
@@ -20,15 +29,6 @@ internal sealed class PostMeetingProceedHandler : IRequestHandler
 				context.Response,
 				HttpStatusCode.PreconditionFailed,
 				"MeetingHud is not active.");
-			return;
-		}
-
-		if (AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost)
-		{
-			DebugApiResponse.WriteError(
-				context.Response,
-				HttpStatusCode.PreconditionFailed,
-				"Must be host to proceed meeting.");
 			return;
 		}
 
@@ -41,9 +41,19 @@ internal sealed class PostMeetingProceedHandler : IRequestHandler
 			return;
 		}
 
-		meeting.RpcClose();
+		PassiveButton proceedButton = meeting.ProceedButton;
+		if (proceedButton == null)
+		{
+			DebugApiResponse.WriteError(
+				context.Response,
+				HttpStatusCode.PreconditionFailed,
+				"MeetingHud.ProceedButton is not available.");
+			return;
+		}
+
+		proceedButton.OnClick.Invoke();
 		DebugApiResponse.WriteOk(
 			context.Response,
-			new ApiOkDto(true, "Proceeded meeting from Results state."));
+			new ApiOkDto(true, "Clicked MeetingHud.ProceedButton from Results state."));
 	}
 }
