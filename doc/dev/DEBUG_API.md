@@ -42,22 +42,22 @@ Start-Process "$env:AmongUs\Among Us.exe"
 ### 進行制御・ダミー
 - `POST /debug/lobby/host/`: メインメニューからローカルホストロビーを作成
 - `POST /debug/lobby/join/`: `{ "ip": "127.0.0.1" }` メインメニューからローカルロビーへ参加
-- `POST /debug/game/start/`: ロビーからゲーム開始
+- `POST /debug/game/start/`: ロビーからゲーム開始（役職予約がある場合、参加プレイヤー全員分の割り当てが揃っていなければ `412` エラー）
 - `POST /debug/game/end/`: 進行中ゲームを強制終了
 - `POST /debug/game/return-lobby/`: リザルト画面からロビーへ復帰
 - `POST /debug/dummies/spawn/`: `{ "count": 4, "prefix": "Bot_" }` または `{ "names": ["A", "B"] }`
 
 ### 役職予約（ゲーム開始時割り当て）
 - `GET /debug/roles/assign/`: 現在の予約を取得
-- `POST /debug/roles/assign/`: 次回ゲーム開始時の役職割り当てを予約
+- `POST /debug/roles/assign/`: 次回ゲーム開始時の役職割り当てを予約（指定した ExR 役職のオプション値が未設定の場合、およびコンビ役職の同グループ必要メンバーが揃っていない場合は `400` エラー）
   ```json
   {
     "clearAfterAssign": true,
-    "fillRestWithVanilla": true,
     "assignments": [
       { "playerId": 0, "soloRoleId": "Sheriff" },
       { "playerId": 1, "combinationType": "Lover", "combinationRoleId": "Lover", "groupId": 1, "anotherRoleId": "Sheriff" },
-      { "playerId": 2, "vanillaRole": "Impostor" }
+      { "playerId": 2, "combinationType": "Lover", "combinationRoleId": "Lover", "groupId": 1 },
+      { "playerId": 3, "vanillaRole": "Impostor" }
     ]
   }
   ```
