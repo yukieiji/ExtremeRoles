@@ -107,6 +107,7 @@ public partial class ExtremeRolesDebugApiPlugin : BasePlugin
 			.AddTransient<PostInputMoveHandler>()
 			.AddTransient<PostInputStopHandler>()
 			.AddTransient<GetInputStateHandler>()
+			.AddTransient<PostInputMeetingButtonHandler>()
 			.AddTransient<PostTeleportHandler>()
 			.AddTransient<PostAbilityHandler>()
 			.AddTransient<PostKillHandler>()
@@ -148,6 +149,7 @@ public partial class ExtremeRolesDebugApiPlugin : BasePlugin
 		ApiServer.Register("/debug/input/move/", HttpMethod.Post, provider.GetRequiredService<PostInputMoveHandler>());
 		ApiServer.Register("/debug/input/stop/", HttpMethod.Post, provider.GetRequiredService<PostInputStopHandler>());
 		ApiServer.Register("/debug/input/state/", HttpMethod.Get, provider.GetRequiredService<GetInputStateHandler>());
+		ApiServer.Register("/debug/input/meeting-button/", HttpMethod.Post, provider.GetRequiredService<PostInputMeetingButtonHandler>());
 
 		// Debug Helper Actions
 		ApiServer.Register("/debug/player/teleport/", HttpMethod.Post, provider.GetRequiredService<PostTeleportHandler>());
