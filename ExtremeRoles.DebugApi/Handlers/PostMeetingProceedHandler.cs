@@ -7,11 +7,11 @@ namespace ExtremeRoles.DebugApi.Handlers;
 
 #nullable enable
 
-public sealed class PostMeetingProceedHandler : IRequestHandler
+internal sealed class PostMeetingProceedHandler : IRequestHandler
 {
-	public Action<HttpListenerContext> Request => Handle;
+	public Action<HttpListenerContext> Request => handle;
 
-	private static void Handle(HttpListenerContext context)
+	private static void handle(HttpListenerContext context)
 	{
 		MeetingHud meeting = MeetingHud.Instance;
 		if (meeting == null)
@@ -23,17 +23,27 @@ public sealed class PostMeetingProceedHandler : IRequestHandler
 			return;
 		}
 
-		if (string.Equals(meeting.state.ToString(), "Results", StringComparison.Ordinal))
+		if (AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost)
 		{
-			meeting.Close();
-			DebugApiResponse.WriteOk(
+			DebugApiResponse.WriteError(
 				context.Response,
-				new ApiOkDto(true, "Proceeded meeting from Results state."));
+				HttpStatusCode.PreconditionFailed,
+				"Must be host to proceed meeting.");
 			return;
 		}
 
+		if (meeting.state != MeetingHud.MeetingStates.Results)
+		{
+			DebugApiResponse.WriteError(
+				context.Response,
+				HttpStatusCode.PreconditionFailed,
+				$"Meeting is in state {meeting.state}, not Results.");
+			return;
+		}
+
+		meeting.RpcClose();
 		DebugApiResponse.WriteOk(
 			context.Response,
-			new ApiOkDto(false, $"Meeting is in state {meeting.state}, not Results."));
+			new ApiOkDto(true, "Proceeded meeting from Results state."));
 	}
 }

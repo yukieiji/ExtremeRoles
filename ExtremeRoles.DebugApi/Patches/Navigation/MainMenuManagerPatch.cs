@@ -9,22 +9,35 @@ namespace ExtremeRoles.DebugApi.Patches.Navigation;
 
 #nullable enable
 
-[HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Start))]
-public static class MainMenuManagerStartPatch
+internal sealed class MainMenuManagerStartPatchBody(
+	ILobbyNavigationController controller,
+	IDebugApiSettings settings)
 {
+	private readonly ILobbyNavigationController controller = controller;
+	private readonly IDebugApiSettings settings = settings;
+
+	public void Postfix(MainMenuManager instance)
+	{
+		this.controller.RegisterMainMenu(instance);
+
+		string? autoHostEnv = Environment.GetEnvironmentVariable("EXR_DEBUG_API_AUTO_HOST");
+		if (this.settings.ShouldAutoHostOnStartup(autoHostEnv))
+		{
+			this.controller.RequestHostLocalLobby();
+		}
+	}
+}
+
+[HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Start))]
+internal static class MainMenuManagerStartPatch
+{
+	private static MainMenuManagerStartPatchBody? body;
+
+	private static MainMenuManagerStartPatchBody Body =>
+		body ??= ExtremeRolesDebugApiPlugin.Instance.Provider.GetRequiredService<MainMenuManagerStartPatchBody>();
+
 	public static void Postfix(MainMenuManager __instance)
 	{
-		var controller = ExtremeRolesDebugApiPlugin.Instance.Provider.GetRequiredService<LobbyNavigationController>();
-		controller.RegisterMainMenu(__instance);
-
-		bool autoHostEnv = string.Equals(
-			Environment.GetEnvironmentVariable("EXR_DEBUG_API_AUTO_HOST"),
-			"1",
-			StringComparison.Ordinal);
-
-		if (ExtremeRolesDebugApiPlugin.AutoHostLobbyOnStartup.Value || autoHostEnv)
-		{
-			controller.RequestHostLocalLobby();
-		}
+		Body.Postfix(__instance);
 	}
 }

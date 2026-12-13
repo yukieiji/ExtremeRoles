@@ -1,28 +1,21 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 
-using HarmonyLib;
 using Rewired;
 using UnityEngine;
 
-using ExtremeRoles.GhostRoles;
 using ExtremeRoles.Module.Ability;
-using ExtremeRoles.Performance.Il2Cpp;
-using ExtremeRoles.Roles;
-using ExtremeRoles.Roles.API;
-using ExtremeRoles.Roles.API.Interface;
 
 namespace ExtremeRoles.DebugApi.Input;
 
 #nullable enable
 
-public readonly record struct VanillaKeyBindingDto(
+internal readonly record struct VanillaKeyBindingDto(
 	int ActionId,
 	string ActionName,
 	IReadOnlyList<string> Keys);
 
-public readonly record struct ExRAbilityBindingDto(
+internal readonly record struct ExRAbilityBindingDto(
 	string Slot,
 	string RoleName,
 	string ButtonText,
@@ -30,32 +23,39 @@ public readonly record struct ExRAbilityBindingDto(
 	bool IsMultiModal,
 	IReadOnlyList<string> SwitchKeys);
 
-public readonly record struct KeyBindingsSnapshotDto(
+internal readonly record struct KeyBindingsSnapshotDto(
 	IReadOnlyList<VanillaKeyBindingDto> Vanilla,
 	IReadOnlyList<ExRAbilityBindingDto> ExRAbilities);
 
-public sealed record ResolvedActionTarget(
+internal sealed record ResolvedActionTarget(
 	string ActionName,
 	KeyCode? Key,
 	int? RewiredActionId);
 
-public static class KeyBindingResolver
+internal interface IKeyBindingResolver
 {
-	private static readonly MethodInfo? hotKeyGetter =
-		AccessTools.PropertyGetter(typeof(ExtremeAbilityButton), "HotKey");
+	KeyBindingsSnapshotDto GetSnapshot();
+	bool TryResolveAction(string actionName, out ResolvedActionTarget? target);
+	IReadOnlyList<int> FindRewiredActionIdsForKey(KeyCode keyCode);
+}
 
-	public static KeyBindingsSnapshotDto GetSnapshot()
+internal sealed class KeyBindingResolver(ILocalAbilityButtonResolver abilityResolver) : IKeyBindingResolver
+{
+	private readonly ILocalAbilityButtonResolver abilityResolver = abilityResolver;
+
+	public KeyBindingsSnapshotDto GetSnapshot()
 	{
 		var vanilla = new List<VanillaKeyBindingDto>();
 		if (ReInput.isReady && KeyboardJoystick.player != null)
 		{
-			var keyboardMaps = KeyboardJoystick.player.controllers.maps.GetAllMaps(ControllerType.Keyboard);
-			foreach (InputAction action in EnumerateIl2Cpp<InputAction>(ReInput.mapping.Actions))
+			Il2CppSystem.Collections.Generic.IEnumerable<ControllerMap> keyboardMaps =
+				KeyboardJoystick.player.controllers.maps.GetAllMaps(ControllerType.Keyboard);
+			foreach (InputAction action in enumerateIl2Cpp<InputAction>(ReInput.mapping.Actions))
 			{
 				var keyNames = new List<string>();
-				foreach (ControllerMap map in EnumerateIl2Cpp<ControllerMap>(keyboardMaps))
+				foreach (ControllerMap map in enumerateIl2Cpp<ControllerMap>(keyboardMaps))
 				{
-					foreach (ActionElementMap element in EnumerateIl2Cpp<ActionElementMap>(map.GetElementMapsWithAction(action.id)))
+					foreach (ActionElementMap element in enumerateIl2Cpp<ActionElementMap>(map.GetElementMapsWithAction(action.id)))
 					{
 						if (element.keyCode != KeyCode.None)
 						{
@@ -71,27 +71,17 @@ public static class KeyBindingResolver
 			}
 		}
 
-		var exrAbilities = new List<ExRAbilityBindingDto>();
-		if (PlayerControl.LocalPlayer != null &&
-			ExtremeRoleManager.TryGetRole(PlayerControl.LocalPlayer.PlayerId, out SingleRoleBase? role))
+		IReadOnlyList<LocalAbilityButtonInfo> buttons = this.abilityResolver.GetAllLocalButtons();
+		var exrAbilities = new List<ExRAbilityBindingDto>(buttons.Count);
+		for (int i = 0; i < buttons.Count; i++)
 		{
-			AddAbilityBinding(exrAbilities, "PrimaryAbility", role);
-			if (role is MultiAssignRoleBase multiRole && multiRole.AnotherRole is not null)
-			{
-				AddAbilityBinding(exrAbilities, "SecondaryAbility", multiRole.AnotherRole);
-			}
-		}
-
-		var ghostRole = ExtremeGhostRoleManager.GetLocalPlayerGhostRole();
-		if (ghostRole != null && ghostRole.Button != null)
-		{
-			KeyCode key = GetHotKey(ghostRole.Button);
-			bool isMulti = ghostRole.Button is ExtremeMultiModalAbilityButton;
+			LocalAbilityButtonInfo info = buttons[i];
+			bool isMulti = info.Button is ExtremeMultiModalAbilityButton;
 			exrAbilities.Add(new ExRAbilityBindingDto(
-				"GhostAbility",
-				ghostRole.Name,
-				ghostRole.Button.Behavior.Graphic.Text,
-				key.ToString(),
+				info.SlotName,
+				info.RoleName,
+				info.Button.Behavior.Graphic.Text,
+				info.HotKey.ToString(),
 				isMulti,
 				isMulti ? new[] { KeyCode.Mouse3.ToString(), KeyCode.Mouse4.ToString() } : Array.Empty<string>()));
 		}
@@ -99,7 +89,7 @@ public static class KeyBindingResolver
 		return new KeyBindingsSnapshotDto(vanilla, exrAbilities);
 	}
 
-	public static bool TryResolveAction(string actionName, out ResolvedActionTarget? target)
+	public bool TryResolveAction(string actionName, out ResolvedActionTarget? target)
 	{
 		target = null;
 		if (string.IsNullOrWhiteSpace(actionName))
@@ -109,24 +99,10 @@ public static class KeyBindingResolver
 
 		string normalized = actionName.Trim();
 
-		if (string.Equals(normalized, "PrimaryAbility", StringComparison.OrdinalIgnoreCase) &&
-			TryGetExRButton("PrimaryAbility", out ExtremeAbilityButton? primaryBtn))
+		if (AbilitySlotHotKeyResolver.TryParseSlot(normalized, out AbilitySlot slot, out string _) &&
+			this.abilityResolver.TryGetButton(slot, out LocalAbilityButtonInfo info))
 		{
-			target = new ResolvedActionTarget("PrimaryAbility", GetHotKey(primaryBtn!), null);
-			return true;
-		}
-
-		if (string.Equals(normalized, "SecondaryAbility", StringComparison.OrdinalIgnoreCase) &&
-			TryGetExRButton("SecondaryAbility", out ExtremeAbilityButton? secondaryBtn))
-		{
-			target = new ResolvedActionTarget("SecondaryAbility", GetHotKey(secondaryBtn!), null);
-			return true;
-		}
-
-		if (string.Equals(normalized, "GhostAbility", StringComparison.OrdinalIgnoreCase) &&
-			TryGetExRButton("GhostAbility", out ExtremeAbilityButton? ghostBtn))
-		{
-			target = new ResolvedActionTarget("GhostAbility", GetHotKey(ghostBtn!), null);
+			target = new ResolvedActionTarget(info.SlotName, info.HotKey, null);
 			return true;
 		}
 
@@ -144,12 +120,12 @@ public static class KeyBindingResolver
 
 		if (ReInput.isReady && KeyboardJoystick.player != null)
 		{
-			foreach (InputAction action in EnumerateIl2Cpp<InputAction>(ReInput.mapping.Actions))
+			foreach (InputAction action in enumerateIl2Cpp<InputAction>(ReInput.mapping.Actions))
 			{
 				if (string.Equals(action.name, normalized, StringComparison.OrdinalIgnoreCase) ||
 					action.name.Replace(" ", string.Empty).Equals(normalized, StringComparison.OrdinalIgnoreCase))
 				{
-					KeyCode? mappedKey = FindFirstKeyCodeForAction(action.id);
+					KeyCode? mappedKey = findFirstKeyCodeForAction(action.id);
 					target = new ResolvedActionTarget(action.name, mappedKey, action.id);
 					return true;
 				}
@@ -159,7 +135,7 @@ public static class KeyBindingResolver
 		return false;
 	}
 
-	public static IReadOnlyList<int> FindRewiredActionIdsForKey(KeyCode keyCode)
+	public IReadOnlyList<int> FindRewiredActionIdsForKey(KeyCode keyCode)
 	{
 		var ids = new List<int>();
 		if (!ReInput.isReady || KeyboardJoystick.player == null)
@@ -167,10 +143,11 @@ public static class KeyBindingResolver
 			return ids;
 		}
 
-		var keyboardMaps = KeyboardJoystick.player.controllers.maps.GetAllMaps(ControllerType.Keyboard);
-		foreach (ControllerMap map in EnumerateIl2Cpp<ControllerMap>(keyboardMaps))
+		Il2CppSystem.Collections.Generic.IEnumerable<ControllerMap> keyboardMaps =
+			KeyboardJoystick.player.controllers.maps.GetAllMaps(ControllerType.Keyboard);
+		foreach (ControllerMap map in enumerateIl2Cpp<ControllerMap>(keyboardMaps))
 		{
-			foreach (ActionElementMap element in EnumerateIl2Cpp<ActionElementMap>(map.AllMaps))
+			foreach (ActionElementMap element in enumerateIl2Cpp<ActionElementMap>(map.AllMaps))
 			{
 				if (element.keyCode == keyCode && !ids.Contains(element.actionId))
 				{
@@ -181,22 +158,13 @@ public static class KeyBindingResolver
 		return ids;
 	}
 
-	public static KeyCode GetHotKey(ExtremeAbilityButton button)
+	private static KeyCode? findFirstKeyCodeForAction(int actionId)
 	{
-		if (hotKeyGetter is null)
+		Il2CppSystem.Collections.Generic.IEnumerable<ControllerMap> keyboardMaps =
+			KeyboardJoystick.player.controllers.maps.GetAllMaps(ControllerType.Keyboard);
+		foreach (ControllerMap map in enumerateIl2Cpp<ControllerMap>(keyboardMaps))
 		{
-			return KeyCode.F;
-		}
-		object? value = hotKeyGetter.Invoke(button, null);
-		return value is KeyCode keyCode ? keyCode : KeyCode.F;
-	}
-
-	private static KeyCode? FindFirstKeyCodeForAction(int actionId)
-	{
-		var keyboardMaps = KeyboardJoystick.player.controllers.maps.GetAllMaps(ControllerType.Keyboard);
-		foreach (ControllerMap map in EnumerateIl2Cpp<ControllerMap>(keyboardMaps))
-		{
-			foreach (ActionElementMap element in EnumerateIl2Cpp<ActionElementMap>(map.GetElementMapsWithAction(actionId)))
+			foreach (ActionElementMap element in enumerateIl2Cpp<ActionElementMap>(map.GetElementMapsWithAction(actionId)))
 			{
 				if (element.keyCode != KeyCode.None)
 				{
@@ -207,69 +175,11 @@ public static class KeyBindingResolver
 		return null;
 	}
 
-	private static bool TryGetExRButton(string slot, out ExtremeAbilityButton? button)
-	{
-		button = null;
-		if (slot == "GhostAbility")
-		{
-			var ghostRole = ExtremeGhostRoleManager.GetLocalPlayerGhostRole();
-			if (ghostRole != null && ghostRole.Button != null)
-			{
-				button = ghostRole.Button;
-				return true;
-			}
-			return false;
-		}
-
-		if (PlayerControl.LocalPlayer == null ||
-			!ExtremeRoleManager.TryGetRole(PlayerControl.LocalPlayer.PlayerId, out SingleRoleBase? role))
-		{
-			return false;
-		}
-
-		if (slot == "PrimaryAbility" && role is IRoleAbility abilityRole && abilityRole.Button != null)
-		{
-			button = abilityRole.Button;
-			return true;
-		}
-
-		if (slot == "SecondaryAbility" &&
-			role is MultiAssignRoleBase multiRole &&
-			multiRole.AnotherRole is IRoleAbility anotherAbility &&
-			anotherAbility.Button != null)
-		{
-			button = anotherAbility.Button;
-			return true;
-		}
-
-		return false;
-	}
-
-	private static void AddAbilityBinding(
-		List<ExRAbilityBindingDto> list,
-		string slot,
-		SingleRoleBase role)
-	{
-		if (role is not IRoleAbility abilityRole || abilityRole.Button == null)
-		{
-			return;
-		}
-
-		KeyCode key = GetHotKey(abilityRole.Button);
-		bool isMulti = abilityRole.Button is ExtremeMultiModalAbilityButton;
-		list.Add(new ExRAbilityBindingDto(
-			slot,
-			role.RoleName,
-			abilityRole.Button.Behavior.Graphic.Text,
-			key.ToString(),
-			isMulti,
-			isMulti ? new[] { KeyCode.Mouse3.ToString(), KeyCode.Mouse4.ToString() } : Array.Empty<string>()));
-	}
-
-	private static IEnumerable<T> EnumerateIl2Cpp<T>(Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase source)
+	private static IEnumerable<T> enumerateIl2Cpp<T>(Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase source)
 		where T : Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase
 	{
-		var enumerator = source.Cast<Il2CppSystem.Collections.IEnumerable>().GetEnumerator();
+		Il2CppSystem.Collections.IEnumerator enumerator =
+			source.Cast<Il2CppSystem.Collections.IEnumerable>().GetEnumerator();
 		while (enumerator.MoveNext())
 		{
 			yield return enumerator.Current.Cast<T>();

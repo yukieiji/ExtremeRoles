@@ -8,15 +8,15 @@ namespace ExtremeRoles.DebugApi.Handlers;
 
 #nullable enable
 
-public sealed class PostHostLobbyHandler(LobbyNavigationController lobbyNavigation) : IRequestHandler
+internal sealed class PostHostLobbyHandler(ILobbyNavigationController lobbyNavigation) : IRequestHandler
 {
-	private readonly LobbyNavigationController lobbyNavigation = lobbyNavigation;
+	private readonly ILobbyNavigationController lobbyNavigation = lobbyNavigation;
 
-	public Action<HttpListenerContext> Request => Handle;
+	public Action<HttpListenerContext> Request => this.handle;
 
-	private void Handle(HttpListenerContext context)
+	private void handle(HttpListenerContext context)
 	{
-		var (started, message) = this.lobbyNavigation.RequestHostLocalLobby();
+		(bool started, string message) = this.lobbyNavigation.RequestHostLocalLobby();
 		if (!started)
 		{
 			DebugApiResponse.WriteError(context.Response, HttpStatusCode.PreconditionFailed, message);

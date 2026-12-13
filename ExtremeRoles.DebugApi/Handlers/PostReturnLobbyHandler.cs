@@ -1,18 +1,19 @@
 using System;
 using System.Net;
 
-using ExtremeRoles.Module.Interface;
 using UnityEngine;
+
+using ExtremeRoles.Module.Interface;
 
 namespace ExtremeRoles.DebugApi.Handlers;
 
 #nullable enable
 
-public sealed class PostReturnLobbyHandler : IRequestHandler
+internal sealed class PostReturnLobbyHandler : IRequestHandler
 {
-	public Action<HttpListenerContext> Request => Handle;
+	public Action<HttpListenerContext> Request => handle;
 
-	private static void Handle(HttpListenerContext context)
+	private static void handle(HttpListenerContext context)
 	{
 		GameObject navObj = GameObject.Find("EndGameNavigation");
 		if (navObj == null)
@@ -21,7 +22,7 @@ public sealed class PostReturnLobbyHandler : IRequestHandler
 			return;
 		}
 
-		if (!navObj.TryGetComponent<EndGameNavigation>(out var nav))
+		if (!navObj.TryGetComponent<EndGameNavigation>(out EndGameNavigation? nav))
 		{
 			DebugApiResponse.WriteError(context.Response, HttpStatusCode.PreconditionFailed, "EndGameNavigation component not found.");
 			return;

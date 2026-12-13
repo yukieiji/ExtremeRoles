@@ -1,5 +1,6 @@
 using System;
 using System.Net.Http;
+using System.Reflection;
 
 using BepInEx;
 using BepInEx.Configuration;
@@ -11,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ExtremeRoles.DebugApi.Handlers;
 using ExtremeRoles.DebugApi.Input;
 using ExtremeRoles.DebugApi.Patches.Input;
+using ExtremeRoles.DebugApi.Patches.Navigation;
 using ExtremeRoles.DebugApi.Patches.RemoveAccount;
 using ExtremeRoles.DebugApi.RoleAssignment;
 using ExtremeRoles.DebugApi.State;
@@ -25,102 +27,140 @@ namespace ExtremeRoles.DebugApi;
 	ExtremeRolesPlugin.Id,
 	BepInDependency.DependencyFlags.HardDependency)]
 [BepInProcess("Among Us.exe")]
-public partial class ExtremeRolesDebugApiPlugin : BasePlugin
+public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 {
 	public static ExtremeRolesDebugApiPlugin Instance { get; private set; } = null!;
-	public static ConfigEntry<bool> AutoHostLobbyOnStartup { get; private set; } = null!;
-	public static ConfigEntry<bool> EnableRemoveAccount { get; private set; } = null!;
 
 	public Harmony Harmony { get; } = new Harmony(Id);
-	public IServiceProvider Provider { get; }
+
+	public IServiceProvider Provider =>
+		this.serviceProvider ?? throw new InvalidOperationException("ExtremeRolesDebugApiPlugin is not loaded.");
+
+	private ServiceProvider? serviceProvider;
 
 	public ExtremeRolesDebugApiPlugin() : base()
 	{
 		Instance = this;
-		Provider = BuildProvider(Log);
 	}
 
 	public override void Load()
 	{
-
-		AutoHostLobbyOnStartup = Config.Bind(
+		ConfigEntry<bool> autoHostLobbyOnStartup = Config.Bind(
 			"DebugApi",
 			"AutoHostLobbyOnStartup",
 			false,
 			"Automatically navigate to local lobby on startup.");
-		EnableRemoveAccount = Config.Bind(
+		ConfigEntry<bool> enableRemoveAccount = Config.Bind(
 			"DebugApi",
 			"EnableRemoveAccount",
 			true,
 			"Bypass EOS/account login checks for local debugging.");
 
-		if (EnableRemoveAccount.Value)
-		{
-			this.Harmony.PatchAll(typeof(AccountManagerCanPlayOnlinePatch).Assembly);
-		}
-		else
-		{
-			this.Harmony.PatchAll(typeof(Patches.Navigation.MainMenuManagerStartPatch));
-			this.Harmony.PatchAll(typeof(Patches.Navigation.HostLocalGameButtonPatch));
-			this.Harmony.PatchAll(typeof(Patches.Navigation.JoinLocalGameButtonPatch));
-			this.Harmony.PatchAll(typeof(Patches.RoleAssign.RoleManagerSelectRolesPatch));
-			this.Harmony.PatchAll(typeof(Patches.RoleAssign.ExtremeRoleAssignDataBuilderPatch));
-			this.Harmony.PatchAll(typeof(Patches.Input.UnityInputPatch));
-			this.Harmony.PatchAll(typeof(Patches.Input.RewiredPlayerPatch));
-			this.Harmony.PatchAll(typeof(Patches.Input.KeyboardJoystickPatch));
-		}
+		var settings = new DebugApiSettings(
+			autoHostLobbyOnStartup.Value,
+			enableRemoveAccount.Value);
 
-		RegisterEndpoints(Provider);
+		this.serviceProvider = buildProvider(Log, settings);
+
+		this.AddComponent<DebugApiInputTicker>();
+		this.applyPatches(settings.EnableRemoveAccount);
+		registerEndpoints(this.serviceProvider);
+
 		Log.LogInfo("ExtremeRoles.DebugApi loaded.");
 	}
 
-	private static IServiceProvider BuildProvider(ManualLogSource logger)
+	public override bool Unload()
+	{
+		this.Harmony.UnpatchSelf();
+		this.serviceProvider?.Dispose();
+		this.serviceProvider = null;
+		return base.Unload();
+	}
+
+	private void applyPatches(bool enableRemoveAccount)
+	{
+		Assembly assembly = typeof(ExtremeRolesDebugApiPlugin).Assembly;
+		if (enableRemoveAccount)
+		{
+			this.Harmony.PatchAll(assembly);
+			return;
+		}
+
+		string? removeAccountNamespace = typeof(AccountManagerCanPlayOnlinePatch).Namespace;
+		foreach (Type type in assembly.GetTypes())
+		{
+			if (type.GetCustomAttribute<HarmonyPatch>() is null)
+			{
+				continue;
+			}
+
+			if (string.Equals(type.Namespace, removeAccountNamespace, StringComparison.Ordinal))
+			{
+				continue;
+			}
+
+			this.Harmony.PatchAll(type);
+		}
+	}
+
+	private static ServiceProvider buildProvider(ManualLogSource logger, IDebugApiSettings settings)
 	{
 		var services = new ServiceCollection();
 		services
 			.AddSingleton(logger)
-			.AddSingleton<LobbyNavigationController>()
+			.AddSingleton<IDebugApiLogger, BepInExDebugApiLogger>()
+			.AddSingleton(settings)
+			.AddSingleton<ILobbyNavigationState, LobbyNavigationState>()
+			.AddSingleton<ILobbyNavigationController, LobbyNavigationController>()
 			.AddSingleton<RoleReservationStore>()
-			.AddSingleton<VirtualKeyboardState>()
-			.AddSingleton<MovementEmulatorState>()
+			.AddSingleton<IVirtualKeyboardState, VirtualKeyboardState>()
+			.AddSingleton<IMovementEmulatorState, MovementEmulatorState>()
+			.AddSingleton<ILocalAbilityButtonResolver, LocalAbilityButtonResolver>()
+			.AddSingleton<IKeyBindingResolver, KeyBindingResolver>()
+			.AddSingleton<InputActionRequestPlanner>()
+			.AddSingleton<InputMoveRequestPlanner>()
+			.AddSingleton<InputTickerBody>()
 			.AddSingleton<UnityInputPatchBody>()
 			.AddSingleton<RewiredPlayerPatchBody>()
 			.AddSingleton<KeyboardJoystickPatchBody>()
+			.AddSingleton<MainMenuManagerStartPatchBody>()
+			.AddSingleton<HostLocalGameButtonPatchBody>()
+			.AddSingleton<JoinLocalGameButtonPatchBody>()
 
-			.AddTransient<GetStatusHandler>()
-			.AddTransient<GetPlayersHandler>()
-			.AddTransient<GetAbilitiesHandler>()
-			.AddTransient<GetMeetingHandler>()
-			.AddTransient<GetTasksHandler>()
-			.AddTransient<GetRolesCatalogHandler>()
-			.AddTransient<PostHostLobbyHandler>()
-			.AddTransient<PostJoinLobbyHandler>()
-			.AddTransient<PostStartGameHandler>()
-			.AddTransient<PostEndGameHandler>()
-			.AddTransient<PostReturnLobbyHandler>()
-			.AddTransient<PostSpawnDummiesHandler>()
-			.AddTransient<GetRoleAssignHandler>()
-			.AddTransient<PostRoleAssignHandler>()
-			.AddTransient<DeleteRoleAssignHandler>()
-			.AddTransient<GetKeyBindingsHandler>()
-			.AddTransient<PostInputKeyHandler>()
-			.AddTransient<PostInputMoveHandler>()
-			.AddTransient<PostInputStopHandler>()
-			.AddTransient<GetInputStateHandler>()
-			.AddTransient<PostInputMeetingButtonHandler>()
-			.AddTransient<PostTeleportHandler>()
-			.AddTransient<PostAbilityHandler>()
-			.AddTransient<PostKillHandler>()
-			.AddTransient<PostReportHandler>()
-			.AddTransient<PostVoteHandler>()
-			.AddTransient<PostMeetingProceedHandler>()
-			.AddTransient<PostTaskHandler>()
-			.AddTransient<PostVentHandler>()
-			.AddTransient<PostSabotageHandler>();
+			.AddSingleton<GetStatusHandler>()
+			.AddSingleton<GetPlayersHandler>()
+			.AddSingleton<GetAbilitiesHandler>()
+			.AddSingleton<GetMeetingHandler>()
+			.AddSingleton<GetTasksHandler>()
+			.AddSingleton<GetRolesCatalogHandler>()
+			.AddSingleton<PostHostLobbyHandler>()
+			.AddSingleton<PostJoinLobbyHandler>()
+			.AddSingleton<PostStartGameHandler>()
+			.AddSingleton<PostEndGameHandler>()
+			.AddSingleton<PostReturnLobbyHandler>()
+			.AddSingleton<PostSpawnDummiesHandler>()
+			.AddSingleton<GetRoleAssignHandler>()
+			.AddSingleton<PostRoleAssignHandler>()
+			.AddSingleton<DeleteRoleAssignHandler>()
+			.AddSingleton<GetKeyBindingsHandler>()
+			.AddSingleton<PostInputKeyHandler>()
+			.AddSingleton<PostInputMoveHandler>()
+			.AddSingleton<PostInputStopHandler>()
+			.AddSingleton<GetInputStateHandler>()
+			.AddSingleton<PostInputMeetingButtonHandler>()
+			.AddSingleton<PostTeleportHandler>()
+			.AddSingleton<PostAbilityHandler>()
+			.AddSingleton<PostKillHandler>()
+			.AddSingleton<PostReportHandler>()
+			.AddSingleton<PostVoteHandler>()
+			.AddSingleton<PostMeetingProceedHandler>()
+			.AddSingleton<PostTaskHandler>()
+			.AddSingleton<PostVentHandler>()
+			.AddSingleton<PostSabotageHandler>();
 		return services.BuildServiceProvider();
 	}
 
-	private static void RegisterEndpoints(IServiceProvider provider)
+	private static void registerEndpoints(IServiceProvider provider)
 	{
 		// Status & Observation
 		ApiServer.Register("/debug/status/", HttpMethod.Get, provider.GetRequiredService<GetStatusHandler>());

@@ -6,7 +6,7 @@ namespace ExtremeRoles.DebugApi.Patches.Input;
 #nullable enable
 
 [HarmonyPatch(typeof(Rewired.Player))]
-public static class RewiredPlayerPatch
+internal static class RewiredPlayerPatch
 {
 	private static RewiredPlayerPatchBody? body;
 

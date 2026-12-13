@@ -2,18 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.Net;
 
+using UnityEngine;
+
 using ExtremeRoles.Helper;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Performance.Il2Cpp;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
-using UnityEngine;
 
 namespace ExtremeRoles.DebugApi.Handlers;
 
 #nullable enable
 
-public readonly record struct DebugPlayerDto(
+internal readonly record struct DebugPlayerDto(
 	byte PlayerId,
 	string Name,
 	bool IsLocal,
@@ -33,13 +34,13 @@ public readonly record struct DebugPlayerDto(
 	int TotalTasks,
 	float KillTimer);
 
-public readonly record struct DebugPlayersResponseDto(IReadOnlyList<DebugPlayerDto> Players);
+internal readonly record struct DebugPlayersResponseDto(IReadOnlyList<DebugPlayerDto> Players);
 
-public sealed class GetPlayersHandler : IRequestHandler
+internal sealed class GetPlayersHandler : IRequestHandler
 {
-	public Action<HttpListenerContext> Request => Handle;
+	public Action<HttpListenerContext> Request => handle;
 
-	private static void Handle(HttpListenerContext context)
+	private static void handle(HttpListenerContext context)
 	{
 		if (GameData.Instance == null)
 		{
@@ -82,7 +83,7 @@ public sealed class GetPlayersHandler : IRequestHandler
 				}
 			}
 
-			var (completed, total) = GameSystem.GetTaskInfo(info);
+			(int completed, int total) = GameSystem.GetTaskInfo(info);
 			players.Add(new DebugPlayerDto(
 				info.PlayerId,
 				info.DefaultOutfit.PlayerName,

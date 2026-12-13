@@ -4,9 +4,9 @@ namespace ExtremeRoles.DebugApi.Patches.Input;
 
 #nullable enable
 
-public sealed class UnityInputPatchBody(VirtualKeyboardState virtualKeyboard)
+internal sealed class UnityInputPatchBody(IVirtualKeyboardState virtualKeyboard)
 {
-	private readonly VirtualKeyboardState virtualKeyboard = virtualKeyboard;
+	private readonly IVirtualKeyboardState virtualKeyboard = virtualKeyboard;
 
 	public bool ResolveGetKey(int keyCode, bool originalResult)
 	{

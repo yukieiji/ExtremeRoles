@@ -8,20 +8,25 @@ namespace ExtremeRoles.DebugApi.Handlers;
 
 #nullable enable
 
-public sealed record JoinLobbyRequestDto(string? Ip);
+internal sealed record JoinLobbyRequestDto(string? Ip);
 
-public sealed class PostJoinLobbyHandler(LobbyNavigationController controller) : IRequestHandler
+internal sealed class PostJoinLobbyHandler(ILobbyNavigationController controller) : IRequestHandler
 {
-	private readonly LobbyNavigationController controller = controller;
+	private readonly ILobbyNavigationController controller = controller;
 
-	public Action<HttpListenerContext> Request => Handle;
+	public Action<HttpListenerContext> Request => this.handle;
 
-	private void Handle(HttpListenerContext context)
+	private void handle(HttpListenerContext context)
 	{
-		JoinLobbyRequestDto? body = DebugApiResponse.TryDeserializeBody<JoinLobbyRequestDto>(context.Request);
+		if (!DebugApiResponse.TryReadBody(context.Request, out JoinLobbyRequestDto? body, out string parseError))
+		{
+			DebugApiResponse.WriteError(context.Response, HttpStatusCode.BadRequest, parseError);
+			return;
+		}
+
 		string ip = string.IsNullOrWhiteSpace(body?.Ip) ? "127.0.0.1" : body.Ip;
 
-		var (started, message) = this.controller.RequestJoinLocalLobby(ip);
+		(bool started, string message) = this.controller.RequestJoinLocalLobby(ip);
 		if (!started)
 		{
 			DebugApiResponse.WriteError(context.Response, HttpStatusCode.PreconditionFailed, message);

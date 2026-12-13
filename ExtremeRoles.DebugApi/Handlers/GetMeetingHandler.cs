@@ -8,21 +8,21 @@ namespace ExtremeRoles.DebugApi.Handlers;
 
 #nullable enable
 
-public readonly record struct MeetingPlayerVoteDto(
+internal readonly record struct MeetingPlayerVoteDto(
 	byte PlayerId,
 	bool AmDead,
 	bool DidVote);
 
-public readonly record struct DebugMeetingDto(
+internal readonly record struct DebugMeetingDto(
 	bool IsMeeting,
 	string State,
 	IReadOnlyList<MeetingPlayerVoteDto> Players);
 
-public sealed class GetMeetingHandler : IRequestHandler
+internal sealed class GetMeetingHandler : IRequestHandler
 {
-	public Action<HttpListenerContext> Request => Handle;
+	public Action<HttpListenerContext> Request => handle;
 
-	private static void Handle(HttpListenerContext context)
+	private static void handle(HttpListenerContext context)
 	{
 		if (MeetingHud.Instance == null)
 		{

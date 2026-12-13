@@ -4,17 +4,9 @@ namespace ExtremeRoles.DebugApi.Patches.Input;
 
 #nullable enable
 
-public sealed class KeyboardJoystickPatchBody(
-	VirtualKeyboardState virtualKeyboard,
-	MovementEmulatorState movementEmulator)
+internal sealed class KeyboardJoystickPatchBody(IMovementEmulatorState movementEmulator)
 {
-	private readonly VirtualKeyboardState virtualKeyboard = virtualKeyboard;
-	private readonly MovementEmulatorState movementEmulator = movementEmulator;
-
-	public void OnUpdatePrefix(float deltaTime)
-	{
-		this.virtualKeyboard.Tick(deltaTime);
-	}
+	private readonly IMovementEmulatorState movementEmulator = movementEmulator;
 
 	public bool TryComputeMovement(
 		bool canMove,
@@ -27,14 +19,8 @@ public sealed class KeyboardJoystickPatchBody(
 		dirX = 0.0f;
 		dirY = 0.0f;
 
-		if (!this.movementEmulator.IsActive)
+		if (!this.movementEmulator.IsActive || !canMove)
 		{
-			return false;
-		}
-
-		if (!canMove)
-		{
-			this.movementEmulator.Stop();
 			return false;
 		}
 

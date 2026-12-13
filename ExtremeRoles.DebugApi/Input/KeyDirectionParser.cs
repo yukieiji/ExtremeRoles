@@ -5,7 +5,7 @@ namespace ExtremeRoles.DebugApi.Input;
 
 #nullable enable
 
-public static class KeyDirectionParser
+internal static class KeyDirectionParser
 {
 	public static bool TryParse(
 		IReadOnlyList<string> keys,
@@ -25,7 +25,14 @@ public static class KeyDirectionParser
 
 		for (int i = 0; i < keys.Count; i++)
 		{
-			string normalized = keys[i].Trim().ToUpperInvariant();
+			string? raw = keys[i];
+			if (string.IsNullOrWhiteSpace(raw))
+			{
+				error = "Direction key must not be empty.";
+				return false;
+			}
+
+			string normalized = raw.Trim().ToUpperInvariant();
 			switch (normalized)
 			{
 				case "W":
@@ -49,7 +56,7 @@ public static class KeyDirectionParser
 					x += 1.0f;
 					break;
 				default:
-					error = $"Unsupported direction key: {keys[i]}";
+					error = $"Unsupported direction key: {raw}";
 					return false;
 			}
 		}

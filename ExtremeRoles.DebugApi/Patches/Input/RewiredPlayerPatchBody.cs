@@ -4,12 +4,12 @@ namespace ExtremeRoles.DebugApi.Patches.Input;
 
 #nullable enable
 
-public sealed class RewiredPlayerPatchBody(
-	VirtualKeyboardState virtualKeyboard,
-	MovementEmulatorState movementEmulator)
+internal sealed class RewiredPlayerPatchBody(
+	IVirtualKeyboardState virtualKeyboard,
+	IMovementEmulatorState movementEmulator)
 {
-	private readonly VirtualKeyboardState virtualKeyboard = virtualKeyboard;
-	private readonly MovementEmulatorState movementEmulator = movementEmulator;
+	private readonly IVirtualKeyboardState virtualKeyboard = virtualKeyboard;
+	private readonly IMovementEmulatorState movementEmulator = movementEmulator;
 
 	public bool ResolveGetButton(int actionId, bool isTargetPlayer, bool originalResult)
 	{
