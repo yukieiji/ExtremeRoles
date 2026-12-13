@@ -1981,4 +1981,34 @@ Lv2能力「ビームセーバー」
   <data name="NullifierRange" xml:space="preserve">
     <value>「封印陣」の効果範囲</value>
   </data>
+  <data name="Tracer" xml:space="preserve">
+    <value>STRMISS</value>
+  </data>
+  <data name="TracerFullDescription" xml:space="preserve">
+    <value>STRMISS</value>
+  </data>
+  <data name="TracerShortDescription" xml:space="preserve">
+    <value>STRMISS</value>
+  </data>
+  <data name="TracerIntroDescription" xml:space="preserve">
+    <value>STRMISS</value>
+  </data>
+  <data name="TracerEffectOnAdmin" xml:space="preserve">
+    <value>STRMISS</value>
+  </data>
+  <data name="TracerKillCoolPenalty" xml:space="preserve">
+    <value>STRMISS</value>
+  </data>
+  <data name="TracerOnMeetingAbility" xml:space="preserve">
+    <value>STRMISS</value>
+  </data>
+  <data name="TracerRange" xml:space="preserve">
+    <value>STRMISS</value>
+  </data>
+  <data name="TracerAbilityCoolTime" xml:space="preserve">
+    <value>STRMISS</value>
+  </data>
+  <data name="TracerAbilityCount" xml:space="preserve">
+    <value>STRMISS</value>
+  </data>
 </root>
