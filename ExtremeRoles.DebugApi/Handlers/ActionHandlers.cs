@@ -19,7 +19,7 @@ namespace ExtremeRoles.DebugApi.Handlers;
 
 public sealed record TeleportRequestDto(byte? PlayerId, float? X, float? Y, byte? TargetPlayerId);
 public sealed record AbilityActionRequestDto(string? Slot, float? SetCooldown);
-public sealed record KillRequestDto(byte? KillerId, byte TargetId, bool Unchecked = true);
+public sealed record KillRequestDto(byte? KillerId, byte TargetId, bool Unchecked = true, bool UseButton = false);
 public sealed record ReportRequestDto(byte? TargetPlayerId, bool Emergency = false);
 public sealed record VoteRequestDto(byte? VoterId, byte? TargetPlayerId, bool Skip = false);
 public sealed record TaskActionRequestDto(byte? PlayerId, uint? TaskId, bool CompleteAll = false);
@@ -97,6 +97,14 @@ public sealed class PostAbilityHandler(VirtualKeyboardState virtualKeyboard) : I
 			return;
 		}
 
+		if (button.Transform.TryGetComponent<PassiveButton>(out PassiveButton? passiveButton) &&
+			passiveButton != null)
+		{
+			passiveButton.OnClick.Invoke();
+			DebugApiResponse.WriteOk(context.Response, new ApiOkDto(true, $"Clicked {slot} button directly."));
+			return;
+		}
+
 		KeyCode hotKey = KeyBindingResolver.GetHotKey(button);
 		this.virtualKeyboard.PressKey((int)hotKey, VirtualKeyMode.Tap, null);
 		DebugApiResponse.WriteOk(context.Response, new ApiOkDto(true, $"Triggered {slot} via HotKey {hotKey}."));
@@ -142,6 +150,20 @@ public sealed class PostKillHandler : IRequestHandler
 		if (PlayerControl.LocalPlayer == null)
 		{
 			DebugApiResponse.WriteError(context.Response, HttpStatusCode.PreconditionFailed, "LocalPlayer is not available.");
+			return;
+		}
+
+		if (body.UseButton)
+		{
+			if (HudManager.Instance == null || HudManager.Instance.KillButton == null)
+			{
+				DebugApiResponse.WriteError(context.Response, HttpStatusCode.PreconditionFailed, "KillButton is not available.");
+				return;
+			}
+
+			PlayerControl.LocalPlayer.SetKillTimer(0.0f);
+			HudManager.Instance.KillButton.DoClick();
+			DebugApiResponse.WriteOk(context.Response, new ApiOkDto(true, "Triggered KillButton.DoClick()."));
 			return;
 		}
 
