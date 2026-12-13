@@ -48,6 +48,7 @@ public sealed class FemmeFataleTests
 
 		MockSetupHelper.SetupDestroyableSingletonMock<HudManager>();
 
+		ExtremeRoles.Performance.PlayerCache.RemovePlayerControl(_ => true);
 		MockSetupHelper.SetupGameDataMock();
 
 		var mockMeetingHelper = new Mock<MockMeetingHudget_InstanceHelper>();
@@ -127,6 +128,7 @@ public sealed class FemmeFataleTests
 		mockControl.SetupGet(p => p.PlayerId).Returns(playerId);
 
 		var mockInfo = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
+		cachedPtrField?.SetValue(mockInfo.Object, (IntPtr)(playerId + 100));
 		mockInfo.SetupGet(p => p.PlayerId).Returns(playerId);
 		mockInfo.SetupGet(p => p.IsDead).Returns(false);
 		mockInfo.SetupGet(p => p.Disconnected).Returns(false);
@@ -135,6 +137,7 @@ public sealed class FemmeFataleTests
 
 		// バニラロール差し替え分岐(Crewmate/Impostor)を踏まないロールでRoleManager不要にする
 		var mockRoleBehaviour = new Mock<RoleBehaviour>(IntPtr.Zero);
+		cachedPtrField?.SetValue(mockRoleBehaviour.Object, (IntPtr)(playerId + 200));
 		mockRoleBehaviour.SetupGet(r => r.Role).Returns(RoleTypes.Scientist);
 		mockInfo.SetupGet(p => p.Role).Returns(mockRoleBehaviour.Object);
 
