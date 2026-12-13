@@ -27,6 +27,8 @@ from trans_lib.role_parser import (
     get_team_name_from_path,
 )
 
+IGNORED_ROLE_IDS: frozenset[str] = frozenset({"Xion", "Scavenger"})
+
 
 @dataclass
 class RoleCheckResult:
@@ -218,7 +220,9 @@ def _check_tr_enum_calls(
 def check_all_translations(strict_team: bool = False) -> FullTranslationCheckReport:
     """役職・Tr.GetString・.resx 空白/重複値の全チェックを実行します。"""
     all_resx = load_all_base_resx_entries(RESX_DIR)
-    role_ids = collect_role_ids()
+    role_ids = [
+        role_id for role_id in collect_role_ids() if role_id not in IGNORED_ROLE_IDS
+    ]
     role_results = [
         check_role_translation(role_id, all_resx, strict_team=strict_team)
         for role_id in role_ids

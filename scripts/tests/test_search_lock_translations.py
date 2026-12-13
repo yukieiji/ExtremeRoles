@@ -350,3 +350,34 @@ def test_ignored_keys_and_wisp_are_skipped(
     assert report.role_issue_results == []
     assert report.empty_tr_strings == []
     assert report.resx_issues.empty_entries == []
+
+
+def test_check_all_translations_ignores_xion_and_scavenger(
+    tmp_path: Path, monkeypatch: MonkeyPatch
+) -> None:
+    # Arrange
+    monkeypatch.chdir(tmp_path)
+    _create_enum_files(tmp_path, ["Xion", "Scavenger", "Sheriff"], [])
+    _create_role_file(
+        tmp_path,
+        "ExtremeRoles/Roles/Solo/Crewmate/Sheriff.cs",
+        "public sealed class Sheriff : SingleRoleBase { }",
+    )
+    _create_resx_file(
+        tmp_path,
+        "Crewmate",
+        {
+            "Sheriff": "シェリフ",
+            "SheriffFullDescription": "詳細",
+            "SheriffShortDescription": "短縮",
+            "SheriffIntroDescription": "イントロ",
+        },
+    )
+
+    # Act
+    report = check_all_translations(strict_team=False)
+
+    # Assert
+    assert not report.has_errors
+    assert report.checked_role_count == 1
+    assert [r.role_id for r in report.role_results] == ["Sheriff"]
