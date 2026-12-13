@@ -4,14 +4,14 @@ namespace ExtremeRoles.DebugApi.RoleAssignment;
 
 #nullable enable
 
-public enum ReservedRoleKind
+internal enum ReservedRoleKind
 {
 	Solo = 0,
 	Combination = 1,
 	Vanilla = 2,
 }
 
-public readonly record struct RoleReservationEntry(
+internal readonly record struct RoleReservationEntry(
 	byte PlayerId,
 	int? SoloRoleId,
 	byte? CombinationType,
@@ -38,19 +38,27 @@ public readonly record struct RoleReservationEntry(
 	}
 }
 
-public sealed record RoleReservationConfig(
+internal sealed record RoleReservationConfig(
 	bool ClearAfterAssign,
-	bool FillRestWithVanilla,
 	IReadOnlyList<RoleReservationEntry> Assignments);
 
-public sealed record RoleReservationValidationResult(
+internal sealed record CombinationGroupRequirement(
+	byte CombinationType,
+	string CombinationName,
+	IReadOnlyList<int> RequiredRoleIds);
+
+internal sealed record RoleReservationValidationResult(
 	bool IsValid,
 	IReadOnlyList<string> Errors);
 
-public readonly record struct RoleAssignRecord(
+internal readonly record struct RoleAssignRecord(
 	byte PlayerId,
 	bool IsCombination,
 	int RoleId,
 	int ControlId,
 	byte CombTypeId,
 	byte AmongUsRoleId);
+
+internal sealed record RoleReservationBuildResult(
+	IReadOnlyList<RoleAssignRecord> Records,
+	IReadOnlyList<byte> FallbackPlayerIds);

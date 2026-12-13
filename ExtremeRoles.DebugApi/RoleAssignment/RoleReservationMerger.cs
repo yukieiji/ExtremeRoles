@@ -5,45 +5,29 @@ namespace ExtremeRoles.DebugApi.RoleAssignment;
 
 #nullable enable
 
-public static class RoleReservationMerger
+internal static class RoleReservationMerger
 {
-	public static IReadOnlyList<RoleAssignRecord> Merge(
-		IReadOnlyList<RoleAssignRecord> baseAssignments,
+	public static RoleReservationBuildResult Build(
 		RoleReservationConfig config,
-		IReadOnlyDictionary<byte, byte> playerVanillaRoles)
+		IReadOnlyDictionary<byte, byte> playerVanillaRoles,
+		byte? xionPlayerId,
+		int xionRoleId)
 	{
 		var reservedByPlayer = config.Assignments.ToDictionary(x => x.PlayerId);
 		var result = new List<RoleAssignRecord>();
+		var fallbackPlayerIds = new List<byte>();
 
-		int nextControlId = baseAssignments.Count == 0
-			? 0
-			: baseAssignments.Max(x => x.ControlId) + 1;
+		int nextControlId = 0;
 
-		if (!config.FillRestWithVanilla)
+		if (xionPlayerId.HasValue && !reservedByPlayer.ContainsKey(xionPlayerId.Value))
 		{
-			foreach (RoleAssignRecord record in baseAssignments)
-			{
-				if (!reservedByPlayer.ContainsKey(record.PlayerId))
-				{
-					result.Add(record);
-				}
-			}
-		}
-		else
-		{
-			foreach (var (playerId, vanillaRole) in playerVanillaRoles)
-			{
-				if (!reservedByPlayer.ContainsKey(playerId))
-				{
-					result.Add(new RoleAssignRecord(
-						playerId,
-						false,
-						vanillaRole,
-						nextControlId++,
-						0,
-						0));
-				}
-			}
+			result.Add(new RoleAssignRecord(
+				xionPlayerId.Value,
+				false,
+				xionRoleId,
+				nextControlId++,
+				0,
+				0));
 		}
 
 		var combControlIds = new Dictionary<(byte CombType, int GroupId), int>();
@@ -108,6 +92,27 @@ public static class RoleReservationMerger
 			}
 		}
 
-		return result;
+		foreach (KeyValuePair<byte, byte> pair in playerVanillaRoles)
+		{
+			if (reservedByPlayer.ContainsKey(pair.Key))
+			{
+				continue;
+			}
+			if (xionPlayerId.HasValue && pair.Key == xionPlayerId.Value)
+			{
+				continue;
+			}
+
+			fallbackPlayerIds.Add(pair.Key);
+			result.Add(new RoleAssignRecord(
+				pair.Key,
+				false,
+				pair.Value,
+				nextControlId++,
+				0,
+				0));
+		}
+
+		return new RoleReservationBuildResult(result, fallbackPlayerIds);
 	}
 }
