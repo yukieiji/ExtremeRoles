@@ -62,6 +62,7 @@ public partial class ExtremeRolesDebugApiPlugin : BasePlugin
 		{
 			this.Harmony.PatchAll(typeof(Patches.Navigation.MainMenuManagerStartPatch));
 			this.Harmony.PatchAll(typeof(Patches.Navigation.HostLocalGameButtonPatch));
+			this.Harmony.PatchAll(typeof(Patches.Navigation.JoinLocalGameButtonPatch));
 			this.Harmony.PatchAll(typeof(Patches.RoleAssign.RoleManagerSelectRolesPatch));
 			this.Harmony.PatchAll(typeof(Patches.RoleAssign.ExtremeRoleAssignDataBuilderPatch));
 			this.Harmony.PatchAll(typeof(Patches.Input.UnityInputPatch));
@@ -93,6 +94,7 @@ public partial class ExtremeRolesDebugApiPlugin : BasePlugin
 			.AddTransient<GetTasksHandler>()
 			.AddTransient<GetRolesCatalogHandler>()
 			.AddTransient<PostHostLobbyHandler>()
+			.AddTransient<PostJoinLobbyHandler>()
 			.AddTransient<PostStartGameHandler>()
 			.AddTransient<PostEndGameHandler>()
 			.AddTransient<PostReturnLobbyHandler>()
@@ -110,6 +112,7 @@ public partial class ExtremeRolesDebugApiPlugin : BasePlugin
 			.AddTransient<PostKillHandler>()
 			.AddTransient<PostReportHandler>()
 			.AddTransient<PostVoteHandler>()
+			.AddTransient<PostMeetingProceedHandler>()
 			.AddTransient<PostTaskHandler>()
 			.AddTransient<PostVentHandler>()
 			.AddTransient<PostSabotageHandler>();
@@ -128,6 +131,7 @@ public partial class ExtremeRolesDebugApiPlugin : BasePlugin
 
 		// Game Flow & Dummies
 		ApiServer.Register("/debug/lobby/host/", HttpMethod.Post, provider.GetRequiredService<PostHostLobbyHandler>());
+		ApiServer.Register("/debug/lobby/join/", HttpMethod.Post, provider.GetRequiredService<PostJoinLobbyHandler>());
 		ApiServer.Register("/debug/game/start/", HttpMethod.Post, provider.GetRequiredService<PostStartGameHandler>());
 		ApiServer.Register("/debug/game/end/", HttpMethod.Post, provider.GetRequiredService<PostEndGameHandler>());
 		ApiServer.Register("/debug/game/return-lobby/", HttpMethod.Post, provider.GetRequiredService<PostReturnLobbyHandler>());
@@ -151,6 +155,7 @@ public partial class ExtremeRolesDebugApiPlugin : BasePlugin
 		ApiServer.Register("/debug/action/kill/", HttpMethod.Post, provider.GetRequiredService<PostKillHandler>());
 		ApiServer.Register("/debug/action/report/", HttpMethod.Post, provider.GetRequiredService<PostReportHandler>());
 		ApiServer.Register("/debug/action/vote/", HttpMethod.Post, provider.GetRequiredService<PostVoteHandler>());
+		ApiServer.Register("/debug/meeting/proceed/", HttpMethod.Post, provider.GetRequiredService<PostMeetingProceedHandler>());
 		ApiServer.Register("/debug/action/task/", HttpMethod.Post, provider.GetRequiredService<PostTaskHandler>());
 		ApiServer.Register("/debug/action/vent/", HttpMethod.Post, provider.GetRequiredService<PostVentHandler>());
 		ApiServer.Register("/debug/action/sabotage/", HttpMethod.Post, provider.GetRequiredService<PostSabotageHandler>());
