@@ -197,7 +197,7 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 		// Debug Helper Actions
 		ApiServer.Register("/debug/player/teleport/", HttpMethod.Post, provider.GetRequiredService<PostTeleportHandler>());
 		ApiServer.Register("/debug/action/ability/", HttpMethod.Post, provider.GetRequiredService<PostAbilityHandler>());
-		ApiServer.Register("/debug/action/kill/", HttpMethod.Post, provider.GetRequiredService<PostKillHandler>());
+		ApiServer.Register("/debug/action/force-kill/", HttpMethod.Post, provider.GetRequiredService<PostKillHandler>());
 		ApiServer.Register("/debug/action/report/", HttpMethod.Post, provider.GetRequiredService<PostReportHandler>());
 		ApiServer.Register("/debug/action/vote/", HttpMethod.Post, provider.GetRequiredService<PostVoteHandler>());
 		ApiServer.Register("/debug/meeting/proceed/", HttpMethod.Post, provider.GetRequiredService<PostMeetingProceedHandler>());
