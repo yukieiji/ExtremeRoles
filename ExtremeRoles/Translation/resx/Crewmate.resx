@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
 		Microsoft ResX Schema
@@ -65,20 +65,20 @@
           <xsd:element name="data">
             <xsd:complexType>
               <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
-                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2"/>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
               </xsd:sequence>
-              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1"/>
-              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3"/>
-              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4"/>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
             </xsd:complexType>
           </xsd:element>
           <xsd:element name="resheader">
             <xsd:complexType>
               <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
               </xsd:sequence>
-              <xsd:attribute name="name" type="xsd:string" use="required"/>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
             </xsd:complexType>
           </xsd:element>
         </xsd:choice>
@@ -1859,7 +1859,7 @@ Mira HQの場合はドアログ、それ以外はセキュリティカメラに�
     <value>「スキャン」の使用回数</value>
   </data>
   <data name="ScannerIntroDescription" xml:space="preserve">
-    <value>指定した部屋のプレイヤーを特定せよ</value>
+    <value>死角に隠れた存在をスキャンで炙り出せ</value>
   </data>
   <data name="ScannerShortDescription" xml:space="preserve">
     <value>指定した部屋のプレイヤー名が分かる</value>
@@ -1888,8 +1888,11 @@ Mira HQの場合はドアログ、それ以外はセキュリティカメラに�
     <value>インビジブル</value>
   </data>
   <data name="InvisibleFullDescription" xml:space="preserve">
-    <value>透明になって逃げれるクルー。
-ボタン能力「透明化」で一定時間透明になれる。</value>
+    <value>透明になれるクルー
+ボタン能力「透明化」: 
+　ボタンを押すと一定時間透明になる
+　オプションによって透明化中は速度が変化したり、能力/キルボタン
+の対象にならない</value>
   </data>
   <data name="InvisibleShortDescription" xml:space="preserve">
     <value>透明になって逃げれるクルー</value>

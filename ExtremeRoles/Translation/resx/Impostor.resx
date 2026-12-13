@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
 		Microsoft ResX Schema
@@ -65,20 +65,20 @@
           <xsd:element name="data">
             <xsd:complexType>
               <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
-                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2"/>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
               </xsd:sequence>
-              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1"/>
-              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3"/>
-              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4"/>
+              <xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
             </xsd:complexType>
           </xsd:element>
           <xsd:element name="resheader">
             <xsd:complexType>
               <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
               </xsd:sequence>
-              <xsd:attribute name="name" type="xsd:string" use="required"/>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
             </xsd:complexType>
           </xsd:element>
         </xsd:choice>
@@ -1946,6 +1946,7 @@ Lv2能力「ビームセーバー」
 ボタン能力「封印陣」：
 　・一定時間経過後に設置位置を予約
 　・会議終了後に封印陣が設置される
+
 設置物「封印陣」：
 　・範囲内に居る設定陣営の全ボタン能力を封じる
 　・一定回数使用ボタンを押すことで消せる
@@ -1982,33 +1983,43 @@ Lv2能力「ビームセーバー」
     <value>「封印陣」の効果範囲</value>
   </data>
   <data name="Tracer" xml:space="preserve">
-    <value>STRMISS</value>
+    <value>トレーサー</value>
   </data>
   <data name="TracerFullDescription" xml:space="preserve">
-    <value>STRMISS</value>
+    <value>プレイヤーをどこまでも追跡するインポスター
+
+ボタン能力「トレース」:
+・プレイヤー一人を対象として発動
+・対象が死亡するまで、そのプレイヤーへの矢印と
+距離を表示し続ける
+・「トレースによるアドミンへの影響」がオンの場合
+アドミン使用時に対象の色が表示される
+・「会議能力の有効化」がオンな場合、会議中にも
+発動することが出来る</value>
   </data>
   <data name="TracerShortDescription" xml:space="preserve">
-    <value>STRMISS</value>
+    <value>「トレース」でプレイヤーを追いかけろ</value>
   </data>
   <data name="TracerIntroDescription" xml:space="preserve">
-    <value>STRMISS</value>
+    <value>標的を定め、死の淵まで追跡せよ</value>
   </data>
   <data name="TracerEffectOnAdmin" xml:space="preserve">
-    <value>STRMISS</value>
+    <value>「トレース」によるアドミンへの影響</value>
   </data>
   <data name="TracerKillCoolPenalty" xml:space="preserve">
-    <value>STRMISS</value>
+    <value>「トレース」対象のキルによる
+キルクールペナルティ</value>
   </data>
   <data name="TracerOnMeetingAbility" xml:space="preserve">
-    <value>STRMISS</value>
+    <value>会議能力の有効化</value>
   </data>
   <data name="TracerRange" xml:space="preserve">
-    <value>STRMISS</value>
+    <value>「トレース」が発動できる範囲</value>
   </data>
   <data name="TracerAbilityCoolTime" xml:space="preserve">
-    <value>STRMISS</value>
+    <value>「トレース」のクールタイム</value>
   </data>
   <data name="TracerAbilityCount" xml:space="preserve">
-    <value>STRMISS</value>
+    <value>「トレース」出来る回数</value>
   </data>
 </root>

@@ -38,7 +38,7 @@ public sealed class Junker : SingleRoleBase, IRoleAutoBuildAbility
     public void CreateAbility()
     {
         this.CreateActivatingAbilityCountButton(
-            "crack",
+            "recycle",
 			Resources.UnityObjectLoader.LoadSpriteFromResources(
 			   ObjectPath.CrackerCrack),
 			IsActivating,
