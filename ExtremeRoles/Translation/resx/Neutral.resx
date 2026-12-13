@@ -1548,7 +1548,7 @@
     <value>パニッシャー</value>
   </data>
   <data name="PunisherFullDescription" xml:space="preserve">
-    <value>第三陣営役職
+    <value>インポスターをキルすると勝利する第三陣営役職
 
 勝利条件
 　1. インポスターをキルする
@@ -1604,7 +1604,7 @@
     <value>自身に対してキル能力を使用したプレイヤーの役職に変化する</value>
   </data>
   <data name="ImitaterFullDescription" xml:space="preserve">
-    <value>第三陣営役職
+    <value>キルしてきた相手に変化する第三陣営役職
 
 勝利条件: なし
 
@@ -1621,7 +1621,7 @@
     <value>マスターマインド</value>
   </data>
   <data name="MastermindFullDescription" xml:space="preserve">
-    <value>第三陣営役職
+    <value>最後まで生き残ることで勝利を奪う第三陣営役職
 
 勝利条件:
 　- 生存者が自分を含めて3人以下になること
@@ -1667,7 +1667,9 @@
     <value>ディープワン</value>
   </data>
   <data name="DeepOneFullDescription" xml:space="preserve">
-    <value>- 勝利条件
+    <value>生贄を設置することで強化され勝利する第三陣営役職
+
+- 勝利条件
   - 指定個数「生贄」を設置する
 
 

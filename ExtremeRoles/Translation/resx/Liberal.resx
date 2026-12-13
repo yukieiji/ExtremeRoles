@@ -186,10 +186,11 @@
     <value>エクストリームなドーヴ</value>
   </data>
   <data name="SpecialDoveFullDescription" xml:space="preserve">
-    <value>タイプ : ドーヴ
+    <value>Extreme Rolesの各役職の共通設定が適用できるリベラル
+
+タイプ : ドーヴ
 役職タグ: Sd
 
-Extreme Rolesの各役職の共通設定が適用できるリベラル
 設定内容は以下を確認</value>
   </data>
   <data name="SpecialMilitant" xml:space="preserve">
@@ -202,20 +203,21 @@ Extreme Rolesの各役職の共通設定が適用できるリベラル
     <value>エクストリームなミリタント</value>
   </data>
   <data name="SpecialMilitantFullDescription" xml:space="preserve">
-    <value>タイプ : ミリタント
+    <value>Extreme Rolesの各役職の共通設定が適用できるリベラル
+
+タイプ : ミリタント
 役職タグ: Sm
 
-Extreme Rolesの各役職の共通設定が適用できるリベラル
 設定内容は以下を確認</value>
   </data>
   <data name="Embezzle" xml:space="preserve">
     <value>エムベザル</value>
   </data>
   <data name="EmbezzleFullDescription" xml:space="preserve">
-    <value>タイプ : ドーヴ
-役職タグ: Em
+    <value>タスク完了数を偽装して資金を稼ぐリベラル
 
-能力「偽装計上」でタスク完了数を偽装して資金を稼ぐドーヴ
+タイプ : ドーヴ
+役職タグ: Em
 
 ボタン能力「偽装会計」
  - プレイヤー1人を対象にして対象
@@ -253,10 +255,11 @@ Extreme Rolesの各役職の共通設定が適用できるリベラル
     <value>アディクト</value>
   </data>
   <data name="AddictFullDescription" xml:space="preserve">
-    <value>タイプ : ドーヴ
+    <value>静止していると「自爆タイマー」が進むリベラル
+
+タイプ : ドーヴ
 役職タグ: Ad
 
-静止していると「自爆タイマー」が進むドーヴ
 ・タスク中、ベントの中、止まるなどすると自爆タイマーが進む
 　・はしご、プルプル、ジップラインも含めて進みます
 ・一定時間以上動くと「自爆タイマー」が回復していく</value>
@@ -280,11 +283,13 @@ Extreme Rolesの各役職の共通設定が適用できるリベラル
     <value>マーター</value>
   </data>
   <data name="MartyrFullDescription" xml:space="preserve">
-    <value>タイプ : ミリタント
+    <value>範囲内のプレイヤーを一定の確率で消し飛ばすリベラル
+
+タイプ : ミリタント
 役職タグ: Ma
 
-能力「自爆」で範囲内のプレイヤーを一定の確率で消し飛ばすミリタント
-・ボタンを押すと、周囲にいるプレイヤーを確率でキルする
+ボタン能力「自爆」
+・周囲にいるプレイヤーを確率でキルする
 　・マーター自身は必ず死亡する
 ・消し飛ばしたプレイヤー1人(マーターは含まない)ごとに資金を獲得する</value>
   </data>
@@ -328,7 +333,9 @@ Extreme Rolesの各役職の共通設定が適用できるリベラル
     <value>エンクローサー</value>
   </data>
   <data name="EncloserFullDescription" xml:space="preserve">
-    <value>タイプ : ミリタント
+    <value>超広範囲キルが出来るリベラル
+
+タイプ : ミリタント
 役職タグ: Ec
 
 「杭」で「結界」を構築して「滅」で一括キルするミリタント
@@ -368,10 +375,10 @@ Extreme Rolesの各役職の共通設定が適用できるリベラル
     <value>スケープアクター</value>
   </data>
   <data name="ScapeactorFullDescription" xml:space="preserve">
-    <value>タイプ : ドーヴ
-役職タグ: Sa
+    <value>追放時にも資金を得ることが出来るリベラル
 
-追放時にも資金を得ることが出来るリベラル</value>
+タイプ : ドーヴ
+役職タグ: Sa</value>
   </data>
   <data name="ScapeactorShortDescription" xml:space="preserve">
     <value>追放されて多額の資金を獲得せよ</value>
@@ -392,7 +399,9 @@ Extreme Rolesの各役職の共通設定が適用できるリベラル
     <value>デルタ</value>
   </data>
   <data name="DeltaFullDescription" xml:space="preserve">
-    <value>タイプ : ドーヴ
+    <value>タスク完了数の比較で資金ボーナスを得るリベラル
+
+タイプ : ドーヴ
 役職タグ: Dl
 
 ボタン能力「ディスパリティ」:
