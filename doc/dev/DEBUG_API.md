@@ -41,6 +41,7 @@ Start-Process "$env:AmongUs\Among Us.exe"
 
 ### 進行制御・ダミー
 - `POST /debug/lobby/host/`: メインメニューからローカルホストロビーを作成
+- `POST /debug/lobby/join/`: `{ "ip": "127.0.0.1" }` メインメニューからローカルロビーへ参加
 - `POST /debug/game/start/`: ロビーからゲーム開始
 - `POST /debug/game/end/`: 進行中ゲームを強制終了
 - `POST /debug/game/return-lobby/`: リザルト画面からロビーへ復帰
@@ -70,13 +71,15 @@ Start-Process "$env:AmongUs\Among Us.exe"
   - 目標歩行: `{ "mode": "walk_to", "targetX": 1.0, "targetY": -2.0, "stopDistance": 0.2, "timeoutSeconds": 5.0 }`
 - `POST /debug/input/stop/`: 全仮想キーと移動エミュレートを停止
 - `GET /debug/input/state/`: 現在の移動・押下中キー状態を取得
+- `POST /debug/input/meeting-button/`: `{ "targetPlayerId": 1, "action": "select" | "confirm" | "cancel" | "ability", "buttonName": null }` 会議の `PlayerVoteArea` 選択および展開ボタン押下をエミュレート
 
 ### デバッグ補助操作
 - `POST /debug/player/teleport/`: `{ "playerId": 0, "x": 0.0, "y": 0.0 }` または `{ "targetPlayerId": 1 }`
 - `POST /debug/action/ability/`: `{ "slot": "PrimaryAbility", "setCooldown": 0.0 }`（`setCooldown` 省略時は `HotKey` タップ）
-- `POST /debug/action/kill/`: `{ "killerId": 0, "targetId": 1, "unchecked": true }`
+- `POST /debug/action/kill/`: `{ "killerId": 0, "targetId": 1, "unchecked": true, "useButton": false }`（`useButton: true` でキルボタン `DoClick()` 経由実行）
 - `POST /debug/action/report/`: `{ "emergency": true }` / `{ "targetPlayerId": 1 }` / `{}` (最寄り)
 - `POST /debug/action/vote/`: `{ "voterId": 0, "targetPlayerId": 1, "skip": false }`
+- `POST /debug/meeting/proceed/`: 会議 `Results` 状態から進行（終了）
 - `POST /debug/action/task/`: `{ "playerId": 0, "completeAll": true }`
 - `POST /debug/action/vent/`: `{ "action": "enter", "ventId": 0 }`
 - `POST /debug/action/sabotage/`: `{ "action": "repair_all" }` または `{ "action": "trigger", "systemType": "Reactor", "data": 128 }`
