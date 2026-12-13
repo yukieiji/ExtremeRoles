@@ -76,7 +76,7 @@ Start-Process "$env:AmongUs\Among Us.exe"
 ### デバッグ補助操作
 - `POST /debug/player/teleport/`: `{ "playerId": 0, "x": 0.0, "y": 0.0 }` または `{ "targetPlayerId": 1 }`
 - `POST /debug/action/ability/`: `{ "slot": "PrimaryAbility", "setCooldown": 0.0 }`（`setCooldown` 省略時は `HotKey` タップ）
-- `POST /debug/action/kill/`: `{ "killerId": 0, "targetId": 1, "unchecked": true, "useButton": false }`（`useButton: true` でキルボタン `DoClick()` 経由実行）
+- `POST /debug/action/force-kill/`: `{ "killerId": 0, "targetId": 1, "unchecked": true, "useButton": false }`（`useButton: true` でキルボタン `DoClick()` 経由実行）
 - `POST /debug/action/report/`: `{ "emergency": true }` / `{ "targetPlayerId": 1 }` / `{}` (最寄り)
 - `POST /debug/action/vote/`: `{ "voterId": 0, "targetPlayerId": 1, "skip": false }`
 - `POST /debug/meeting/proceed/`: 会議 `Results` 状態から進行（終了）
