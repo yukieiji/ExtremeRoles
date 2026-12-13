@@ -5,6 +5,7 @@ using System.Net;
 using AmongUs.GameOptions;
 
 using ExtremeRoles.DebugApi.RoleAssignment;
+using ExtremeRoles.GameMode.RoleSelector;
 using ExtremeRoles.Module.CustomOption;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.RoleAssign;
@@ -130,19 +131,37 @@ internal sealed class PostRoleAssignHandler(IRoleReservationStore roleReservatio
 
 		if (!string.IsNullOrWhiteSpace(dto.SoloRoleId))
 		{
-			if (!Enum.TryParse(dto.SoloRoleId, true, out ExtremeRoleId parsedSolo) ||
-				!ExtremeRoleManager.NormalRole.TryGetValue((int)parsedSolo, out SingleRoleBase? role))
+			if (!Enum.TryParse(dto.SoloRoleId, true, out ExtremeRoleId parsedSolo))
 			{
 				error = $"Invalid SoloRoleId: {dto.SoloRoleId}";
 				return false;
 			}
-			if (!hasRoleOptionCategory(role.Tab, ExtremeRoleManager.GetRoleGroupId(parsedSolo)))
+
+			if (isLiberalBaseRole(parsedSolo))
 			{
-				error = $"Option values not found for SoloRoleId: {dto.SoloRoleId}";
+				if (!hasRoleOptionCategory(OptionTab.GeneralTab, (int)SpawnOptionCategory.LiberalSetting))
+				{
+					error = $"Option values not found for SoloRoleId: {dto.SoloRoleId}";
+					return false;
+				}
+				soloId = (int)parsedSolo;
+				isImpostorTeam = false;
+			}
+			else if (ExtremeRoleManager.NormalRole.TryGetValue((int)parsedSolo, out SingleRoleBase? role))
+			{
+				if (!hasRoleOptionCategory(role.Tab, ExtremeRoleManager.GetRoleGroupId(parsedSolo)))
+				{
+					error = $"Option values not found for SoloRoleId: {dto.SoloRoleId}";
+					return false;
+				}
+				soloId = (int)parsedSolo;
+				isImpostorTeam = role.Core.Team == ExtremeRoleType.Impostor;
+			}
+			else
+			{
+				error = $"Invalid SoloRoleId: {dto.SoloRoleId}";
 				return false;
 			}
-			soloId = (int)parsedSolo;
-			isImpostorTeam = role.Core.Team == ExtremeRoleType.Impostor;
 		}
 
 		if (!string.IsNullOrWhiteSpace(dto.CombinationType))
@@ -310,5 +329,10 @@ internal sealed class PostRoleAssignHandler(IRoleReservationStore roleReservatio
 		}
 
 		return new CombinationGroupRequirement(combType, parsedComb.ToString(), requiredRoleIds);
+	}
+
+	private static bool isLiberalBaseRole(ExtremeRoleId roleId)
+	{
+		return roleId is ExtremeRoleId.Leader or ExtremeRoleId.Dove or ExtremeRoleId.Militant;
 	}
 }
