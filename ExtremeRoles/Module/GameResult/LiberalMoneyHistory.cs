@@ -12,7 +12,13 @@ public static class LiberalMoneyHistory
 	public enum Reason
 	{
 		AddOnTask,
-		AddOnKill
+		AddOnKill,
+		
+		DisguisedAccounting,
+		SelfBomb,
+		AddOnExile,
+		DeltaAbility,
+		STRMISS,
 	}
 
 	public readonly record struct MoneyHistory(Reason Reason, byte PlayerId, float Amount);

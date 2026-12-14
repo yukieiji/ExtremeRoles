@@ -1,14 +1,18 @@
 using System;
+using System.Collections.Generic;
 
 namespace ExtremeRoles.Helper;
 
 public static class ModId
 {
+	private static readonly HashSet<string> registeredId = [];
+
 	public static void Register()
 	{
 		if (string.IsNullOrEmpty(CurrentModRegistration.ModRegistrationGuidString))
 		{
 			CurrentModRegistration.ModRegistrationGuidString = ExtremeRolesPlugin.ModId;
+			registeredId.Add(ExtremeRolesPlugin.ModId);
 		}
 		else
 		{
@@ -18,6 +22,11 @@ public static class ModId
 
 	public static void Combine(string modId)
 	{
+		if (registeredId.Contains(modId))
+		{
+			return;
+		}
+
 		if (!Guid.TryParse(modId, out Guid add))
 		{
 			ExtremeRolesPlugin.Logger.LogError($"Invalid modId: {modId}");
@@ -37,6 +46,7 @@ public static class ModId
 			return;
 		}
 
+		registeredId.Add(modId);
 
 		byte[] destByte = new byte[guid1Byte.Length];
 

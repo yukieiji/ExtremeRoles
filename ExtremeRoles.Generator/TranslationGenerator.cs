@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
@@ -18,7 +18,7 @@ public sealed class TranslationGenerator : IIncrementalGenerator
 
 		// ベース翻訳用のAdditionalTextを抽出（ファイル名にピリオドが1つのみのもの）
 		var baseTransProvider = additionalResxProvider
-			.Where(x => x.Path.Split('.').Length == 2)
+			.Where(x => Path.GetFileName(x.Path).Split('.').Length == 2)
 			.Collect();
 
 		// ベース翻訳からTranslationDictionaryBuilderを生成するプロバイダーを作成

@@ -99,7 +99,7 @@ public sealed class DoveCommonAbilityHandler
 			{
 				continue;
 			}
-			LiberalMoneyBankSystem.RpcUpdateSystem(playerId, LiberalMoneyHistory.Reason.AddOnTask, taskDelta, boostDelta);
+			LiberalMoneyBankSystem.RpcAddMoney(playerId, LiberalMoneyHistory.Reason.AddOnTask, taskDelta, boostDelta);
 		}
 
 		this.oldTaskComplete = curTaskComplete.ToHashSet();

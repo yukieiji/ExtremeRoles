@@ -61,8 +61,9 @@ internal sealed class AllPlayerArrows
                 text.alignment = TMPro.TextAlignmentOptions.Center;
                 text.transform.localPosition = new Vector3(0.0f, 0.0f, -800f);
                 text.transform.localScale = new Vector3(1.0f, 1.0f, 1.0f);
+				text.gameObject.SetActive(true);
 
-                distance.Add(player.PlayerId, text);
+				distance.Add(player.PlayerId, text);
                 this.player.Add(player.PlayerId, player);
                 arrow.Add(player.PlayerId, playerArrow);
             }

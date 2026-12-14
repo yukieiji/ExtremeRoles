@@ -51,7 +51,7 @@ Extreme Roles及びExtreme SkinsはAmong UsまたはInnersloth LLCとは提携�
 
 ## 追加役職一覧
 
-- Extreme Roles v2026.1.7.0時点、今後も追加予定
+- Extreme Roles v2026.12.15.0時点、今後も追加予定
 
 ### ホスト役職
 - シオン
@@ -61,15 +61,15 @@ Extreme Roles及びExtreme SkinsはAmong UsまたはInnersloth LLCとは提携�
 |  クルー  |  インポスター  | ニュートラル | リベラル |
 | ---- | ---- | ---- | --- |
 |  スペシャルクルー  |  スペシャルインポスター  | アリス | リーダー |
-|  シェリフ  |  エボルバー  | ジャッカル | |
-|  メンテナー  |  キャリアー  | サイドキック | |
-|  ニート  |  サイコキラー  | タスクマスター | | 
-|  ウォッチドッグ  |  バウンティハンター  | ミッショナリー | |
-|  スーパーバイザー  |  ペインター  | ジェスター | |
-|  ボディーガード  |  フェイカー  | ヤンデレ | |
-|  ウィスパー  |  オーバーローダー  | 妖狐 | | 
-|  タイムマスター  |  クラッカー  | マイナー | |
-|  エージェンシー  |  ボマー  | イーター | |
+|  シェリフ  |  エボルバー  | ジャッカル | スペシャルドーヴ |
+|  メンテナー  |  キャリアー  | サイドキック | スペシャルミリタント |
+|  ニート  |  サイコキラー  | タスクマスター | エムベザル | 
+|  ウォッチドッグ  |  バウンティーハンター  | ミッショナリー | アディクト |
+|  スーパーバイザー  |  ペインター  | ジェスター | マーター |
+|  ボディーガード  |  フェイカー  | ヤンデレ | エンクローサー |
+|  ウィスパー  |  オーバーローダー  | 妖狐 | スケープアクター | 
+|  タイムマスター  |  クラッカー  | マイナー | デルタ |
+|  エージェンシー  |  ボマー  | イーター | スナッチャー |
 |  パン屋  |  メリー  | クイーン | | 
 |  カースメーカー  |  スレイヴドライバー  | サーヴァント | |
 |  フェンサー  |  サンドワーム  | トトカルチョ | |
@@ -90,10 +90,16 @@ Extreme Roles及びExtreme SkinsはAmong UsまたはInnersloth LLCとは提携�
 |  サモナー |  グリッチ  | サロゲーター | |
 |  エクソシスト  | ハイジャッカー | ナイト  | |
 |  ロウワー  | タイムブレーカー | ポーン  | |
-|  C.E.O  |　スカベンジャー | ヴィジランテ  | |
-|  エコー  | ボクサー | ワルガキ  | |
-|  インポスター  | レジスレイター| トレイター  | |
-|  マーリン  | アサシン | | |
+|  C.E.O  |　スカベンジャー | パニッシャー  | |
+|  エコー  | ボクサー | イミテイター | |
+|  インスペクター  | レジスレイター| マスターマインド | |
+|  イタコ  |  リモートキラー  | ディープワン |  |
+|  スクリーマー  |  ヨーヨー  | ヴィジランテ |  |
+|  ロガー  |  ブラックメイラー  |　ワルガキ |  |
+|  チャージャー  |  リタリエイター  | トレイター |  |
+|  町長  |  フラッシャー  | |  |
+|  フォーストーラー  |  ダークポインター  |  |  |
+|  マーリン  | アサシン |  | |
 |  ヒーロー  | シェアーズ |  | |
 |  捜査官  |  ヴィラン | | |
 |  助手  | | | |
@@ -213,7 +219,7 @@ Extreme Rolesに読み上げ機能を追加するクライアントアドオン�
 
 |  AmongUs バージョン  |  Extreme Roles バージョン  |
 | ---- | ---- |
-|  v19.0.0(v2026.9.29)/v19.1.0(v2026.8.17)   | v2026.9.30.0 |
+|  v19.0.0(v2026.9.29)/v19.1.0(v2026.8.17)   | v2026.9.30.0 ～ v2026.12.15 |
 |  v18.0.0(v2026.8.18)   | v2026.8.19.0 ～ v2026.9.23 |
 |  v17.0.0(v2025.9.9)/v17.0.1(v2025.10.14)<br>v17.1.0(v2025.11.18)<br>v17.2.0(v2026.2.17、v2026.2.24)/v17.2.2(v2026.3.17)<br>v17.3.0(v2026.3.31)<br>v17.4.0(v2026.6.5)   | v2025.9.10.0 ～ v2026.7.1 |
 |  v16.0.5(v2025.5.20)/v16.1.0(v2025.5.20)  | v14.0.0.0 ～ v2025.9.7.0 |
@@ -255,7 +261,7 @@ Extreme Rolesに読み上げ機能を追加するクライアントアドオン�
      - アセット周りがうまく読み込まれない場合は再度ビルドしてみてください
 
 # クレジット&Thanks
-- TheOtherRoles - 開発当時から[TOR](https://github.com/Eisbison/TheOtherRoles)及び[TOR-GM](https://github.com/yukinogatari/TheOtherRoles-GM)のコード(ロールに関するところ以外(オプションやパッチ等))を参考、引用、改変して開発しています。TORがなければ開発をこのMODを開発することは不可能でした。また、バウンティハンター、カーペンター、シューター、キャプテンのアイディア元
+- TheOtherRoles - 開発当時から[TOR](https://github.com/Eisbison/TheOtherRoles)及び[TOR-GM](https://github.com/yukinogatari/TheOtherRoles-GM)のコード(ロールに関するところ以外(オプションやパッチ等))を参考、引用、改変して開発しています。TORがなければ開発をこのMODを開発することは不可能でした。また、バウンティハンター、カーペンター、シューター、キャプテン、ゲッサーのアイディア元
 - [Jackal and Sidekick](https://www.twitch.tv/dhalucard) - **Dhalucard**氏によって作成されたMOD、ジャッカルとサイドキックのアイディア元
 - [Sheriff-Mod](https://github.com/Woodi-dev/Among-Us-Sheriff-Mod) - **Woodi-dev**氏によって作成されたMOD、シェリフのアイディア元
 - [Among-Us-Love-Couple-Mod](https://www.curseforge.com/among-us/all-mods/love-couple-mod) - **Woodi-dev**氏によって作成されたMOD、ラバーズのアイディア元
@@ -264,6 +270,9 @@ Extreme Rolesに読み上げ機能を追加するクライアントアドオン�
 - [Jester](https://github.com/Maartii/Jester) - **Maartii**氏によって作成されたMOD、ジェスターのアイディア元
 - [Goose-Goose-Duck](https://store.steampowered.com/app/1568590/Goose_Goose_Duck) - **Slushygoose**氏によって作成されたMOD、イーターのアイディア元
 - [PropHunt](https://github.com/ugackMiner53/PropHunt) - **ugackMiner53**氏によって作成されたMOD、スライムとムーバーのコード参考に使用
+- Town Of Us -　フォーストーラーのアディア元
+- [EndlessHostRoles](https://github.com/Gurge44/EndlessHostRoles) -　チャージャーのアディア元
+
 
 - [Unity VOICEVOX Bridge](https://github.com/mikito/unity-voicevox-bridge) - **mikito**氏作成のUnityからボイボを呼び出すライブラリ、EVEのボイボ周りの参考に使用
 - [CuiCommandParser](https://github.com/oika/CuiCommandParser) - **oika**氏作成のCUIのオプションパーサーライブラリ、EVEのコマンドライン解析の参考に使用

@@ -2,8 +2,6 @@ using System.Collections.Generic;
 
 using UnityEngine;
 
-using HarmonyLib;
-
 using ExtremeRoles.Helper;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.API.Extension.State;
@@ -13,14 +11,9 @@ namespace ExtremeRoles.Patches.DebugPatch;
 
 
 #if DEBUG
-[HarmonyPatch(typeof(KeyboardJoystick), nameof(KeyboardJoystick.Update))]
 public static class DebugTool
 {
-    private static List<PlayerControl> bots = new List<PlayerControl>();
-    const string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-
-    [HarmonyPostfix, HarmonyPriority(Priority.Last)]
-    public static void Postfix(KeyboardJoystick __instance)
+    public static void Postfix()
     {
         // ExtremeRolesPlugin.Logger.LogInfo($"DebugMode: {ExtremeRolesPlugin.DebugMode.Value}");
 
@@ -31,9 +24,9 @@ public static class DebugTool
 
         if (Input.GetKeyDown(KeyCode.F9))
         {
-            foreach (var (key, value) in TranslationController.Instance.currentLanguage.AllStrings)
+            foreach (var val in TranslationController.Instance.currentLanguage.AllStrings)
             {
-                Logging.Debug($"TransKey:{key}    Value:{value}");
+                Logging.Debug($"TransKey:{val.Key}    Value:{val.Value}");
             }
         }
 
@@ -44,7 +37,7 @@ public static class DebugTool
         }
 
         // Spawn dummys
-        if ((Input.GetKeyDown(KeyCode.F)) && GameSystem.IsLobby)
+        if (Input.GetKeyDown(KeyCode.F) && GameSystem.IsLobby)
         {
             GameSystem.SpawnDummyPlayer();
         }
@@ -61,10 +54,10 @@ public static class DebugTool
             var dict = Roles.ExtremeRoleManager.GameRole;
             if (dict.Count == 0) { return; }
 
-            foreach (KeyValuePair<byte, SingleRoleBase> value in dict)
+            foreach (var (id, role) in dict)
             {
                 Logging.Debug(
-                    $"PlayerId:{value.Key}    AssignedTo:{value.Value.RoleName}   Team:{value.Value.Core.Team}");
+                    $"PlayerId:{id}    AssignedTo:{role.RoleName}   Team:{role.Core.Team}");
             }
         }
 

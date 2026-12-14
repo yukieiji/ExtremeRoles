@@ -31,6 +31,8 @@ public class LiberalMoneyBankSystemTests
 		Assert.False(system.IsDirty);
 
 		var reader = new Mock<MessageReader>();
+		// Deserializeは先頭にdelta個数をpacked intで読む
+		reader.Setup(r => r.ReadPackedInt32()).Returns(1);
 		reader.SetupSequence(r => r.ReadByte())
 			.Returns((byte)1) // PlayerId
 			.Returns((byte)LiberalMoneyHistory.Reason.AddOnKill);

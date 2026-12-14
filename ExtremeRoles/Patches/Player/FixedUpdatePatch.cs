@@ -70,7 +70,11 @@ public static class PlayerControlFixedUpdatePatch
 		string addText = playerRole.GetImportantText();
 		if (playerGhostRole != null)
 		{
-			addText = $"{addText}\n{playerGhostRole.GetImportantText()}";
+			string ghostImportant = playerGhostRole.GetImportantText();
+			if (!string.IsNullOrEmpty(ghostImportant))
+			{
+				addText = $"{addText}\n{playerGhostRole.GetImportantText()}";
+			}
 		}
 		importantTextTask.Text = addText;
 		player.myTasks.Insert(0, importantTextTask);

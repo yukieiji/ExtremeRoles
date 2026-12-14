@@ -44,7 +44,7 @@ internal sealed class Updater : OperatorBase
 			return;
 		}
 
-		string info = Tr.GetString("checkUpdateNow");
+		string info = Tr.GetString("chekUpdateCompat");
 		Popup.Show(info);
 
 		Dictionary<string, CompatModRepoData> repoData = getGithubUpdate().GetAwaiter().GetResult();
@@ -52,7 +52,7 @@ internal sealed class Updater : OperatorBase
 		if (repoData.Count == 0 ||
 			repoData.Count == 1 && this.isRequireReactor)
 		{
-			SetPopupText(Tr.GetString("updateManual"));
+			SetPopupText(Tr.GetString("updateManually"));
 		}
 		else
 		{

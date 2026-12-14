@@ -24,7 +24,7 @@ public class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runt
 	private readonly Dictionary<SystemTypes, IReadOnlyList<int>> _playerColors = [];
 
 
-	private float _adminTimer = 0.0f;
+	private float? _adminTimer = null;
 	private TMPro.TextMeshPro? _timerText;
 
 	private readonly IReadOnlySet<ExtremeRoleId> adminUseRole = new HashSet<ExtremeRoleId>()
@@ -56,20 +56,7 @@ public class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runt
 		{
 			Object.Destroy(_timerText);
 		}
-		
-		if (!_runtime.TryGetGameContext(out var ctx))
-		{
-			return;
-		}
-
-		var adminOpt = ctx.GlobalOption.Admin;
-
-		_adminTimer = adminOpt.LimitTime;
-
-		_logger.LogTrace("---- AdminCondition ----");
-		_logger.LogTrace($"IsRemoveAdmin:{adminOpt.Disable}");
-		_logger.LogTrace($"EnableAdminLimit:{adminOpt.EnableLimit}");
-		_logger.LogTrace($"AdminTime:{_adminTimer}");
+		_adminTimer = null;
 	}
 
 	public bool Prefix(MapCountOverlay __instance)
@@ -161,12 +148,17 @@ public class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runt
             _timerText.name = "vitalTimer";
         }
 
+		if (_adminTimer is null)
+		{
+			_adminTimer = GetAdminTimer(ctx);
+		}
+
         if (_adminTimer > 0.0f)
         {
             _adminTimer -= Time.deltaTime;
         }
 
-        _timerText.text = $"{Mathf.CeilToInt(_adminTimer)}";
+        _timerText.text = $"{Mathf.CeilToInt(_adminTimer.Value)}";
         _timerText.gameObject.SetActive(true);
 
         if (_adminTimer <= 0.0f)
@@ -263,6 +255,20 @@ public class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runt
 		__instance.isSab = isActive;
 		__instance.BackgroundColor.SetColor(color);
 		__instance.SabotageText.gameObject.SetActive(isActive);
+	}
+
+	private float GetAdminTimer(IGameContext ctx)
+	{
+		var adminOpt = ctx.GlobalOption.Admin;
+
+		float result = adminOpt.LimitTime;
+
+		_logger.LogTrace("---- AdminCondition ----");
+		_logger.LogTrace($"IsRemoveAdmin:{adminOpt.Disable}");
+		_logger.LogTrace($"EnableAdminLimit:{adminOpt.EnableLimit}");
+		_logger.LogTrace($"AdminTime:{result}");
+
+		return result;
 	}
 }
 

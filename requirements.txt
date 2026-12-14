@@ -1,1 +1,2 @@
+lxml>=6.0.1
 pylightxl==1.61

@@ -40,20 +40,8 @@ public sealed class VanillaGhostRoleWrapper : GhostRoleBase
         }
     }
 
-    public override string GetImportantText()
-    {
-        string addText = this.vanillaRoleId switch
-        {
-            RoleTypes.GuardianAngel or RoleTypes.CrewmateGhost or RoleTypes.SpiritGuide =>
-                Tr.GetString("crewImportantText"),
-            RoleTypes.ImpostorGhost =>
-                Tr.GetString("impImportantText"),
-            _ => string.Empty,
-        };
-        return Helper.Design.ColoredString(
-            this.Color,
-            $"{this.GetColoredRoleName()}: {addText}");
-    }
+	public override string GetImportantText()
+		=> "";
 
     public override string GetFullDescription()
     {

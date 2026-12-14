@@ -729,7 +729,7 @@ For LOCAL Games:
   <data name="compatModMenu" xml:space="preserve">
     <value>Extreme Roles MOD Manager</value>
   </data>
-  <data name="chekUpdateWait" xml:space="preserve">
+  <data name="chekUpdateCompat" xml:space="preserve">
     <value>Checking Updates…</value>
   </data>
   <data name="updateNow" xml:space="preserve">
