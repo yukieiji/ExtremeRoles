@@ -1,17 +1,17 @@
-using ExtremeRoles.Roles;
+﻿using ExtremeRoles.Roles;
 using ExtremeRoles.Resources;
 
 namespace ExtremeRoles.Test.Lobby.Asset;
 
-public class BlackmailerAssetLoadRunner
+public class MonikaAssetLoadRunner
 	: AssetLoadRunner
 {
 	public override IEnumerator Run()
 	{
-		Log.LogInfo($"----- Unit:BlackmailerAsset Test -----");
+		Log.LogInfo($"----- Unit:MonikaAsset Test -----");
 
-		LoadFromExR(ExtremeRoleId.Blackmailer);
-		LoadFromExR(ExtremeRoleId.Blackmailer, ObjectPath.MeetingBk);
+		LoadFromExR(ExtremeRoleId.Monika);
+		LoadFromExR(ExtremeRoleId.Monika, ObjectPath.MeetingBk);
 		yield break;
 	}
 }
