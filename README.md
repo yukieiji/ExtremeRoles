@@ -29,7 +29,7 @@ Extreme Roles及びExtreme SkinsはAmong UsまたはInnersloth LLCとは提携�
 # Extreme Roles
 主な特徴として以下があります<br>
 - 第三陣営「ニュートラル」、第四陣営「リベラル」と幽霊役職の追加
-- **100個以上のユニークな役職**の追加
+- **150個以上のユニークな役職**の追加
     - すべてのMOD役職がAmongUs公式役職との併用可能
     - すべてのMOD役職が複数人アサイン可能
     - かくれんぼ(HideNSeek)も完全対応しており、MOD役職を使用可能
