@@ -22,7 +22,7 @@ public sealed class SnatcherAbilityHandler
 	private readonly DoveCommonAbilityHandler handler;
 	private NormalPlayerTask? task;
 
-	private float waitTimer = 1.0f;
+	private float waitTimer = 0.1f;
 
 	public SnatcherAbilityHandler(LiberalDefaultOptionLoader option)
 	{
@@ -44,10 +44,10 @@ public sealed class SnatcherAbilityHandler
 			this.waitTimer -= UnityEngine.Time.deltaTime;
 			return;
 		}
+		replaceAllTaskToUnlock(player);
 
 		// 1秒ごとに見る
 		this.waitTimer = 1.0f;
-		replaceAllTaskToUnlock(player);
 	}
 
 	public void ClearTask(PlayerControl player)
@@ -92,6 +92,12 @@ public sealed class SnatcherAbilityHandler
 
 			normalPlayerTask.TaskType = task.TaskType;
 			normalPlayerTask.StartAt = task.StartAt;
+
+			if (task.IsTryCast(out NormalPlayerTask? origNormalTask) && 
+				origNormalTask.Data != null)
+			{
+				normalPlayerTask.Data = origNormalTask.Data;
+			}
 
 			var text = normalPlayerTask.gameObject.TryAddComponent<TaskTextOverrider>();
 			text.Task = normalPlayerTask;
