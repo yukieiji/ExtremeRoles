@@ -2,14 +2,14 @@ using ExtremeRoles.Roles;
 
 namespace ExtremeRoles.Test.Lobby.Asset;
 
-public sealed class DeepOneAssetLoadRunner
+public sealed class BoxerAssetLoadRunner
 	: AssetLoadRunner
 {
 	public override IEnumerator Run()
 	{
-		Log.LogInfo($"----- Unit:DeepOneAssetLoad Test -----");
+		Log.LogInfo($"----- Unit:BoxerAssetLoad Test -----");
 
-		LoadFromExR(ExtremeRoleId.DeepOne);
+		LoadFromExR(ExtremeRoleId.Boxer);
 		yield break;
 	}
 }
