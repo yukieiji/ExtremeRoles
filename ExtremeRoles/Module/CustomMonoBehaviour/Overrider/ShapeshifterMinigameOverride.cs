@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 using AmongUs.Data;
 using UnityEngine;
+using Il2CppInterop.Runtime.Attributes;
 
 using ExtremeRoles.Extension.Task;
 
@@ -32,9 +33,12 @@ public interface IPanelBuilder
 [Il2CppRegister]
 public class ModdedShapeShifterMinigame(IntPtr ptr) : Minigame(ptr)
 {
+	[HideFromIl2Cpp]
 	public IPanelBuilder? Builder { private get; set; }
 
 	private ShapeShifterGameProp? prop = null;
+
+	[HideFromIl2Cpp]
 	public event Action CloseAction
 	{
 		add
@@ -86,6 +90,7 @@ public class ModdedShapeShifterMinigame(IntPtr ptr) : Minigame(ptr)
 		ControllerManager.Instance.OpenOverlayMenu(base.name, prop.BackButton, prop.DefaultButtonSelected, list, false);
 	}
 
+	[HideFromIl2Cpp]
 	protected ShapeshifterPanel CreatePanel(
 		string text,
 		Action onSelect,
@@ -148,6 +153,7 @@ public class ModdedShapeShifterMinigame(IntPtr ptr) : Minigame(ptr)
 		ControllerManager.Instance.CloseOverlayMenu(base.name);
 	}
 
+	[HideFromIl2Cpp]
 	private ShapeShifterGameProp getProp()
 	{
 		if (!TryGetComponent<ShapeshifterMinigame>(out var shapeshifter) &&
