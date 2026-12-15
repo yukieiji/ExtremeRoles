@@ -195,6 +195,8 @@ public enum ExtremeRoleId : int
 	Imitater,
 	Mastermind,
 	DeepOne,
+	FemmeFatale,
+	Jose,
 
 	Leader,
 	Dove,
@@ -211,9 +213,6 @@ public enum ExtremeRoleId : int
 	Junker,
 
 	Xion,
-
-	FemmeFatale,
-	Jose,
 }
 
 public enum CombinationRoleType : byte
