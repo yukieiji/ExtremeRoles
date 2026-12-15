@@ -39,7 +39,7 @@ public class RoleAssignValidator(IServiceProvider provider) : IRoleAssignValidat
 			Logging.Debug($"Running checker: {name}");
 			var ngRoleIds = checker.GetNgData(prepareData);
 
-			if (ngRoleIds == null || !ngRoleIds.Any())
+			if (ngRoleIds == null || ngRoleIds.Count != 0)
 			{
 				Logging.Debug($"No NG data found by {name}.");
 				continue;
