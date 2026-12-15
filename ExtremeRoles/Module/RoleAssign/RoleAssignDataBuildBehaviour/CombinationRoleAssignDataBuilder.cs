@@ -219,7 +219,8 @@ public sealed class CombinationRoleAssignDataBuilder : IRoleAssignDataBuildBehav
 	{
 		bool hasAnotherRole = role.CanHasAnotherRole;
 		bool isImpostor = role.IsImpostor();
-		bool isAssignToCrewmate = role.IsCrewmate() || role.IsNeutral();
+		bool isCrewmate = role.IsCrewmate();
+		bool isAssignToCrewmate = isCrewmate || role.IsNeutral();
 
 		return
 			(
@@ -231,8 +232,8 @@ public sealed class CombinationRoleAssignDataBuilder : IRoleAssignDataBuildBehav
 			)
 			||
 			(
-				VanillaRoleProvider.IsCrewmateAdditionalRole(roleType) && 
-				hasAnotherRole && isAssignToCrewmate
+				VanillaRoleProvider.IsCrewmateAdditionalRole(roleType) &&
+				hasAnotherRole && isCrewmate
 			)
 			||
 			(
