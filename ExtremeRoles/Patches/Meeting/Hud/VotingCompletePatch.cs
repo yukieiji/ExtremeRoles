@@ -1,6 +1,8 @@
 using HarmonyLib;
 using UnityEngine;
 
+using ExtremeRoles.Module.CustomMonoBehaviour;
+
 
 namespace ExtremeRoles.Patches.Meeting.Hud;
 
@@ -15,12 +17,8 @@ public static class MeetingHudVotingCompletedPatch
 
 		foreach (var body in Object.FindObjectsOfType<DeadBody>())
 		{
-			if (body == null)
-			{
-				continue;
-			}
 
-			Object.Destroy(body.gameObject);
+			DelayDeadbodyCleaner.Clean(body);
 		}
 	}
 }
