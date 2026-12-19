@@ -278,6 +278,7 @@ public sealed class ItakoRole :
 		else
 		{
 			multiItako.CanHasAnotherRole = true;
+			ExtremeRoleManager.SetNewRole(itakoPlayerId, multiItako);
 			ExtremeRoleManager.SetNewAnothorRole(itakoPlayerId, newRole);
 		}
 
