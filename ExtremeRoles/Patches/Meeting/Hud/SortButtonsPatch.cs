@@ -10,6 +10,7 @@ using ExtremeRoles.Extension.Vector;
 using ExtremeRoles.GameMode;
 using ExtremeRoles.Module.Event;
 using ExtremeRoles.Module.Interface;
+using ExtremeRoles.Module.Meeting;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Module.SystemType.OnemanMeetingSystem;
 using ExtremeRoles.Module.SystemType.Roles;
@@ -109,7 +110,6 @@ public static class MeetingHudSortButtonsPatch
 			player);
 
 		var system = ExtremeGameModeManager.Instance.ShipOption.Meeting.UseRaiseHand ? RaiseHandSystem.Get() : null;
-		var trashMeeting = MonikaTrashSystem.TryGet(out var monikaSystem) ? monikaSystem : null;
 
 		foreach (var pva in __instance.playerStates)
 		{
@@ -126,7 +126,7 @@ public static class MeetingHudSortButtonsPatch
 			EventManager.Instance.Register(subscriber, ModEvent.VisualUpdate);
 
 			if (system is not null &&
-				(trashMeeting is null || !trashMeeting.InvalidPlayer(pva)))
+				!MeetingPlayerBlockChecker.IsBlocked(pva))
 			{
 				system.AddHand(pva);
 			}

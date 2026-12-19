@@ -4,7 +4,6 @@ using ExtremeRoles.Extension.Il2Cpp;
 using ExtremeRoles.GameMode;
 using ExtremeRoles.Module.Meeting;
 using ExtremeRoles.Module.SystemType.OnemanMeetingSystem;
-using ExtremeRoles.Module.SystemType.Roles;
 using ExtremeRoles.Performance;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
@@ -112,19 +111,10 @@ public class PlayerVoteAreaSelectPatchBody(IGameProgress progress, IGameRuntime 
 		}
 
 		var role = gameContext.Roles.GetLocalPlayerRole();
-		if (MonikaTrashSystem.TryGet(out var monika) &&
-			monika.InvalidPlayer(localPlayer))
+		if (MeetingPlayerBlockChecker.IsBlocked(localPlayer))
 		{
 			result = null;
-			_logger.LogTrace($"LocalPlayerId : {localPlayer.PlayerId} is Monika trash now");
-			return false;
-		}
-
-		if (BlackmailerSystem.TryGet(out var blackmailerSystem) &&
-			blackmailerSystem.IsBlackmailed(localPlayer))
-		{
-			result = null;
-			_logger.LogTrace($"LocalPlayerId : {localPlayer.PlayerId} is Blackmailed now");
+			_logger.LogTrace($"LocalPlayerId : {localPlayer.PlayerId} is blocked in meeting now");
 			return false;
 		}
 
