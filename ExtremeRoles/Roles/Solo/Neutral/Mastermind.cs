@@ -50,6 +50,13 @@ public sealed class Mastermind :
 		Liberal = 1 << 2,
 	}
 
+	public readonly record struct SpecialVoteInfo(byte TargetId, int VoteNum)
+	{
+		public static SpecialVoteInfo Invalid { get; } = new(byte.MaxValue, 0);
+
+		public bool IsValid => this.TargetId != byte.MaxValue && this.VoteNum > 0;
+	}
+
 	public int Order => (int)IRoleVoteModifier.ModOrder.MastermindSpecialVote;
 
 	public Sprite AbilityImage => UnityObjectLoader.LoadSpriteFromResources(
@@ -68,7 +75,7 @@ public sealed class Mastermind :
 	private NetworkedPlayerInfo? cachePlayer;
 
 	private float curChargedVote;
-	private byte voteTarget = byte.MaxValue;
+	private SpecialVoteInfo specialVote = SpecialVoteInfo.Invalid;
 
 	private GridArrange? grid;
 	private Dictionary<byte, PoolablePlayer> playerIcons = [];
@@ -87,14 +94,17 @@ public sealed class Mastermind :
 	{
 		byte rolePlayerId = reader.ReadByte();
 		byte targetPlayerId = reader.ReadByte();
+		int voteNum = reader.ReadPackedInt32();
 
-		Mastermind? mastermind = ExtremeRoleManager.GetSafeCastedRole<Mastermind>(rolePlayerId);
-		mastermind?.SetTargetVote(targetPlayerId);
+		if (ExtremeRoleManager.TryGetSafeCastedRole<Mastermind>(rolePlayerId, out var role))
+		{
+			role.SetTargetVote(new SpecialVoteInfo(targetPlayerId, voteNum));
+		}
 	}
 
-	public void SetTargetVote(byte targetPlayerId)
+	public void SetTargetVote(SpecialVoteInfo voteInfo)
 	{
-		this.voteTarget = targetPlayerId;
+		this.specialVote = voteInfo;
 	}
 
 	public void ModifiedVote(
@@ -102,44 +112,42 @@ public sealed class Mastermind :
 		ref Dictionary<byte, byte> voteTarget,
 		ref Dictionary<byte, int> voteResult)
 	{
-		if (this.voteTarget == byte.MaxValue)
+		if (!this.specialVote.IsValid)
 		{
 			return;
 		}
 
-		int addVoteNum = (int)Math.Floor(this.curChargedVote);
-		if (voteResult.TryGetValue(this.voteTarget, out int curVoteNum))
+		if (voteResult.TryGetValue(this.specialVote.TargetId, out int curVoteNum))
 		{
-			voteResult[this.voteTarget] = curVoteNum + addVoteNum;
+			voteResult[this.specialVote.TargetId] = curVoteNum + this.specialVote.VoteNum;
 		}
 		else
 		{
-			voteResult[this.voteTarget] = addVoteNum;
+			voteResult[this.specialVote.TargetId] = this.specialVote.VoteNum;
 		}
 	}
 
 	public IEnumerable<VoteInfo> GetModdedVoteInfo(
 		VoteInfoCollector collector, NetworkedPlayerInfo rolePlayer)
 	{
-		if (this.voteTarget == byte.MaxValue)
+		if (!this.specialVote.IsValid)
 		{
 			yield break;
 		}
 
-		int addVoteNum = (int)Math.Floor(this.curChargedVote);
-		if (addVoteNum > 0)
-		{
-			yield return new VoteInfo(rolePlayer.PlayerId, this.voteTarget, addVoteNum);
-		}
+		yield return new VoteInfo(
+			rolePlayer.PlayerId,
+			this.specialVote.TargetId,
+			this.specialVote.VoteNum);
 	}
 
 	public void ResetModifier()
 	{
-		if (this.voteTarget != byte.MaxValue)
+		if (this.specialVote.IsValid)
 		{
-			this.curChargedVote = 0;
+			this.curChargedVote = 0.0f;
 		}
-		this.voteTarget = byte.MaxValue;
+		this.specialVote = SpecialVoteInfo.Invalid;
 		this.voteCheckMark.Clear();
 	}
 
@@ -150,13 +158,18 @@ public sealed class Mastermind :
 	{
 		void setTarget()
 		{
+			var voteInfo = new SpecialVoteInfo(
+				instance.PlayerId,
+				(int)Math.Floor(this.curChargedVote));
+
 			using (var caller = RPCOperator.CreateCaller(
 				RPCOperator.Command.MastermindAbility))
 			{
 				caller.WriteByte(PlayerControl.LocalPlayer.PlayerId);
-				caller.WriteByte(instance.PlayerId);
+				caller.WriteByte(voteInfo.TargetId);
+				caller.WritePackedInt(voteInfo.VoteNum);
 			}
-			this.SetTargetVote(instance.PlayerId);
+			this.SetTargetVote(voteInfo);
 
 			foreach (SpriteRenderer vote in this.voteCheckMark.Values)
 			{
@@ -447,7 +460,7 @@ public sealed class Mastermind :
 		this.allTaskNum = this.normalTask + option.GetInt(Int32OptionNames.NumLongTasks);
 
 		this.curChargedVote = 0.0f;
-		this.voteTarget = byte.MaxValue;
+		this.specialVote = SpecialVoteInfo.Invalid;
 		this.voteCheckMark = new Dictionary<byte, SpriteRenderer>();
 		this.playerIcons = new Dictionary<byte, PoolablePlayer>();
 		this.oldTaskComplete = new HashSet<uint>();
