@@ -4,15 +4,201 @@ using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Performance;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API.Interface;
+using ExtremeRoles.Roles.Solo.Impostor.Tracer;
 using HarmonyLib;
 using Microsoft.Extensions.DependencyInjection;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
+
 
 
 #nullable enable
 
 namespace ExtremeRoles.Patches.MapOverlay;
+
+public interface ICountMapBehavior
+{
+	void Update(CounterArea counterArea);
+}
+
+public class ZeroCountMapBehavior : ICountMapBehavior
+{
+	public void Update(CounterArea counterArea)
+	{
+		counterArea.UpdateCount(0);
+	}
+}
+
+public sealed class DefaultCountMapBehavior(
+	IModLogger logger,
+	MapCountOverlay __instance,
+	AdminDummySystem? system,
+	IPlayerColorContainer? playerColor) : ICountMapBehavior
+{
+	private readonly IModLogger _logger = logger;
+	private readonly MapCountOverlay __instance = __instance;
+	private readonly AdminDummySystem? _system = system;
+	private readonly IPlayerColorContainer? _playerColor = playerColor;
+
+	public void Update(CounterArea counterArea)
+	{
+		if (!(ShipStatusCache.KeyedRoom.TryGetValue(
+				counterArea.RoomType,
+				out PlainShipRoom? plainShipRoom) &&
+			plainShipRoom != null &&
+			plainShipRoom.roomArea != null
+		))
+		{
+			_logger.LogTrace($"Couldn't find counter for: {counterArea.RoomType}");
+			return;
+		}
+
+		int hitNum = plainShipRoom.roomArea.OverlapCollider(__instance.filter, __instance.buffer);
+		int showNum = 0;
+
+		HashSet<byte> alreadyShowPlayerIds = new HashSet<byte>(hitNum);
+
+		for (int j = 0; j < hitNum; j++)
+		{
+			Collider2D collider2D = __instance.buffer[j];
+			if (collider2D.CompareTag("DeadBody") && __instance.includeDeadBodies)
+			{
+				if (collider2D.TryGetComponent<DeadBody>(out var deadBody) &&
+					alreadyShowPlayerIds.Add(deadBody.ParentId))
+				{
+					showNum++;
+					this._playerColor?.Add(deadBody);
+				}
+			}
+			else if (!collider2D.isTrigger)
+			{
+				if (collider2D.TryGetComponent<PlayerControl>(out var playerControl) &&
+					playerControl.Data != null &&
+					!playerControl.Data.Disconnected &&
+					!playerControl.Data.IsDead &&
+					(__instance.showLivePlayerPosition || !playerControl.AmOwner) &&
+					alreadyShowPlayerIds.Add(playerControl.PlayerId))
+				{
+					showNum++;
+					this._playerColor?.Add(playerControl);
+				}
+			}
+		}
+		if (_system is not null &&
+			_system.TryGet(counterArea.RoomType, out var dummyColor) &&
+			dummyColor.Count != 0)
+		{
+			this._playerColor?.Add(dummyColor);
+			showNum += dummyColor.Count;
+		}
+
+		this._playerColor?.Flash(counterArea.RoomType);
+		counterArea.UpdateCount(showNum);
+	}
+}
+
+public sealed class DummyCountMapBehavior(
+	AdminDummySystem system,
+	IPlayerColorContainer? playerColor
+) : ICountMapBehavior
+{
+	private readonly AdminDummySystem _system = system;
+	private readonly IPlayerColorContainer? _playerColor = playerColor;
+
+	public void Update(CounterArea counterArea)
+	{
+		if (_system.TryGet(counterArea.RoomType, out var overrideDummyColor))
+		{
+			_playerColor?.Flash(counterArea.RoomType, overrideDummyColor);
+			counterArea.UpdateCount(overrideDummyColor.Count);
+		}
+		else
+		{
+			counterArea.UpdateCount(0);
+		}
+	}
+}
+
+public interface IPlayerColorContainer
+{
+	public void Add(DeadBody deadBody);
+	public void Add(PlayerControl player);
+	public void Add(IReadOnlyList<int> colors);
+	public void Flash(SystemTypes roomType);
+	public void Flash(SystemTypes roomType, IReadOnlyList<int> colorIds);
+}
+
+public sealed class AwakeSupervisorPlayerColorContainer(Dictionary<SystemTypes, int[]> colors) : IPlayerColorContainer
+{
+	private readonly Dictionary<SystemTypes, int[]> _playerColors = colors;
+	private readonly List<int> _colorIds = [];
+
+	public void Add(DeadBody deadBody)
+	{
+		NetworkedPlayerInfo playerInfo = GameData.Instance.GetPlayerById(deadBody.ParentId);
+		if (playerInfo != null)
+		{
+			this._colorIds.Add(playerInfo.DefaultOutfit.ColorId);
+		}
+	}
+	public void Add(PlayerControl player)
+	{
+		this._colorIds.Add(player.Data.DefaultOutfit.ColorId);
+	}
+	public void Add(IReadOnlyList<int> colors)
+	{
+		this._colorIds.AddRange(colors);
+	}
+
+	public void Flash(SystemTypes roomType)
+	{
+		this._playerColors.Add(roomType, this._colorIds.ToArray());
+		this._colorIds.Clear();
+	}
+
+	public void Flash(SystemTypes roomType, IReadOnlyList<int> colorIds)
+	{
+		this.Add(colorIds);
+		this.Flash(roomType);
+	}
+}
+
+public sealed class TracerPlayerColorContainer(
+	TracerStatus tracerStatus,
+	Dictionary<SystemTypes, int[]> colors) : IPlayerColorContainer
+{
+	private readonly Dictionary<SystemTypes, int[]> _playerColors = colors;
+	private List<int> targetPlayerColorId = [];
+
+	public void Add(DeadBody deadBody)
+	{
+	}
+
+	public void Add(PlayerControl player)
+	{
+		if (tracerStatus.IsAdminTargetPlayer(player))
+		{
+			this.targetPlayerColorId.Add(player.Data.DefaultOutfit.ColorId);
+		}
+	}
+
+	public void Add(IReadOnlyList<int> colors)
+	{
+	}
+
+	public void Flash(SystemTypes roomType)
+	{
+		if (this.targetPlayerColorId.Count > 0)
+		{
+			this._playerColors.Add(roomType, this.targetPlayerColorId.ToArray());
+		}
+	}
+
+	public void Flash(SystemTypes roomType, IReadOnlyList<int> colorIds)
+	{
+	}
+}
 
 public class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runtime)
 {
@@ -20,8 +206,8 @@ public class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runt
 	private readonly IGameRuntime _runtime = runtime;
 
 
-	public IReadOnlyDictionary<SystemTypes, IReadOnlyList<int>> PlayerColors => _playerColors;
-	private readonly Dictionary<SystemTypes, IReadOnlyList<int>> _playerColors = [];
+	public IReadOnlyDictionary<SystemTypes, int[]> PlayerColors => _playerColors;
+	private readonly Dictionary<SystemTypes, int[]> _playerColors = [];
 
 
 	private float? _adminTimer = null;
@@ -72,8 +258,6 @@ public class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runt
 
 	private void Override(MapCountOverlay __instance, IGameContext ctx)
 	{
-		var supervisor = ctx.Roles.GetSafeCastedLocalPlayerRole<Roles.Solo.Crewmate.Supervisor>();
-		bool isSupervisorEnhance = supervisor is not null && supervisor.Boosted && supervisor.IsAbilityActive;
 		__instance.timer += Time.deltaTime;
 		if (__instance.timer < 0.1f)
 		{
@@ -83,42 +267,37 @@ public class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runt
 		__instance.timer = 0f;
 		_playerColors.Clear();
 
-		bool isHudOverrideTaskActive = PlayerTask.PlayerHasTaskOfType<IHudOverrideTask>(
-			PlayerControl.LocalPlayer);
-		if (!__instance.isSab && isHudOverrideTaskActive)
+		if (PlayerTask.PlayerHasTaskOfType<IHudOverrideTask>(PlayerControl.LocalPlayer))
 		{
-			ActivateSabotageMapOvelay(__instance, true, Palette.DisabledGrey);
+			HudOverrideTaskActiveMapCountOverlayUpdate(__instance);
 			return;
 		}
 
-		if (__instance.isSab && !isHudOverrideTaskActive)
+		if (__instance.isSab)
 		{
 			ActivateSabotageMapOvelay(__instance, false, Color.green);
 		}
 
-		bool containFake = AdminDummySystem.TryGet(out var system);
+		IPlayerColorContainer? playerColorContainer = null;
 
-		foreach (var counterArea in __instance.CountAreas)
+		if (ctx.Roles.TryGetSafeCastedLocalRole<TracerRole>(out var tracer) &&
+			tracer.Status is TracerStatus tracerStatus)
 		{
-			if (counterArea.DetectiveExclusiveLocation)
-			{
-				continue;
-			}
-
-			if (isHudOverrideTaskActive)
-			{
-				counterArea.UpdateCount(0);
-				continue;
-			}
-
-			if (containFake &&
-				system!.Mode is AdminDummySystem.DummyMode.Override)
-			{
-				AddFakePlayerCount(__instance, counterArea, system!, isSupervisorEnhance);
-				continue;
-			}
-			OverrideNomalCountOverlay(__instance, counterArea, system, isSupervisorEnhance);
+			playerColorContainer = new TracerPlayerColorContainer(tracerStatus, _playerColors);
 		}
+		else if (ctx.Roles.TryGetSafeCastedLocalRole<Roles.Solo.Crewmate.Supervisor>(out var supervisor) &&
+			supervisor.Boosted && supervisor.IsAbilityActive)
+		{
+			playerColorContainer = new AwakeSupervisorPlayerColorContainer(_playerColors);
+		}
+
+		ICountMapBehavior behavior =
+			AdminDummySystem.TryGet(out var system) &&
+			system.Mode is AdminDummySystem.DummyMode.Override ?
+			new DummyCountMapBehavior(system, playerColorContainer) :
+			new DefaultCountMapBehavior(_logger, __instance, system, playerColorContainer);
+
+		CountUpdate(__instance, behavior);
 	}
 
 	public void Postfix(MapCountOverlay __instance)
@@ -168,85 +347,24 @@ public class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runt
         }
     }
 
-	private void OverrideNomalCountOverlay(
-		MapCountOverlay __instance, CounterArea counterArea, AdminDummySystem? system, bool isSupervisorEnhance)
+	private static void HudOverrideTaskActiveMapCountOverlayUpdate(MapCountOverlay __instance)
 	{
-		if (!(ShipStatusCache.KeyedRoom.TryGetValue(
-					counterArea.RoomType,
-					out PlainShipRoom? plainShipRoom) &&
-				plainShipRoom != null &&
-				plainShipRoom.roomArea != null
-			))
+		if (__instance.isSab)
 		{
-			_logger.LogTrace($"Couldn't find counter for: {counterArea.RoomType}");
+			CountUpdate(__instance, new ZeroCountMapBehavior());
 			return;
 		}
-
-		int hitNum = plainShipRoom.roomArea.OverlapCollider(__instance.filter, __instance.buffer);
-		int showNum = 0;
-
-		HashSet<byte> alreadyShowPlayerIds = new HashSet<byte>(hitNum);
-		List<int> addColor = new List<int>(hitNum);
-
-		for (int j = 0; j < hitNum; j++)
-		{
-			Collider2D collider2D = __instance.buffer[j];
-			if (collider2D.CompareTag("DeadBody") && __instance.includeDeadBodies)
-			{
-				if (collider2D.TryGetComponent<DeadBody>(out var deadBody) &&
-					alreadyShowPlayerIds.Add(deadBody.ParentId))
-				{
-					showNum++;
-
-					NetworkedPlayerInfo playerInfo = GameData.Instance.GetPlayerById(deadBody.ParentId);
-					if (playerInfo != null)
-					{
-						addColor.Add(playerInfo.DefaultOutfit.ColorId);
-					}
-				}
-			}
-			else if (!collider2D.isTrigger)
-			{
-				if (collider2D.TryGetComponent<PlayerControl>(out var playerControl) &&
-					playerControl.Data != null &&
-					!playerControl.Data.Disconnected &&
-					!playerControl.Data.IsDead &&
-					(__instance.showLivePlayerPosition || !playerControl.AmOwner) &&
-					alreadyShowPlayerIds.Add(playerControl.PlayerId))
-				{
-					showNum++;
-					addColor.Add(playerControl.Data.DefaultOutfit.ColorId);
-				}
-			}
-		}
-		if (system is not null &&
-			system.TryGet(counterArea.RoomType, out var dummyColor) &&
-			dummyColor.Count != 0)
-		{
-			addColor.AddRange(dummyColor);
-			showNum += dummyColor.Count;
-		}
-
-		if (isSupervisorEnhance)
-		{
-			_playerColors.Add(counterArea.RoomType, addColor);
-		}
-		counterArea.UpdateCount(showNum);
+		ActivateSabotageMapOvelay(__instance, true, Palette.DisabledGrey);
 	}
 
-	private void AddFakePlayerCount(MapCountOverlay __instance, CounterArea counterArea, AdminDummySystem system, bool isSupervisorEnhance)
+	private static void CountUpdate(MapCountOverlay __instance, ICountMapBehavior behavior)
 	{
-		if (system.TryGet(counterArea.RoomType, out var overrideDummyColor))
+		foreach (var counterArea in __instance.CountAreas)
 		{
-			if (isSupervisorEnhance)
+			if (!counterArea.DetectiveExclusiveLocation)
 			{
-				_playerColors.Add(counterArea.RoomType, overrideDummyColor);
+				behavior.Update(counterArea);
 			}
-			counterArea.UpdateCount(overrideDummyColor.Count);
-		}
-		else
-		{
-			counterArea.UpdateCount(0);
 		}
 	}
 
@@ -277,11 +395,8 @@ public class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runt
 [HarmonyPatch(typeof(MapCountOverlay), nameof(MapCountOverlay.Update))]
 public static class MapCountOverlayUpdatePatch
 {
-	public static IReadOnlyDictionary<SystemTypes, IReadOnlyList<int>> PlayerColor => MapCountOverlayUpdatePatchBody.Instance.PlayerColors;
-
 	public static bool Prefix(MapCountOverlay __instance)
 		=> MapCountOverlayUpdatePatchBody.Instance.Prefix(__instance);
-
 
 	public static void Postfix(MapCountOverlay __instance)
 		=> MapCountOverlayUpdatePatchBody.Instance.Postfix(__instance);

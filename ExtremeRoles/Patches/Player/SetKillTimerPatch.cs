@@ -1,9 +1,12 @@
 using HarmonyLib;
 using UnityEngine;
 
-using ExtremeRoles.Roles.API.Extension.State;
-using ExtremeRoles.Core.Abstract;
 using Microsoft.Extensions.DependencyInjection;
+
+using ExtremeRoles.Core.Abstract;
+using ExtremeRoles.Roles.API.Extension.State;
+using ExtremeRoles.Roles.API.Interface.Status;
+
 using PlayerHelper = ExtremeRoles.Helper.Player;
 
 namespace ExtremeRoles.Patches.Player;
@@ -34,8 +37,10 @@ public class PlayerControlSetKillTimerPatchBody(IGameProgress progress, IGameRun
 		}
 
 		float maxTime = role.TryGetKillCool(out float otherKillCool) ? otherKillCool : killCool;
-		__instance.killTimer = Mathf.Clamp(
-			time, 0f, maxTime);
+		float offset = role.Status is IKillCoolOffset killCoolOffset ? killCoolOffset.Offset : 0f;
+		
+		// オフセットを加味したクールタイムの上限を設定
+		__instance.killTimer = Mathf.Clamp(time + offset, 0f, maxTime + offset);
 		HudManager.Instance.KillButton.SetCoolDown(__instance.killTimer, maxTime);
 		
 		return false;

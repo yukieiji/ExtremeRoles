@@ -16,7 +16,8 @@ namespace ExtremeRoles.Module;
 
 public class ApiServer : IDisposable
 {
-	public static string Url => $"http://localhost:{port}";
+	public static int Port { get; private set; } = defaultPort;
+	public static string Url => $"http://localhost:{Port}";
 
 	public static ApiServer Instance
 	{
@@ -33,7 +34,7 @@ public class ApiServer : IDisposable
 	private readonly HttpListener listener;
 	private readonly Thread listenerThread;
 
-	private const int port = 57700;
+	private const int defaultPort = 57700;
 
 	public record RequestKey(string Url, string Method);
 
@@ -77,16 +78,28 @@ public class ApiServer : IDisposable
 			return;
 		}
 
+		int targetPort = defaultPort;
+#if DEBUG
+		string? envPort = Environment.GetEnvironmentVariable("EXR_API_PORT");
+		if (!string.IsNullOrWhiteSpace(envPort) && int.TryParse(envPort, out int parsedPort) && parsedPort > 0)
+		{
+			targetPort = parsedPort;
+		}
+#endif
+
 		var ips = IPGlobalProperties.GetIPGlobalProperties();
 		IPEndPoint[] tcpConnInfoArray = ips.GetActiveTcpListeners();
-		if (tcpConnInfoArray.Any(x => x.Port == port))
+		if (tcpConnInfoArray.Any(x => x.Port == targetPort))
 		{
-			ExtremeRolesPlugin.Logger.LogError($"ExR ApiServer: Can't boot. port:{port} used already!!");
+			ExtremeRolesPlugin.Logger.LogError($"ExR ApiServer: Can't boot. port:{targetPort} used already!!");
 			return;
 		}
+
+		Port = targetPort;
 		try
 		{
 			instance = new ApiServer();
+			ExtremeRolesPlugin.Logger.LogInfo($"ExR ApiServer: Booted on {Url}");
 		}
 		catch (Exception ex)
 		{

@@ -454,4 +454,40 @@
   <data name="SnatcherIntroDescription" xml:space="preserve">
     <value>どんな金庫もお手の物</value>
   </data>
+  <data name="Junker" xml:space="preserve">
+    <value>ジャンカー</value>
+  </data>
+  <data name="JunkerFullDescription" xml:space="preserve">
+    <value>死体を消去して換金するリベラル
+タイプ: ミリタント
+役職タグ: Ju
+
+ボタン能力「リサイクル」:
+・死体の近くで発動
+・一定時間後、死体を消去し資金ボーナスを得る</value>
+  </data>
+  <data name="JunkerShortDescription" xml:space="preserve">
+    <value>死体を消去して資金を獲得せよ</value>
+  </data>
+  <data name="JunkerIntroDescription" xml:space="preserve">
+    <value>転がった命、ひとまとめに回収</value>
+  </data>
+  <data name="JunkerAddMoney" xml:space="preserve">
+    <value>「リサイクル」の資金ボーナス</value>
+  </data>
+  <data name="JunkerRange" xml:space="preserve">
+    <value>「リサイクル」の発動範囲</value>
+  </data>
+  <data name="JunkerAbilityCoolTime" xml:space="preserve">
+    <value>「リサイクル」のクールタイム</value>
+  </data>
+  <data name="JunkerAbilityActiveTime" xml:space="preserve">
+    <value>「リサイクル」が完了する時間</value>
+  </data>
+  <data name="JunkerAbilityCount" xml:space="preserve">
+    <value>「リサイクル」の発動回数</value>
+  </data>
+  <data name="recycle" xml:space="preserve">
+    <value>リサイクル</value>
+  </data>
 </root>

@@ -1938,4 +1938,88 @@ Lv2能力「ビームセーバー」
   <data name="DarkpointerAbilityActiveTime" xml:space="preserve">
     <value>「闇」のアクティブ時間</value>
   </data>
+  <data name="Nullifier" xml:space="preserve">
+    <value>ナリファイア</value>
+  </data>
+  <data name="NullifierFullDescription" xml:space="preserve">
+    <value>能力ボタンを封じる陣を設置できるインポスター
+ボタン能力「封印陣」：
+　・一定時間経過後に設置位置を予約
+　・会議終了後に封印陣が設置される
+
+設置物「封印陣」：
+　・範囲内に居る設定陣営の全ボタン能力を封じる
+　・一定回数使用ボタンを押すことで消せる
+　・最後に使用ボタンが押されてから指定秒後には元に戻る</value>
+  </data>
+  <data name="NullifierShortDescription" xml:space="preserve">
+    <value>能力ボタンを封じる陣を設置できる</value>
+  </data>
+  <data name="NullifierIntroDescription" xml:space="preserve">
+    <value>封印陣を設置し能力ボタンを封じよ！</value>
+  </data>
+  <data name="NullifierAbility" xml:space="preserve">
+    <value>封印陣</value>
+  </data>
+  <data name="NullifierAbilityCoolTime" xml:space="preserve">
+    <value>「封印陣」のクールタイム</value>
+  </data>
+  <data name="NullifierAbilityCount" xml:space="preserve">
+    <value>「封印陣」の使用回数</value>
+  </data>
+  <data name="NullifierAbilityActiveTime" xml:space="preserve">
+    <value>「封印陣」の詠唱時間</value>
+  </data>
+  <data name="NullifierTargetTeam" xml:space="preserve">
+    <value>「封印陣」の封印対象陣営</value>
+  </data>
+  <data name="NullifierRestoreTime" xml:space="preserve">
+    <value>「封印陣」の解除回数復元時間</value>
+  </data>
+  <data name="NullifierRequiredClicks" xml:space="preserve">
+    <value>「封印陣」の解除に必要な使用ボタン押下回数</value>
+  </data>
+  <data name="NullifierRange" xml:space="preserve">
+    <value>「封印陣」の効果範囲</value>
+  </data>
+  <data name="Tracer" xml:space="preserve">
+    <value>トレーサー</value>
+  </data>
+  <data name="TracerFullDescription" xml:space="preserve">
+    <value>プレイヤーをどこまでも追跡するインポスター
+
+ボタン能力「トレース」:
+・プレイヤー一人を対象として発動
+・対象が死亡するまで、そのプレイヤーへの矢印と
+距離を表示し続ける
+・「トレースによるアドミンへの影響」がオンの場合
+アドミン使用時に対象の色が表示される
+・「会議能力の有効化」がオンな場合、会議中にも
+発動することが出来る</value>
+  </data>
+  <data name="TracerShortDescription" xml:space="preserve">
+    <value>「トレース」でプレイヤーを追いかけろ</value>
+  </data>
+  <data name="TracerIntroDescription" xml:space="preserve">
+    <value>標的を定め、死の淵まで追跡せよ</value>
+  </data>
+  <data name="TracerEffectOnAdmin" xml:space="preserve">
+    <value>「トレース」によるアドミンへの影響</value>
+  </data>
+  <data name="TracerKillCoolPenalty" xml:space="preserve">
+    <value>「トレース」対象のキルによる
+キルクールペナルティ</value>
+  </data>
+  <data name="TracerOnMeetingAbility" xml:space="preserve">
+    <value>会議能力の有効化</value>
+  </data>
+  <data name="TracerRange" xml:space="preserve">
+    <value>「トレース」が発動できる範囲</value>
+  </data>
+  <data name="TracerAbilityCoolTime" xml:space="preserve">
+    <value>「トレース」のクールタイム</value>
+  </data>
+  <data name="TracerAbilityCount" xml:space="preserve">
+    <value>「トレース」出来る回数</value>
+  </data>
 </root>

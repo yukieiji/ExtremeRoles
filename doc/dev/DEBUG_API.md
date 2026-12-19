@@ -1,0 +1,85 @@
+# ExtremeRoles.DebugApi 開発・利用ガイド
+
+`ExtremeRoles.DebugApi` は、Among Us（ExtremeRoles 環境）を HTTP REST API (`http://localhost:57700/debug/...`) 経由で起動・状態観測・入力エミュレート・検証するための開発/テスト用 BepInEx プラグインです。
+
+## 1. 起動方法（Visual Studio launchSettings 準拠）
+
+`ExtremeRoles.DebugApi/Properties/launchSettings.json` および `ExtremeRoles/Properties/launchSettings.json` に従い、環境変数 `AmongUs` 配下の `Among Us.exe` を起動します。
+
+```powershell
+Start-Process "$env:AmongUs\Among Us.exe"
+```
+
+### Config / 環境変数
+- `EnableRemoveAccount` (BepInEx Config, 既定 `true`): EOS/アカウント認証をスキップしてローカル検証を可能にします。
+- `AutoHostLobbyOnStartup` (BepInEx Config, 既定 `false`) / 環境変数 `EXR_DEBUG_API_AUTO_HOST=1`: 起動直後に自動でローカルロビーへ遷移します。
+- 環境変数 `EXR_API_PORT` (`ExtremeRoles` Debug ビルド時のみ有効): 複数インスタンス同時起動時にベースポート `57700` から変更したい場合に指定します（例: `57701`）。
+
+## 2. 既存 API との併用方針
+
+`ExtremeRoles.DebugApi` は `ExtremeRoles.Module.ApiServer`（同一ポート）上で動作します。オプション変更・チャット・翻訳・役職フィルター・シミュレーション等の機能は `ExtremeRoles` 本体側の既存 API に実装されているため、重複エンドポイントは設けず、**必要に応じて既存の API を叩くこと**。
+
+### 主な既存 API（`ExtremeRoles` 本体）
+- `GET /au/lobby/`: ロビー情報・参加プレイヤー名一覧の取得
+- `GET /au/option/`, `PUT /au/option/`: Among Us 本体オプション（マップ、インポスター人数、タスク数等）の取得・変更
+- `GET /exr/option/`, `PUT /exr/option/`: ExtremeRoles オプションの取得・変更
+- `GET /exr/option/csv/`, `POST /exr/option/csv/`: ExtremeRoles オプションの CSV エクスポート・インポート
+- `GET /au/chat/`, `POST /au/chat/`: チャット履歴取得・チャット送信
+- `POST /au/translation/`, `POST /au/translation/batch/`: 翻訳テキストの取得
+- `GET /exr/role/filter/`, `POST /exr/role/filter/`: 役職アサインフィルターの取得・変更
+- `POST /exr/role/simulate/`: 役職アサインのシミュレーション
+
+## 3. エンドポイント一覧（`/debug/...`）
+
+### 状態取得
+- `GET /debug/status/`: 現在の画面 (`MainMenu` / `Lobby` / `InGame` / `Meeting` / `EndGame`)・進行フェーズ・生存数・サボタージュ・予約数・移動状態
+- `GET /debug/players/`: 全プレイヤーの ID / 名前 / 座標 / 生死 / ダミー / ベント / バニラ役職 / ExR役職 / タスク数 / キルクール
+- `GET /debug/abilities/`: バニラ HUD ボタンと ExR アビリティボタンの状態・タイマー・`HotKey`
+- `GET /debug/meeting/`: 会議状態と各プレイヤーの投票状況
+- `GET /debug/tasks/?playerId=0`: 指定プレイヤー（省略時ローカル）のタスク一覧と座標
+- `GET /debug/roles/catalog/`: `SoloRoles` / `CombinationRoles` / `VanillaRoles` 一覧
+
+### 進行制御・ダミー
+- `POST /debug/lobby/host/`: メインメニューからローカルホストロビーを作成
+- `POST /debug/lobby/join/`: `{ "ip": "127.0.0.1" }` メインメニューからローカルロビーへ参加
+- `POST /debug/game/start/`: ロビーからゲーム開始（役職予約がある場合、参加プレイヤー全員分の割り当てが揃っていなければ `412` エラー）
+- `POST /debug/game/end/`: 進行中ゲームを強制終了
+- `POST /debug/game/return-lobby/`: リザルト画面からロビーへ復帰
+- `POST /debug/dummies/spawn/`: `{ "count": 4, "prefix": "Bot_" }` または `{ "names": ["A", "B"] }`
+
+### 役職予約（ゲーム開始時割り当て）
+- `GET /debug/roles/assign/`: 現在の予約を取得
+- `POST /debug/roles/assign/`: 次回ゲーム開始時の役職割り当てを予約（指定した ExR 役職のオプション値が未設定の場合、およびコンビ役職の同グループ必要メンバーが揃っていない場合は `400` エラー）
+  ```json
+  {
+    "clearAfterAssign": true,
+    "assignments": [
+      { "playerId": 0, "soloRoleId": "Sheriff" },
+      { "playerId": 1, "combinationType": "Lover", "combinationRoleId": "Lover", "groupId": 1, "anotherRoleId": "Sheriff" },
+      { "playerId": 2, "combinationType": "Lover", "combinationRoleId": "Lover", "groupId": 1 },
+      { "playerId": 3, "vanillaRole": "Impostor" }
+    ]
+  }
+  ```
+- `DELETE /debug/roles/assign/`: 予約クリア
+
+### キー配置取得 & キーボード入力エミュレート
+- `GET /debug/input/keybindings/`: バニラ (Rewired) と ExR アビリティの現在のキー配置を動的取得
+- `POST /debug/input/key/`: `{ "action": "PrimaryAbility", "mode": "tap" }` または `{ "key": "F", "mode": "hold", "durationSeconds": 1.0 }`
+- `POST /debug/input/move/`:
+  - 方向移動: `{ "keys": ["W", "D"], "durationSeconds": 1.5 }` または `{ "x": 1, "y": 0, "durationSeconds": 1.0 }`
+  - 目標歩行: `{ "mode": "walk_to", "targetX": 1.0, "targetY": -2.0, "stopDistance": 0.2, "timeoutSeconds": 5.0 }`
+- `POST /debug/input/stop/`: 全仮想キーと移動エミュレートを停止
+- `GET /debug/input/state/`: 現在の移動・押下中キー状態を取得
+- `POST /debug/input/meeting-button/`: `{ "targetPlayerId": 1, "action": "select" | "confirm" | "cancel" | "ability", "buttonName": null }` 会議の `PlayerVoteArea` 選択および展開ボタン押下をエミュレート
+
+### デバッグ補助操作
+- `POST /debug/player/teleport/`: `{ "playerId": 0, "x": 0.0, "y": 0.0 }` または `{ "targetPlayerId": 1 }`
+- `POST /debug/action/ability/`: `{ "slot": "PrimaryAbility", "setCooldown": 0.0 }`（`setCooldown` 省略時は `HotKey` タップ）
+- `POST /debug/action/force-kill/`: `{ "killerId": 0, "targetId": 1, "unchecked": true, "useButton": false }`（`useButton: true` でキルボタン `DoClick()` 経由実行）
+- `POST /debug/action/report/`: `{ "emergency": true }` / `{ "targetPlayerId": 1 }` / `{}` (最寄り)
+- `POST /debug/action/vote/`: `{ "voterId": 0, "targetPlayerId": 1, "skip": false }`
+- `POST /debug/meeting/proceed/`: 会議 `Results` 状態から進行（終了）
+- `POST /debug/action/task/`: `{ "playerId": 0, "completeAll": true }`
+- `POST /debug/action/vent/`: `{ "action": "enter", "ventId": 0 }`
+- `POST /debug/action/sabotage/`: `{ "action": "repair_all" }` または `{ "action": "trigger", "systemType": "Reactor", "data": 128 }`
