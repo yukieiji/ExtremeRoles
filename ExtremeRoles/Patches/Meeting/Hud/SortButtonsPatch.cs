@@ -10,7 +10,6 @@ using ExtremeRoles.Extension.Vector;
 using ExtremeRoles.GameMode;
 using ExtremeRoles.Module.Event;
 using ExtremeRoles.Module.Interface;
-using ExtremeRoles.Module.Meeting;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Module.SystemType.OnemanMeetingSystem;
 using ExtremeRoles.Module.SystemType.Roles;
@@ -125,8 +124,7 @@ public static class MeetingHudSortButtonsPatch
 
 			EventManager.Instance.Register(subscriber, ModEvent.VisualUpdate);
 
-			if (system is not null &&
-				!MeetingPlayerBlockChecker.IsBlocked(pva))
+			if (system is not null)
 			{
 				system.AddHand(pva);
 			}
