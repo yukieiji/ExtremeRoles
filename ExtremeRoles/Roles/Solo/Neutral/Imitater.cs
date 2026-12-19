@@ -1,4 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
+
+using AmongUs.GameOptions;
 using UnityEngine;
 
 using ExtremeRoles.Extension.Manager;
@@ -11,9 +13,9 @@ using ExtremeRoles.Patches.Button;
 using ExtremeRoles.Resources;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.API.Extension.Neutral;
+using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.API.Interface.Ability;
-using ExtremeRoles.Roles.API.Extension.State;
 
 #nullable enable
 
@@ -180,15 +182,29 @@ public sealed class Imitater :
 			}
 			else if (inheritedRole.IsImpostor())
 			{
-				mng.SetRole(imitaterPlayer, AmongUs.GameOptions.RoleTypes.Impostor);
+				mng.SetRole(imitaterPlayer, RoleTypes.Impostor);
 			}
 			else
 			{
-				mng.SetRole(imitaterPlayer, AmongUs.GameOptions.RoleTypes.Crewmate);
+				mng.SetRole(imitaterPlayer, RoleTypes.Crewmate);
 			}
 		}
 
-		var newRole = inheritedRole.Clone();
+		SingleRoleBase newRole;
+		if (inheritedRole is VanillaRoleWrapper inheritedVanillaRole)
+		{
+			newRole = new VanillaRoleWrapper(inheritedVanillaRole.VanilaRoleId);
+		}
+		else
+		{
+			newRole = inheritedRole.Clone();
+		}
+
+		if (newRole is MultiAssignRoleBase multiAssignRole)
+		{
+			multiAssignRole.AnotherRole = null;
+			multiAssignRole.CanHasAnotherRole = false;
+		}
 
 		var localPlayer = PlayerControl.LocalPlayer;
 
@@ -243,9 +259,10 @@ public sealed class Imitater :
 		{
 			return true;
 		}
+		RoleTypes roleType = targetRole.IsImpostor() ? RoleTypes.Impostor : RoleTypes.Crewmate;
 		foreach (var combRole in ExtremeRoleManager.CombRole.Values)
 		{
-			role = combRole.GetRole(intedId, AmongUs.GameOptions.RoleTypes.Crewmate);
+			role = combRole.GetRole(intedId, roleType);
 			if (role is not null)
 			{
 				return true;
