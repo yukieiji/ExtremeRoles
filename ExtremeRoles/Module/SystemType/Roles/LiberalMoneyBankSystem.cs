@@ -39,6 +39,8 @@ public class LiberalMoneyBankSystem(ILiberalOptionLoader option) : IDirtableSyst
 
 		public void Serialize(MessageWriter writer)
 		{
+			writer.Write(this.PlayerId);
+			writer.Write((byte)this.Reason);
 			writer.Write(this.Money);
 			writer.Write(this.Boost);
 		}
