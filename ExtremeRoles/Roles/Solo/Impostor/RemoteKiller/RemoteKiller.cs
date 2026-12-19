@@ -5,6 +5,7 @@ using ExtremeRoles.Module;
 using ExtremeRoles.Module.Ability;
 using ExtremeRoles.Module.Ability.AutoActivator;
 using ExtremeRoles.Module.CustomOption.Factory;
+using ExtremeRoles.Module.Event;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Resources;
@@ -136,6 +137,7 @@ public sealed class RemoteKillerRole :
 		}
 
 		remoteKiller.statusModel?.SetPurging(ops is RemoteKillerRpc.PurgeStart);
+		EventManager.Instance.Invoke(ModEvent.VisualUpdate);
 	}
 
 	public void CreateAbility()
