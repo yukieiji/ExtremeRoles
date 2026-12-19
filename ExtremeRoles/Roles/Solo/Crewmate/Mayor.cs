@@ -40,7 +40,7 @@ public sealed class Mayor :
 
 	public void CreateAbility()
 	{
-		this.CreateActivatingAbilityCountButton(
+		this.CreateAbilityCountButton(
 			"mayorReveal",
 			UnityObjectLoader.LoadFromResources(ExtremeRoleId.Mayor));
 		this.Button?.SetLabelToCrewmate();
@@ -95,7 +95,7 @@ public sealed class Mayor :
 		}
 		else if (localId == targetId)
 		{
-			role.ShowPopUp(key, Tr.GetString("mayorRevealToTarget", mayorPlayer.Data.DefaultOutfit.PlayerName), 7.5f);
+			role.ShowPopUp(key, Tr.GetString("mayorRevealToTarget", mayorPlayer.Data.DefaultOutfit.PlayerName, Tr.GetString(ExtremeRoleId.Mayor.ToString())), 7.5f);
 		}
 	}
 

@@ -20,6 +20,7 @@ using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.Combination;
 using ExtremeRoles.Resources;
 using ExtremeRoles.Performance;
+using ExtremeRoles.Roles.Solo;
 using ExtremeRoles.Roles.Solo.Crewmate;
 using ExtremeRoles.Roles.Solo.Impostor;
 
@@ -55,6 +56,11 @@ public class ItakoRoleTests
 		eventManagerField?.SetValue(null, new ExtremeRoles.Module.Event.EventManager());
 
 		ExtremeRoleManager.GameRole.Clear();
+
+		if (ExtremeRoles.GameMode.ExtremeGameModeManager.Instance == null)
+		{
+			ExtremeRoles.GameMode.ExtremeGameModeManager.Create(GameModes.Normal);
+		}
 
 		var clientMock = MockSetupHelper.SetupAmongUsClientMock();
 		var mockWriter = new Mock<MessageWriter>(IntPtr.Zero);
@@ -417,5 +423,72 @@ public class ItakoRoleTests
 		var mockHud = MockSetupHelper.SetupDestroyableSingletonMock<HudManager>();
 		mockHud.SetupGet(h => h.KillButton).Returns(mockKillButton.Object);
 		mockHud.SetupGet(h => h.UseButton).Returns(mockUseButton.Object);
+	}
+
+	[Fact]
+	public void TryGetExtractInheritedRole_WhenVanillaCrewmate_ReturnsTrueAndVanillaRole()
+	{
+		// Arrange
+		var targetRole = new VanillaRoleWrapper(RoleTypes.Crewmate);
+
+		// Act
+		bool result = ItakoRole.TryGetExtractInheritedRole(targetRole, out var extractedRole);
+
+		// Assert
+		Assert.True(result);
+		Assert.Same(targetRole, extractedRole);
+	}
+
+	[Fact]
+	public void InheritTargetRole_WhenTargetIsVanillaCrewmate_AssignsNewVanillaRoleWithItakoAsAnotherRole()
+	{
+		// Arrange
+		const byte itakoId = 1;
+		const byte targetId = 2;
+		var mockLocalPlayer = MockSetupHelper.SetupPlayerControlMocks();
+		mockLocalPlayer.SetupGet(p => p.PlayerId).Returns((byte)0);
+
+		var itako = new ItakoRole();
+		var targetRole = new VanillaRoleWrapper(RoleTypes.Crewmate);
+		ExtremeRoleManager.GameRole[itakoId] = itako;
+		ExtremeRoleManager.GameRole[targetId] = targetRole;
+
+		// Act
+		ItakoRole.InheritTargetRole(itakoId, targetId);
+
+		// Assert
+		var assignedRole = ExtremeRoleManager.GameRole[itakoId];
+		var vanillaRole = Assert.IsType<VanillaRoleWrapper>(assignedRole);
+		Assert.NotSame(targetRole, vanillaRole);
+		Assert.Equal(RoleTypes.Crewmate, vanillaRole.VanilaRoleId);
+		Assert.Same(itako, vanillaRole.AnotherRole);
+	}
+
+	[Fact]
+	public void InheritTargetRole_AfterInheritingVanillaRole_WhenInheritingSingleRole_KeepsItakoAsMainRole()
+	{
+		// Arrange
+		const byte itakoId = 1;
+		const byte vanillaTargetId = 2;
+		const byte singleTargetId = 3;
+		var mockLocalPlayer = MockSetupHelper.SetupPlayerControlMocks();
+		mockLocalPlayer.SetupGet(p => p.PlayerId).Returns((byte)0);
+
+		var itako = new ItakoRole();
+		var vanillaTarget = new VanillaRoleWrapper(RoleTypes.Crewmate);
+		var singleTarget = new Sheriff();
+		ExtremeRoleManager.GameRole[itakoId] = itako;
+		ExtremeRoleManager.GameRole[vanillaTargetId] = vanillaTarget;
+		ExtremeRoleManager.GameRole[singleTargetId] = singleTarget;
+
+		// Act
+		ItakoRole.InheritTargetRole(itakoId, vanillaTargetId);
+		ItakoRole.InheritTargetRole(itakoId, singleTargetId);
+
+		// Assert
+		var assignedRole = ExtremeRoleManager.GameRole[itakoId];
+		var assignedItako = Assert.IsType<ItakoRole>(assignedRole);
+		Assert.Same(itako, assignedItako);
+		Assert.IsType<Sheriff>(assignedItako.AnotherRole);
 	}
 }

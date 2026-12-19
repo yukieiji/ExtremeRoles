@@ -109,7 +109,6 @@ public static class MeetingHudSortButtonsPatch
 			player);
 
 		var system = ExtremeGameModeManager.Instance.ShipOption.Meeting.UseRaiseHand ? RaiseHandSystem.Get() : null;
-		var trashMeeting = MonikaTrashSystem.TryGet(out var monikaSystem) ? monikaSystem : null;
 
 		foreach (var pva in __instance.playerStates)
 		{
@@ -125,8 +124,7 @@ public static class MeetingHudSortButtonsPatch
 
 			EventManager.Instance.Register(subscriber, ModEvent.VisualUpdate);
 
-			if (system is not null &&
-				(trashMeeting is null || !trashMeeting.InvalidPlayer(pva)))
+			if (system is not null)
 			{
 				system.AddHand(pva);
 			}

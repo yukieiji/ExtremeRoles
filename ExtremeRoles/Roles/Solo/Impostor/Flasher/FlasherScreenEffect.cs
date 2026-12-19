@@ -49,16 +49,16 @@ public static class FlasherScreenTimeline
 	public const float AfterglowStartAlpha = 0.6f;
 
 	/// <summary>余韻開始時のシェイクの最大振幅</summary>
-	public const float MaxShakeDistance = 1.5f;
+	public const float MaxShakeDistance = 1.45f;
 
 	/// <summary>縦方向の振幅の除数</summary>
-	public const float VerticalShakeDivider = 5.0f;
+	public const float VerticalShakeDivider = 8.5f;
 
 
 	public const float VerticalMaxShakeDistance = MaxShakeDistance / VerticalShakeDivider;
 
-	/// <summary>シェイクの振動数</summary>
-	private const float ShakeFrequency = 25.0f;
+	/// <summary>シェイクを切り替えるステップ間隔（秒）</summary>
+	public const float ShakeStepInterval = 0.15f;
 
 	/// <summary>
 	/// 余韻が終了したかどうかを返す。
@@ -91,19 +91,26 @@ public static class FlasherScreenTimeline
 			return (0.0f, 0.0f);
 		}
 
-		float progress = elapsed / afterglowTime;
-		float decayX = 1.0f - (float)Math.Pow(progress, 6);
-		float decayY = 1.0f - progress;
+		float clampedElapsed = Math.Max(0.0f, elapsed);
+		int step = (int)((clampedElapsed / ShakeStepInterval) + 1e-5f);
+		float quantizedElapsed = step * ShakeStepInterval;
+		float progress = quantizedElapsed / afterglowTime;
 
-		float distanceX = MaxShakeDistance * decayX;
-		float distanceY = VerticalMaxShakeDistance * decayY;
+		float remaining = 1.0f - progress;
+		float decay = remaining * remaining;
 
-		float angle = elapsed * ShakeFrequency;
+		float distanceX = MaxShakeDistance * decay;
+		float distanceY = VerticalMaxShakeDistance * decay;
 
-		// Unityの数学APIを使わないことで、演出の時間軸をテストから検証できるようにする
-		return (
-			(float)Math.Cos(angle) * distanceX,
-			(float)Math.Sin(angle) * distanceY);
+		float signX = (step % 2 == 0) ? 1.0f : -1.0f;
+		float signY = (step % 4) switch
+		{
+			1 => 1.0f,
+			3 => -1.0f,
+			_ => 0.0f,
+		};
+
+		return (signX * distanceX, signY * distanceY);
 	}
 }
 

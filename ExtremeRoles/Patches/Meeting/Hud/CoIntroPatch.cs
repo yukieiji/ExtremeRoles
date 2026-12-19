@@ -1,8 +1,8 @@
 using HarmonyLib;
 
+using ExtremeRoles.Module.Meeting;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Module.SystemType.OnemanMeetingSystem;
-using ExtremeRoles.Module.SystemType.Roles;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.API.Interface;
@@ -62,10 +62,7 @@ public static class MeetingHudCoIntroPatch
 			}
 		}
 		// 会議周りで発動する能力ボタンの位置を調整
-		if ((
-				!MonikaTrashSystem.TryGet(out var monikaSystem) ||
-				!monikaSystem.InvalidPlayer(PlayerControl.LocalPlayer.PlayerId)
-			) &&
+		if (!MeetingPlayerBlockChecker.IsBlocked(PlayerControl.LocalPlayer) &&
 			ExtremeSystemTypeManager.Instance.ExistSystem(ExtremeSystemType.RaiseHandSystem) &&
 			__instance.__4__this.MeetingAbilityButton != null)
 		{

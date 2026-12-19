@@ -43,6 +43,7 @@ public class CombinationRoleAssignDataBuilderTests
         MockGameOptionsManagerget_InstanceHelper.Instance = mockOptionsMgrHelper.Object;
 
         MockSetupHelper.SetupOptionManager();
+        ExtremeRoleManager.CreateCombinationRoleOptions();
 
         if (ExtremeGameModeManager.Instance == null)
         {
@@ -225,5 +226,263 @@ public class CombinationRoleAssignDataBuilderTests
         builder.Build(prepData);
 
         Assert.Empty(playerRoleAssignData.Data);
+    }
+
+    private static void SetupMultiAssignOption(CombinationRoleType combType, bool isMultiAssign)
+    {
+        if (OptionManager.Instance.TryGetCategory(
+                OptionTab.CombinationTab,
+                ExtremeRoleManager.GetCombRoleGroupId(combType),
+                out var cate))
+        {
+            var option = cate.Get((int)CombinationRoleCommonOption.IsMultiAssign);
+            option.Selection = isMultiAssign ? 1 : 0;
+        }
+    }
+
+    [Fact]
+    public void Build_NeutralCombRoleWithMultiAssign_DoesNotAssignToVanillaCrewmateAdditionalRole()
+    {
+        // Arrange
+        PlayerCache.RemovePlayerControl(_ => true);
+        var pc1 = CreateMockPlayerControl(1, RoleTypes.Engineer);
+        var pc2 = CreateMockPlayerControl(2, RoleTypes.Scientist);
+        var pc3 = CreateMockPlayerControl(3, RoleTypes.Impostor);
+        PlayerCache.AddPlayerControl(pc1);
+        PlayerCache.AddPlayerControl(pc2);
+        PlayerCache.AddPlayerControl(pc3);
+
+        byte combType = (byte)CombinationRoleType.HeroAca;
+        SetupMultiAssignOption(CombinationRoleType.HeroAca, true);
+        var combManager = ExtremeRoleManager.CombRole[combType];
+        combManager.Initialize();
+
+        var mockRoleProvider = new Mock<IVanillaRoleProvider>();
+        mockRoleProvider.SetupGet(x => x.AllCrewmate).Returns(new HashSet<RoleTypes> { RoleTypes.Crewmate, RoleTypes.Engineer, RoleTypes.Scientist });
+        mockRoleProvider.SetupGet(x => x.AllImpostor).Returns(new HashSet<RoleTypes> { RoleTypes.Impostor });
+
+        var mockAssignData = new Mock<IVanillaRolePlayerAssignDataProvider>();
+        mockAssignData.SetupGet(x => x.Data).Returns(new List<VanillaRolePlayerAssignData>
+        {
+            new VanillaRolePlayerAssignData(1, "Player1", RoleTypes.Engineer),
+            new VanillaRolePlayerAssignData(2, "Player2", RoleTypes.Scientist),
+            new VanillaRolePlayerAssignData(3, "Player3", RoleTypes.Impostor)
+        });
+
+        var playerRoleAssignData = new PlayerRoleAssignData(mockRoleProvider.Object, mockAssignData.Object);
+        var combSpawnData = new Dictionary<byte, CombinationRoleSpawnData>
+        {
+            { combType, new CombinationRoleSpawnData(combManager, 1, 100, 10, true) }
+        };
+
+        var mockSpawnData = new Mock<ISpawnDataManager>();
+        mockSpawnData.SetupGet(x => x.CurrentCombRoleSpawnData).Returns(combSpawnData);
+
+        var mockLimiter = new Mock<ISpawnLimiter>();
+        mockLimiter.Setup(x => x.CanSpawn(It.IsAny<ExtremeRoleType>(), It.IsAny<int>())).Returns(true);
+
+        var prepData = new PreparationData(playerRoleAssignData, mockSpawnData.Object, mockLimiter.Object);
+        var builder = new CombinationRoleAssignDataBuilder();
+
+        // Act
+        builder.Build(prepData);
+
+        // Assert
+        Assert.DoesNotContain(
+            playerRoleAssignData.Data,
+            a => a.RoleId == (int)ExtremeRoleId.Vigilante);
+        Assert.Contains(
+            playerRoleAssignData.Data,
+            a => a.RoleId == (int)ExtremeRoleId.Hero);
+        Assert.Contains(
+            playerRoleAssignData.Data,
+            a => a.RoleId == (int)ExtremeRoleId.Villain);
+    }
+
+    [Fact]
+    public void Build_NeutralCombRoleWithMultiAssign_AssignsOnlyToDefaultCrewmate()
+    {
+        // Arrange
+        PlayerCache.RemovePlayerControl(_ => true);
+        var pc1 = CreateMockPlayerControl(1, RoleTypes.Engineer);
+        var pc2 = CreateMockPlayerControl(2, RoleTypes.Crewmate);
+        var pc3 = CreateMockPlayerControl(3, RoleTypes.Crewmate);
+        var pc4 = CreateMockPlayerControl(4, RoleTypes.Impostor);
+        PlayerCache.AddPlayerControl(pc1);
+        PlayerCache.AddPlayerControl(pc2);
+        PlayerCache.AddPlayerControl(pc3);
+        PlayerCache.AddPlayerControl(pc4);
+
+        byte combType = (byte)CombinationRoleType.HeroAca;
+        SetupMultiAssignOption(CombinationRoleType.HeroAca, true);
+        var combManager = ExtremeRoleManager.CombRole[combType];
+        combManager.Initialize();
+
+        var mockRoleProvider = new Mock<IVanillaRoleProvider>();
+        mockRoleProvider.SetupGet(x => x.AllCrewmate).Returns(new HashSet<RoleTypes> { RoleTypes.Crewmate, RoleTypes.Engineer });
+        mockRoleProvider.SetupGet(x => x.AllImpostor).Returns(new HashSet<RoleTypes> { RoleTypes.Impostor });
+
+        var mockAssignData = new Mock<IVanillaRolePlayerAssignDataProvider>();
+        mockAssignData.SetupGet(x => x.Data).Returns(new List<VanillaRolePlayerAssignData>
+        {
+            new VanillaRolePlayerAssignData(1, "Player1", RoleTypes.Engineer),
+            new VanillaRolePlayerAssignData(2, "Player2", RoleTypes.Crewmate),
+            new VanillaRolePlayerAssignData(3, "Player3", RoleTypes.Crewmate),
+            new VanillaRolePlayerAssignData(4, "Player4", RoleTypes.Impostor)
+        });
+
+        var playerRoleAssignData = new PlayerRoleAssignData(mockRoleProvider.Object, mockAssignData.Object);
+        var combSpawnData = new Dictionary<byte, CombinationRoleSpawnData>
+        {
+            { combType, new CombinationRoleSpawnData(combManager, 1, 100, 10, true) }
+        };
+
+        var mockSpawnData = new Mock<ISpawnDataManager>();
+        mockSpawnData.SetupGet(x => x.CurrentCombRoleSpawnData).Returns(combSpawnData);
+
+        var mockLimiter = new Mock<ISpawnLimiter>();
+        mockLimiter.Setup(x => x.CanSpawn(It.IsAny<ExtremeRoleType>(), It.IsAny<int>())).Returns(true);
+
+        var prepData = new PreparationData(playerRoleAssignData, mockSpawnData.Object, mockLimiter.Object);
+        var builder = new CombinationRoleAssignDataBuilder();
+
+        // Act
+        builder.Build(prepData);
+
+        // Assert
+        Assert.Contains(
+            playerRoleAssignData.Data,
+            a => a is PlayerToCombRoleAssignData comb &&
+                comb.RoleId == (int)ExtremeRoleId.Vigilante &&
+                comb.AmongUsRoleId == (byte)RoleTypes.Crewmate);
+        Assert.DoesNotContain(
+            playerRoleAssignData.Data,
+            a => a.PlayerId == 1 && a.RoleId == (int)ExtremeRoleId.Vigilante);
+    }
+
+    [Fact]
+    public void Build_CrewmateCombRoleWithMultiAssign_AssignsToVanillaCrewmateAdditionalRole()
+    {
+        // Arrange
+        PlayerCache.RemovePlayerControl(_ => true);
+        var pc1 = CreateMockPlayerControl(1, RoleTypes.Engineer);
+        var pc2 = CreateMockPlayerControl(2, RoleTypes.Scientist);
+        PlayerCache.AddPlayerControl(pc1);
+        PlayerCache.AddPlayerControl(pc2);
+
+        byte combType = (byte)CombinationRoleType.Lover;
+        SetupMultiAssignOption(CombinationRoleType.Lover, true);
+
+        var combManager = ExtremeRoleManager.CombRole[combType];
+        combManager.Initialize();
+
+        var mockRoleProvider = new Mock<IVanillaRoleProvider>();
+        mockRoleProvider.SetupGet(x => x.AllCrewmate).Returns(new HashSet<RoleTypes> { RoleTypes.Crewmate, RoleTypes.Engineer, RoleTypes.Scientist });
+        mockRoleProvider.SetupGet(x => x.AllImpostor).Returns(new HashSet<RoleTypes>());
+
+        var mockAssignData = new Mock<IVanillaRolePlayerAssignDataProvider>();
+        mockAssignData.SetupGet(x => x.Data).Returns(new List<VanillaRolePlayerAssignData>
+        {
+            new VanillaRolePlayerAssignData(1, "Player1", RoleTypes.Engineer),
+            new VanillaRolePlayerAssignData(2, "Player2", RoleTypes.Scientist)
+        });
+
+        var playerRoleAssignData = new PlayerRoleAssignData(mockRoleProvider.Object, mockAssignData.Object);
+        var combSpawnData = new Dictionary<byte, CombinationRoleSpawnData>
+        {
+            { combType, new CombinationRoleSpawnData(combManager, 1, 100, 10, true) }
+        };
+
+        var mockSpawnData = new Mock<ISpawnDataManager>();
+        mockSpawnData.SetupGet(x => x.CurrentCombRoleSpawnData).Returns(combSpawnData);
+
+        var mockLimiter = new Mock<ISpawnLimiter>();
+        mockLimiter.Setup(x => x.CanSpawn(It.IsAny<ExtremeRoleType>(), It.IsAny<int>())).Returns(true);
+
+        var prepData = new PreparationData(playerRoleAssignData, mockSpawnData.Object, mockLimiter.Object);
+        var builder = new CombinationRoleAssignDataBuilder();
+
+        // Act
+        builder.Build(prepData);
+
+        // Assert
+        Assert.Equal(2, playerRoleAssignData.Data.Count);
+        Assert.Contains(
+            playerRoleAssignData.Data,
+            a => a is PlayerToCombRoleAssignData comb && comb.PlayerId == 1 && comb.CombTypeId == combType);
+        Assert.Contains(
+            playerRoleAssignData.Data,
+            a => a is PlayerToCombRoleAssignData comb && comb.PlayerId == 2 && comb.CombTypeId == combType);
+    }
+
+    [Fact]
+    public void Build_HeroAcaWithMultiAssignAndSingleDefaultCrewmateFirst_AssignsVigilanteWithoutMissing()
+    {
+        // Arrange
+        PlayerCache.RemovePlayerControl(_ => true);
+        var pc1 = CreateMockPlayerControl(1, RoleTypes.Crewmate);
+        var pc2 = CreateMockPlayerControl(2, RoleTypes.Engineer);
+        var pc3 = CreateMockPlayerControl(3, RoleTypes.Scientist);
+        var pc4 = CreateMockPlayerControl(4, RoleTypes.Impostor);
+        PlayerCache.AddPlayerControl(pc1);
+        PlayerCache.AddPlayerControl(pc2);
+        PlayerCache.AddPlayerControl(pc3);
+        PlayerCache.AddPlayerControl(pc4);
+
+        byte combType = (byte)CombinationRoleType.HeroAca;
+        SetupMultiAssignOption(CombinationRoleType.HeroAca, true);
+
+        var combManager = ExtremeRoleManager.CombRole[combType];
+        combManager.Initialize();
+
+        var mockRoleProvider = new Mock<IVanillaRoleProvider>();
+        mockRoleProvider.SetupGet(x => x.AllCrewmate).Returns(new HashSet<RoleTypes> { RoleTypes.Crewmate, RoleTypes.Engineer, RoleTypes.Scientist });
+        mockRoleProvider.SetupGet(x => x.AllImpostor).Returns(new HashSet<RoleTypes> { RoleTypes.Impostor });
+
+        var mockAssignData = new Mock<IVanillaRolePlayerAssignDataProvider>();
+        mockAssignData.SetupGet(x => x.Data).Returns(new List<VanillaRolePlayerAssignData>
+        {
+            new VanillaRolePlayerAssignData(1, "Player1", RoleTypes.Crewmate),
+            new VanillaRolePlayerAssignData(2, "Player2", RoleTypes.Engineer),
+            new VanillaRolePlayerAssignData(3, "Player3", RoleTypes.Scientist),
+            new VanillaRolePlayerAssignData(4, "Player4", RoleTypes.Impostor)
+        });
+
+        var playerRoleAssignData = new PlayerRoleAssignData(mockRoleProvider.Object, mockAssignData.Object);
+        var combSpawnData = new Dictionary<byte, CombinationRoleSpawnData>
+        {
+            { combType, new CombinationRoleSpawnData(combManager, 1, 100, 10, true) }
+        };
+
+        var mockSpawnData = new Mock<ISpawnDataManager>();
+        mockSpawnData.SetupGet(x => x.CurrentCombRoleSpawnData).Returns(combSpawnData);
+
+        var mockLimiter = new Mock<ISpawnLimiter>();
+        mockLimiter.Setup(x => x.CanSpawn(It.IsAny<ExtremeRoleType>(), It.IsAny<int>())).Returns(true);
+
+        var prepData = new PreparationData(playerRoleAssignData, mockSpawnData.Object, mockLimiter.Object);
+        var builder = new CombinationRoleAssignDataBuilder();
+
+        // Act
+        builder.Build(prepData);
+
+        // Assert
+        Assert.Equal(3, playerRoleAssignData.Data.Count);
+        Assert.Contains(
+            playerRoleAssignData.Data,
+            a => a is PlayerToCombRoleAssignData comb &&
+                comb.RoleId == (int)ExtremeRoleId.Vigilante &&
+                comb.PlayerId == 1 &&
+                comb.AmongUsRoleId == (byte)RoleTypes.Crewmate);
+        Assert.Contains(
+            playerRoleAssignData.Data,
+            a => a is PlayerToCombRoleAssignData comb &&
+                comb.RoleId == (int)ExtremeRoleId.Hero &&
+                (comb.PlayerId == 2 || comb.PlayerId == 3));
+        Assert.Contains(
+            playerRoleAssignData.Data,
+            a => a is PlayerToCombRoleAssignData comb &&
+                comb.RoleId == (int)ExtremeRoleId.Villain &&
+                comb.PlayerId == 4);
     }
 }

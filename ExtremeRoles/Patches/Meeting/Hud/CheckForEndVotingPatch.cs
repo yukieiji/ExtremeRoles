@@ -1,16 +1,16 @@
-using System.Text;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 
 using HarmonyLib;
 
-using ExtremeRoles.Roles;
-using ExtremeRoles.Roles.API.Interface;
-using ExtremeRoles.Module.SystemType.OnemanMeetingSystem;
-using ExtremeRoles.Module.SystemType.Roles;
-using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.GameMode;
 using ExtremeRoles.Helper;
+using ExtremeRoles.Module.Meeting;
+using ExtremeRoles.Module.SystemType;
+using ExtremeRoles.Module.SystemType.OnemanMeetingSystem;
+using ExtremeRoles.Roles;
+using ExtremeRoles.Roles.API.Interface;
 
 namespace ExtremeRoles.Patches.Meeting.Hud;
 
@@ -117,13 +117,31 @@ public static class MeetingHudCheckForEndVotingPatch
 		return result;
 	}
 
+	internal static bool IsAllPlayerVoted(IEnumerable<PlayerVoteArea> playerStates)
+	{
+		foreach (var ps in playerStates)
+		{
+			if (ps == null)
+			{
+				continue;
+			}
+
+			if (!(
+					ps.AmDead ||
+					ps.DidVote ||
+					MeetingPlayerBlockChecker.IsBlocked(ps)
+				))
+			{
+				return false;
+			}
+		}
+
+		return true;
+	}
+
 	private static void normalMeetingVote(MeetingHud instance)
 	{
-		var trashMeeting = MonikaTrashSystem.TryGet(out var monikaSystem) ? monikaSystem : null;
-		if (!instance.playerStates.All(
-				(PlayerVoteArea ps) =>
-					ps.AmDead || ps.DidVote ||
-					(trashMeeting is not null && trashMeeting.InvalidPlayer(ps))))
+		if (!IsAllPlayerVoted(instance.playerStates))
 		{
 			return;
 		}

@@ -182,7 +182,7 @@ public sealed class ItakoRole :
 			ExtremeRoleManager.TryGetSafeCastedRole<ItakoRole>(itakoPlayerId, out var itakoRole) &&
 			TryGetExtractInheritedRole(targetRole, out var inheritedRole))
 		{
-			clonedNewRole(itakoRole, itakoPlayerId, targetRole);
+			clonedNewRole(itakoRole, itakoPlayerId, inheritedRole);
 		}
 	}
 
@@ -192,6 +192,12 @@ public sealed class ItakoRole :
 		{
 			role = null;
 			return false;
+		}
+
+		if (targetRole is VanillaRoleWrapper vanillaWrapper)
+		{
+			role = vanillaWrapper;
+			return true;
 		}
 
 		int intedId = (int)targetRole.Core.Id;
@@ -225,12 +231,23 @@ public sealed class ItakoRole :
 
 		if (inheritedRole is VanillaRoleWrapper vanillaRole)
 		{
-			RoleManager.Instance.SetRole(
-			   Player.GetPlayerControlById(itakoPlayerId),
-			   vanillaRole.VanilaRoleId);
+			var mng = RoleManager.Instance;
+			if (Player.TryGetPlayerControl(itakoPlayerId, out var itakoPlayer) && mng != null)
+			{
+				mng.SetRole(itakoPlayer, vanillaRole.VanilaRoleId);
+			}
 		}
 
-		var newRole = inheritedRole.Clone();
+		SingleRoleBase newRole;
+		if (inheritedRole is VanillaRoleWrapper inheritedVanillaRole)
+		{
+			newRole = new VanillaRoleWrapper(inheritedVanillaRole.VanilaRoleId);
+		}
+		else
+		{
+			newRole = inheritedRole.Clone();
+		}
+
 		var localPlayer = PlayerControl.LocalPlayer;
 
 		if (localPlayer != null &&
@@ -253,6 +270,7 @@ public sealed class ItakoRole :
 
 		if (newRole is MultiAssignRoleBase multiAssignRole)
 		{
+			multiAssignRole.AnotherRole = null;
 			multiAssignRole.CanHasAnotherRole = true;
 			ExtremeRoleManager.SetNewRole(itakoPlayerId, newRole);
 			ExtremeRoleManager.SetNewAnothorRole(itakoPlayerId, multiItako);
@@ -260,6 +278,7 @@ public sealed class ItakoRole :
 		else
 		{
 			multiItako.CanHasAnotherRole = true;
+			ExtremeRoleManager.SetNewRole(itakoPlayerId, multiItako);
 			ExtremeRoleManager.SetNewAnothorRole(itakoPlayerId, newRole);
 		}
 

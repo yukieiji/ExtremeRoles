@@ -147,6 +147,11 @@ public class PlayerVoteAreaSelectPatchBodyTests : IDisposable
 				.Returns((byte)MonikaTrashSystem.Ops.ClearTrash);
 			currentMonika.UpdateSystem(null!, rClear.Object);
 		}
+
+		if (BlackmailerSystem.TryGet(out var currentBlackmailer))
+		{
+			currentBlackmailer.Reset(ResetTiming.MeetingEnd);
+		}
 	}
 
 	private static void SetupGameOptionsManagerMock()
@@ -546,6 +551,44 @@ public class PlayerVoteAreaSelectPatchBodyTests : IDisposable
 			.Returns((byte)MonikaTrashSystem.Ops.AddTrash)
 			.Returns((byte)0);
 		monikaSystem.UpdateSystem(null!, rAdd.Object);
+
+		var role = new DummySingleRole(RoleCore.BuildCrewmate(ExtremeRoleId.Bait, Color.white));
+		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
+		mockRoleContainer.Setup(r => r.GetLocalPlayerRole()).Returns(role);
+
+		var mockContext = new Mock<IGameContext>();
+		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
+
+		var patchBody = new PlayerVoteAreaSelectPatchBody(mockProgress.Object, mockRuntime.Object, mockObjectProvider.Object, mockLogger.Object);
+		var (pva, _, _) = CreateMockPlayerVoteArea(playerId: 1);
+
+		// Act
+		bool result = patchBody.TryGetMeetingButton(pva, mockContext.Object, out var buttonEnumerable);
+
+		// Assert
+		Assert.False(result);
+		Assert.Null(buttonEnumerable);
+	}
+
+	[Fact]
+	public void TryGetMeetingButton_WhenBlackmailed_ReturnsFalseAndNullResult()
+	{
+		// Arrange
+		var mockProgress = new Mock<IGameProgress>();
+		var mockRuntime = new Mock<IGameRuntime>();
+		var mockObjectProvider = new Mock<IIl2CppObjectProvider>();
+		var mockLogger = new Mock<IModLogger>();
+
+		var localPlayer = MockSetupHelper.SetupPlayerControlMocks();
+		localPlayer.SetupGet(p => p.PlayerId).Returns(0);
+
+		var blackmailerSystem = BlackmailerSystem.GetOrRegister();
+		var rAdd = new Mock<MessageReader>();
+		rAdd.SetupSequence(r => r.ReadByte())
+			.Returns((byte)BlackmailerSystem.Ops.AddBlackmail)
+			.Returns((byte)1)
+			.Returns((byte)0);
+		blackmailerSystem.UpdateSystem(null!, rAdd.Object);
 
 		var role = new DummySingleRole(RoleCore.BuildCrewmate(ExtremeRoleId.Bait, Color.white));
 		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
