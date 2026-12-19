@@ -144,13 +144,26 @@ public class ModdedShapeShifterMinigame(IntPtr ptr) : Minigame(ptr)
 
 	protected void Hide()
 	{
-		this.action?.Invoke();
+		invokeCloseAction();
 		this.AbstractClose();
 	}
 
 	public void OnDisable()
 	{
 		ControllerManager.Instance.CloseOverlayMenu(base.name);
+	}
+
+	public void OnDestroy()
+	{
+		invokeCloseAction();
+	}
+
+	[HideFromIl2Cpp]
+	private void invokeCloseAction()
+	{
+		var closeAction = this.action;
+		this.action = null;
+		closeAction?.Invoke();
 	}
 
 	[HideFromIl2Cpp]
