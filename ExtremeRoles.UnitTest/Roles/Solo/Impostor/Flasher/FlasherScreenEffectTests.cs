@@ -71,26 +71,40 @@ public sealed class FlasherScreenEffectTests
 	}
 
 	[Fact]
-	public void GetAfterglowShakeOffset_HorizontalUsesPowerCurveAndVerticalIsScaledLinear()
+	public void GetAfterglowShakeOffset_StaysConstantWithinSameStep()
 	{
 		// Arrange
-		const float AfterglowTime = 1.0f;
-		const float Elapsed = 0.5f; // progress = 0.5
-		float progress = Elapsed / AfterglowTime;
+		const float AfterglowTime = 1.5f;
+
+		// Act
+		(float X, float Y) first =
+			FlasherScreenTimeline.GetAfterglowShakeOffset(0.15f, AfterglowTime);
+		(float X, float Y) second =
+			FlasherScreenTimeline.GetAfterglowShakeOffset(0.20f, AfterglowTime);
+
+		// Assert
+		Assert.Equal(first.X, second.X, 3);
+		Assert.Equal(first.Y, second.Y, 3);
+	}
+
+	[Theory]
+	[InlineData(0.0f, 1.5f, 1.0f, 0.0f)]
+	[InlineData(0.15f, 1.5f, -1.0f, 1.0f)]
+	[InlineData(0.30f, 1.5f, 1.0f, 0.0f)]
+	[InlineData(0.45f, 1.5f, -1.0f, -1.0f)]
+	public void GetAfterglowShakeOffset_StepsWithQuadraticDecayAndAlternatingDirections(
+		float elapsed, float afterglowTime, float expectedSignX, float expectedSignY)
+	{
+		// Arrange
+		float progress = elapsed / afterglowTime;
+		float remaining = 1.0f - progress;
+		float expectedDecay = remaining * remaining;
+		float expectedX = expectedSignX * FlasherScreenTimeline.MaxShakeDistance * expectedDecay;
+		float expectedY = expectedSignY * FlasherScreenTimeline.VerticalMaxShakeDistance * expectedDecay;
 
 		// Act
 		(float X, float Y) offset =
-			FlasherScreenTimeline.GetAfterglowShakeOffset(Elapsed, AfterglowTime);
-
-		// Expected
-		float expectedDecayX = 1.0f - (float)System.Math.Pow(progress, 6); // 1 - 0.5^6 = 0.984375
-		float expectedDecayY = 1.0f - progress; // 0.5
-		float expectedDistanceX = FlasherScreenTimeline.MaxShakeDistance * expectedDecayX;
-		float expectedDistanceY = (FlasherScreenTimeline.MaxShakeDistance / FlasherScreenTimeline.VerticalShakeDivider) * expectedDecayY;
-
-		float angle = Elapsed * 25.0f;
-		float expectedX = (float)System.Math.Cos(angle) * expectedDistanceX;
-		float expectedY = (float)System.Math.Sin(angle) * expectedDistanceY;
+			FlasherScreenTimeline.GetAfterglowShakeOffset(elapsed, afterglowTime);
 
 		// Assert
 		Assert.Equal(expectedX, offset.X, 3);
@@ -98,22 +112,23 @@ public sealed class FlasherScreenEffectTests
 	}
 
 	[Fact]
-	public void GetAfterglowShakeOffset_DecaysOverTime()
+	public void GetAfterglowShakeOffset_DecaysRapidlyOverTime()
 	{
 		// Arrange
-		const float AfterglowTime = 1.0f;
+		const float AfterglowTime = 1.5f;
+
+		// Act
 		(float X, float Y) start =
 			FlasherScreenTimeline.GetAfterglowShakeOffset(0.0f, AfterglowTime);
 		(float X, float Y) middle =
-			FlasherScreenTimeline.GetAfterglowShakeOffset(AfterglowTime * 0.5f, AfterglowTime);
-
-		// Act
-		float startDistance = (start.X * start.X) + (start.Y * start.Y);
-		float middleDistance = (middle.X * middle.X) + (middle.Y * middle.Y);
+			FlasherScreenTimeline.GetAfterglowShakeOffset(0.75f, AfterglowTime);
+		float startMagnitude = (float)System.Math.Sqrt((start.X * start.X) + (start.Y * start.Y));
+		float middleMagnitude = (float)System.Math.Sqrt((middle.X * middle.X) + (middle.Y * middle.Y));
+		float ratio = middleMagnitude / startMagnitude;
 
 		// Assert
-		Assert.True(middleDistance < startDistance);
-		Assert.True(middleDistance > 0.0f);
+		Assert.True(middleMagnitude > 0.0f);
+		Assert.True(ratio < 0.30f);
 	}
 
 	[Theory]
