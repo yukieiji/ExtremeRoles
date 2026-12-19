@@ -232,12 +232,12 @@ public static class RPCOperator
 
     public static void CleanDeadBody(byte targetId)
     {
-        DeadBody[] array = UnityEngine.Object.FindObjectsOfType<DeadBody>();
-        for (int i = 0; i < array.Length; ++i)
+        foreach (var deadbody in UnityEngine.Object.FindObjectsOfType<DeadBody>())
         {
-            if (GameData.Instance.GetPlayerById(array[i].ParentId).PlayerId == targetId)
+			if (deadbody != null &&
+				deadbody.ParentId == targetId)
             {
-                UnityEngine.Object.Destroy(array[i].gameObject);
+                Module.CustomMonoBehaviour.DelayDeadbodyCleaner.Clean(deadbody);
                 break;
             }
         }
