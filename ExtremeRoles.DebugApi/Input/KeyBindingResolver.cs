@@ -175,14 +175,30 @@ internal sealed class KeyBindingResolver(ILocalAbilityButtonResolver abilityReso
 		return null;
 	}
 
-	private static IEnumerable<T> enumerateIl2Cpp<T>(Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase source)
+	private static List<T> enumerateIl2Cpp<T>(Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase source)
 		where T : Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase
 	{
-		Il2CppSystem.Collections.IEnumerator enumerator =
-			source.Cast<Il2CppSystem.Collections.IEnumerable>().GetEnumerator();
-		while (enumerator.MoveNext())
+		for (int attempt = 0; attempt < 3; attempt++)
 		{
-			yield return enumerator.Current.Cast<T>();
+			var result = new List<T>();
+			try
+			{
+				Il2CppSystem.Collections.IEnumerator enumerator =
+					source.Cast<Il2CppSystem.Collections.IEnumerable>().GetEnumerator();
+				while (enumerator.MoveNext())
+				{
+					result.Add(enumerator.Current.Cast<T>());
+				}
+				return result;
+			}
+			catch (Il2CppInterop.Runtime.Il2CppException)
+			{
+				if (attempt == 2)
+				{
+					return result;
+				}
+			}
 		}
+		return [];
 	}
 }
