@@ -44,7 +44,7 @@ public sealed class CombinationRoleAssignDataBuilder : IRoleAssignDataBuildBehav
 
 		foreach (var roleListData in shuffledRoleListData)
 		{
-			foreach (var role in roleListData.RoleList)
+			foreach (var role in roleListData.RoleList.OrderBy(getAssignPriority))
 			{
 				VanillaRolePlayerAssignData? removePlayer = null;
 
@@ -211,6 +211,19 @@ public sealed class CombinationRoleAssignDataBuilder : IRoleAssignDataBuildBehav
 		}
 
 		return roleListData;
+	}
+
+	private static int getAssignPriority(MultiAssignRoleBase role)
+	{
+		if (role.IsNeutral())
+		{
+			return 0;
+		}
+		if (!role.CanHasAnotherRole)
+		{
+			return 1;
+		}
+		return 2;
 	}
 
 	private static bool canMulitAssignRoleToPlayer(
