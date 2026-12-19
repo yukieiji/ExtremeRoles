@@ -40,7 +40,7 @@ public sealed class Mayor :
 
 	public void CreateAbility()
 	{
-		this.CreateActivatingAbilityCountButton(
+		this.CreateAbilityCountButton(
 			"mayorReveal",
 			UnityObjectLoader.LoadFromResources(ExtremeRoleId.Mayor));
 		this.Button?.SetLabelToCrewmate();
