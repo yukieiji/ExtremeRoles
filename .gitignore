@@ -389,5 +389,6 @@ TestResults/
 color_palette_debug.png
 /ExtremeRoles/Module/SystemType/KillCoolOffsetSystem.cs
 
-# Local agent rules
+# Local agent rules & skills
 .agents/rules/*.local.md
+.agents/skills/*.local/
