@@ -1,9 +1,9 @@
 using HarmonyLib;
 
-using ExtremeRoles.GameMode;
-using ExtremeRoles.Module.SystemType.OnemanMeetingSystem;
-using ExtremeRoles.Module.SystemType.Roles;
 using ExtremeRoles.Extension.Il2Cpp;
+using ExtremeRoles.GameMode;
+using ExtremeRoles.Module.Meeting;
+using ExtremeRoles.Module.SystemType.OnemanMeetingSystem;
 
 namespace ExtremeRoles.Patches.Meeting.Hud;
 
@@ -45,19 +45,7 @@ public static class MeetingHudSelectPatch
 
 		if (!OnemanMeetingSystemManager.TryGetActiveSystem(out var system))
 		{
-			if (MonikaTrashSystem.TryGet(out var monika) &&
-				monika.InvalidPlayer(localPlayer))
-			{
-				return false;
-			}
-
-			if (BlackmailerSystem.TryGet(out var blackmailerSystem) &&
-				blackmailerSystem.IsBlackmailed(localPlayer))
-			{
-				return false;
-			}
-
-			return true;
+			return !MeetingPlayerBlockChecker.IsBlocked(localPlayer);
 		}
 
 		var gm = GameManager.Instance;

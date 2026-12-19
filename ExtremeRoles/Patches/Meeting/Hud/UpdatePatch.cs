@@ -4,6 +4,7 @@ using UnityEngine;
 using ExtremeRoles.Extension.Player;
 using ExtremeRoles.GameMode;
 using ExtremeRoles.Module;
+using ExtremeRoles.Module.Meeting;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Module.SystemType.OnemanMeetingSystem;
 using ExtremeRoles.Module.SystemType.Roles;
@@ -138,7 +139,7 @@ public static class MeetingHudUpdatePatch
 		{
 
 
-			monikaTrashLayerSystemUpdate(hud);
+			UpdateNormalMeetingButtons(hud);
 			return;
 		}
 
@@ -166,18 +167,15 @@ public static class MeetingHudUpdatePatch
 
 	}
 
-	private static void monikaTrashLayerSystemUpdate(MeetingHud hud)
+	internal static void UpdateNormalMeetingButtons(MeetingHud hud)
 	{
 		var localPlayer = PlayerControl.LocalPlayer;
-		if (!(
-				localPlayer != null &&
-				MonikaTrashSystem.TryGet(out var system) &&
-				system.InvalidPlayer(localPlayer.PlayerId)
-			))
+		if (!MeetingPlayerBlockChecker.IsBlocked(localPlayer))
 		{
 			tryCreateHandRaiseButton();
 			return;
 		}
+
 		hud.SkipVoteButton.gameObject.SetActive(false);
 	}
 
