@@ -1,5 +1,5 @@
 using HarmonyLib;
-using System;
+using Il2CppSystem;
 
 namespace ExtremeRoles.Patches;
 
