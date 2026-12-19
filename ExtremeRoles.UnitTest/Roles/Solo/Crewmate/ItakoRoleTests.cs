@@ -445,6 +445,9 @@ public class ItakoRoleTests
 		// Arrange
 		const byte itakoId = 1;
 		const byte targetId = 2;
+		var mockLocalPlayer = MockSetupHelper.SetupPlayerControlMocks();
+		mockLocalPlayer.SetupGet(p => p.PlayerId).Returns((byte)0);
+
 		var itako = new ItakoRole();
 		var targetRole = new VanillaRoleWrapper(RoleTypes.Crewmate);
 		ExtremeRoleManager.GameRole[itakoId] = itako;
