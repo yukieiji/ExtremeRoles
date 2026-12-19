@@ -108,7 +108,7 @@ public sealed class LoggerRole : SingleRoleBase, IRoleAutoBuildAbility, IRoleUpd
 			IsActivating,
 			CleanUp,
 			() => { },
-			isReduceOnActive: true);
+			isReduceOnActive: false);
 		this.Button?.SetLabelToCrewmate();
 	}
 
