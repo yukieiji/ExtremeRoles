@@ -374,7 +374,7 @@ public sealed class LoggerRole : SingleRoleBase, IRoleAutoBuildAbility, IRoleUpd
 	public void ResetOnMeetingStart()
 	{
 		var localPlayer = PlayerControl.LocalPlayer;
-		if (localPlayer == null || localPlayer.Data == null || localPlayer.Data.IsDead)
+		if (localPlayer.IsInValid())
 		{
 			return;
 		}
