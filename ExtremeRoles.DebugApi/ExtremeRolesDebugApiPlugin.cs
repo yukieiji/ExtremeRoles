@@ -18,6 +18,7 @@ using ExtremeRoles.DebugApi.Patches.RoleAssign;
 using ExtremeRoles.DebugApi.RoleAssignment;
 using ExtremeRoles.DebugApi.State;
 using ExtremeRoles.Module;
+using ExtremeRoles.Test;
 
 namespace ExtremeRoles.DebugApi;
 
@@ -26,6 +27,9 @@ namespace ExtremeRoles.DebugApi;
 [BepInAutoPlugin("me.yukieiji.extremeroles.debugapi", "Extreme Roles Debug API")]
 [BepInDependency(
 	ExtremeRolesPlugin.Id,
+	BepInDependency.DependencyFlags.HardDependency)]
+[BepInDependency(
+	ExtremeRolesTestPlugin.Id,
 	BepInDependency.DependencyFlags.HardDependency)]
 [BepInProcess("Among Us.exe")]
 public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
@@ -118,6 +122,7 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 			.AddSingleton<IMovementEmulatorState, MovementEmulatorState>()
 			.AddSingleton<ILocalAbilityButtonResolver, LocalAbilityButtonResolver>()
 			.AddSingleton<IKeyBindingResolver, KeyBindingResolver>()
+			.AddSingleton<ITestRunnerController, TestRunnerController>()
 			.AddSingleton<InputActionRequestPlanner>()
 			.AddSingleton<InputMoveRequestPlanner>()
 			.AddSingleton<InputTickerBody>()
@@ -159,7 +164,8 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 			.AddSingleton<PostMeetingProceedHandler>()
 			.AddSingleton<PostTaskHandler>()
 			.AddSingleton<PostVentHandler>()
-			.AddSingleton<PostSabotageHandler>();
+			.AddSingleton<PostSabotageHandler>()
+			.AddSingleton<PostRunTestHandler>();
 		return services.BuildServiceProvider();
 	}
 
@@ -204,5 +210,6 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 		ApiServer.Register("/debug/action/task/", HttpMethod.Post, provider.GetRequiredService<PostTaskHandler>());
 		ApiServer.Register("/debug/action/vent/", HttpMethod.Post, provider.GetRequiredService<PostVentHandler>());
 		ApiServer.Register("/debug/action/sabotage/", HttpMethod.Post, provider.GetRequiredService<PostSabotageHandler>());
+		ApiServer.Register("/debug/test/run/", HttpMethod.Post, provider.GetRequiredService<PostRunTestHandler>());
 	}
 }

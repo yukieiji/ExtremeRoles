@@ -53,11 +53,16 @@
 
   <ItemGroup Condition="Exists('..\UnityAsset\ExtremeRoles')">
     <ProjectReference Include="..\ExtremeRoles\ExtremeRoles.csproj" />
+    <ProjectReference Include="..\ExtremeRoles.Test\ExtremeRoles.Test.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition="!Exists('..\UnityAsset\ExtremeRoles') and '$(AmongUs)' != ''">
     <Reference Include="ExtremeRoles">
       <HintPath>$(AmongUs)\BepInEx\plugins\ExtremeRoles.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="ExtremeRoles.Test">
+      <HintPath>$(AmongUs)\BepInEx\plugins\ExtremeRoles.Test.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>

@@ -83,3 +83,4 @@ Start-Process "$env:AmongUs\Among Us.exe"
 - `POST /debug/action/task/`: `{ "playerId": 0, "completeAll": true }`
 - `POST /debug/action/vent/`: `{ "action": "enter", "ventId": 0 }`
 - `POST /debug/action/sabotage/`: `{ "action": "repair_all" }` または `{ "action": "trigger", "systemType": "Reactor", "data": 128 }`
+- `POST /debug/test/run/`: `{ "mode": "asset" | "lobby" | "all" | "performance" | "translations", "filter": null }`（`ExtremeRoles.Test` ロード時にテストを実行。`asset` / `lobby` は `filter` でランナー名部分一致指定可能）
