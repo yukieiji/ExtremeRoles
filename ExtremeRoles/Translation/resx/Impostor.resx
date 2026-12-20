@@ -1755,10 +1755,10 @@ Lv2能力「ビームセーバー」
 「テレポート」を行うと能力使用回数が1つ消費される</value>
   </data>
   <data name="YoYoShortDescription" xml:space="preserve">
-    <value>スロー、スリープ、キャッチ</value>
+    <value>「マーク」した場所へ瞬時に「テレポート」</value>
   </data>
   <data name="YoYoIntroDescription" xml:space="preserve">
-    <value>「マーク」した場所へ瞬時に「テレポート」</value>
+    <value>スロー、スリープ、キャッチ</value>
   </data>
   <data name="YoYoIsResetMarkOnMeeting" xml:space="preserve">
     <value>会議開始時に「マーク」位置をリセットするか</value>
