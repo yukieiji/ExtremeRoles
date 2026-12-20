@@ -9,6 +9,7 @@ public sealed class TracerAssetLoadRunner : AssetLoadRunner
 		Log.LogInfo("----- Unit:TracerAsset Test -----");
 
 		LoadFromExR(ExtremeRoleId.Tracer);
+		LoadFromExR(ExtremeRoleId.Tracer, "MeetingButtonIcon");
 		yield break;
 	}
 }
