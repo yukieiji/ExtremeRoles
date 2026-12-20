@@ -1284,7 +1284,7 @@ ExR等を最低限の機能のみで起動しています</value>
   </data>
   <data name="LiberalSettingLeaderTaskBoost" xml:space="preserve">
     <value>&lt;color=#F9F06F&gt;リーダー&lt;/color&gt;
-資金増加率上昇率/1タスク完了あたり</value>
+ボーナス強化/1タスク完了あたり</value>
   </data>
   <data name="LiberalSettingLeaderTaskCompletedMoney" xml:space="preserve">
     <value>&lt;color=#F9F06F&gt;リーダー&lt;/color&gt;
@@ -1296,7 +1296,7 @@ ExR等を最低限の機能のみで起動しています</value>
   </data>
   <data name="LiberalSettingLeaderKillBoost" xml:space="preserve">
     <value>&lt;color=#F9F06F&gt;リーダー&lt;/color&gt;
-資金増加率上昇率/1キルあたり</value>
+ボーナス強化/1キルあたり</value>
   </data>
   <data name="LiberalSettingLeaderKillMoney" xml:space="preserve">
     <value>&lt;color=#F9F06F&gt;リーダー&lt;/color&gt;
@@ -1320,7 +1320,7 @@ ExR等を最低限の機能のみで起動しています</value>
     <value>リーダーへのキル許可</value>
   </data>
   <data name="LiberalSettingLeaderKilledBoost" xml:space="preserve">
-    <value>資金増加率上昇率
+    <value>ボーナス強化
 (リーダーがキルされる度)</value>
   </data>
   <data name="LiberalSettingCanKilledWhenLeaderSolo" xml:space="preserve">
