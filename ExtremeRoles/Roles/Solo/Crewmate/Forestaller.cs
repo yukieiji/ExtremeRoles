@@ -20,7 +20,8 @@ public sealed class Forestaller :
 	SingleRoleBase,
 	IRoleAutoBuildAbility,
 	IRoleAwake<RoleTypes>,
-	IRoleResetMeeting
+	IRoleResetMeeting,
+	IRoleSpecialReset
 {
 	public enum Option
 	{
@@ -157,6 +158,26 @@ public sealed class Forestaller :
 	}
 
 	public void ResetOnMeetingEnd(NetworkedPlayerInfo? exiledPlayer = null) { }
+
+	public override void RolePlayerKilledAction(PlayerControl rolePlayer, PlayerControl killerPlayer)
+	{
+		reset(rolePlayer);
+	}
+
+	public void AllReset(PlayerControl rolePlayer)
+	{
+		reset(rolePlayer);
+	}
+
+	private static void reset(PlayerControl rolePlayer)
+	{
+		if (rolePlayer != null &&
+			ExtremeSystemTypeManager.Instance.TryGet<ForestallerSystem>(
+				ForestallerSystem.Type, out var system))
+		{
+			system.Remove(rolePlayer.PlayerId);
+		}
+	}
 
 	protected override void CreateSpecificOption(
 		AutoParentSetOptionCategoryFactory factory)

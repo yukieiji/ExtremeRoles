@@ -76,4 +76,42 @@ public class ForestallerSystemTests
 		// Now inactive
 		Assert.False(system.IsForestallActive);
 	}
+
+	[Fact]
+	public void Remove_RemovesOnlySpecifiedPlayer()
+	{
+		// Arrange
+		var system = new ForestallerSystem();
+
+		var p1 = new Mock<PlayerControl>(System.IntPtr.Zero);
+		p1.SetupGet(p => p.PlayerId).Returns((byte)1);
+
+		var p2 = new Mock<PlayerControl>(System.IntPtr.Zero);
+		p2.SetupGet(p => p.PlayerId).Returns((byte)2);
+
+		var startReader1 = new Mock<MessageReader>();
+		startReader1.SetupSequence(r => r.ReadByte())
+			.Returns((byte)ForestallerSystem.Ops.StartForestall);
+
+		var startReader2 = new Mock<MessageReader>();
+		startReader2.SetupSequence(r => r.ReadByte())
+			.Returns((byte)ForestallerSystem.Ops.StartForestall);
+
+		system.UpdateSystem(p1.Object, startReader1.Object);
+		system.UpdateSystem(p2.Object, startReader2.Object);
+
+		// Act
+		system.Remove(1);
+		bool activeAfterFirstRemove = system.IsForestallActive;
+
+		// Assert
+		Assert.True(activeAfterFirstRemove);
+
+		// Act
+		system.Remove(2);
+		bool activeAfterSecondRemove = system.IsForestallActive;
+
+		// Assert
+		Assert.False(activeAfterSecondRemove);
+	}
 }
