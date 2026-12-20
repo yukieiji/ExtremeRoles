@@ -9,9 +9,7 @@
     - [doc/dev/TESTING.md](./doc/dev/TESTING.md)　: テストガイドライン、厳守すること。
     - [doc/dev/CODE_REVIEW.md](./doc/dev/CODE_REVIEW.md)　: コードレビューガイドライン
     - [doc/dev/DEBUG_API.md](./doc/dev/DEBUG_API.md) : DebugApi の仕様・利用ガイド（既存 `/au/...`・`/exr/...` API と併用すること）
-2. **プロジェクト構成ファイルの変更禁止**:
-   - `.sln` ファイルおよび `.csproj` ファイルの変更・編集は固く禁じる。
-3. **コードレビュー必須**:
+2. **コードレビュー必須**:
    - コードを変更した場合は必ずコードレビューを行うこと
 
 ## ビルド・DebugApi 検証手順
