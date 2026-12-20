@@ -27,6 +27,8 @@ public sealed class TracerRole : SingleRoleBase, IRoleMeetingButtonAbility, IRol
 
 	private PlayerControl? target;
 
+	public Sprite AbilityImage => UnityObjectLoader.LoadFromResources(ExtremeRoleId.Tracer);
+
 	public enum Option
 	{
 		OnMeetingAbility,
