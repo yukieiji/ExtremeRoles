@@ -1956,7 +1956,7 @@ Lv2能力「ビームセーバー」
     <value>能力ボタンを封じる陣を設置できる</value>
   </data>
   <data name="NullifierIntroDescription" xml:space="preserve">
-    <value>封印陣を設置し能力ボタンを封じよ！</value>
+    <value>力を封じる罠を張り、誰にも抵抗させるな</value>
   </data>
   <data name="NullifierAbility" xml:space="preserve">
     <value>封印陣</value>
