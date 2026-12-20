@@ -97,6 +97,8 @@ public sealed class FlasherAbilityHandler(
 			}
 		}
 
+		Sound.PlaySound(Sound.Type.FlasherFlash, 0.875f);
+
 		return true;
 	}
 
