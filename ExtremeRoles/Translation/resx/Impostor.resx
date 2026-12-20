@@ -1985,6 +1985,9 @@ Lv2能力「ビームセーバー」
   <data name="Tracer" xml:space="preserve">
     <value>トレーサー</value>
   </data>
+  <data name="TracerAbility" xml:space="preserve">
+    <value>トレース</value>
+  </data>
   <data name="TracerFullDescription" xml:space="preserve">
     <value>プレイヤーをどこまでも追跡するインポスター
 

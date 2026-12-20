@@ -27,7 +27,7 @@ public sealed class TracerRole : SingleRoleBase, IRoleMeetingButtonAbility, IRol
 
 	private PlayerControl? target;
 
-	public Sprite AbilityImage => UnityObjectLoader.LoadFromResources(ExtremeRoleId.Tracer);
+	public Sprite AbilityImage => UnityObjectLoader.LoadFromResources(ExtremeRoleId.Tracer, "MeetingButtonIcon");
 
 	public enum Option
 	{
@@ -45,7 +45,7 @@ public sealed class TracerRole : SingleRoleBase, IRoleMeetingButtonAbility, IRol
 	public void CreateAbility()
 	{
 		this.CreateAbilityCountButton(
-			"HereticAbility", UnityObjectLoader.LoadFromResources(ExtremeRoleId.Tracer));
+			"TracerAbility", UnityObjectLoader.LoadFromResources(ExtremeRoleId.Tracer));
 	}
 
 	public bool IsAbilityUse()
@@ -159,6 +159,4 @@ public sealed class TracerRole : SingleRoleBase, IRoleMeetingButtonAbility, IRol
 		}
 		return true;
 	}
-
-	public Sprite AbilityImage => UnityObjectLoader.LoadSpriteFromResources(ObjectPath.TestButton);
 }
