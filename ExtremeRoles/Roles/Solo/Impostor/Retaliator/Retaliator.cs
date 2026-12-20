@@ -207,7 +207,10 @@ public sealed class RetaliatorRole :
         }
 
         this.status.OnMeetingStart();
-    }
+		
+		// ステータスがリセットされたので表示を更新する必要がある
+		EventManager.Instance.Invoke(ModEvent.VisualUpdate);
+	}
 
     public void ResetOnMeetingEnd(NetworkedPlayerInfo? exiledPlayer = null)
     {
