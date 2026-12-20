@@ -17,7 +17,13 @@ using ExtremeRoles.Extension.Player;
 
 namespace ExtremeRoles.Roles.Solo.Impostor.Retaliator;
 
-public sealed class RetaliatorRole : SingleRoleBase, IRoleAwake<RoleTypes>, IRoleMeetingButtonAbility, IRoleResetMeeting, ITryKillTo
+public sealed class RetaliatorRole :
+    SingleRoleBase,
+    IRoleAwake<RoleTypes>,
+    IRoleMeetingButtonAbility,
+    IRoleResetMeeting,
+    IRoleSpecialReset,
+    ITryKillTo
 {
     public sealed class RetaliatorTargetReportSerializer : IStringSerializer
     {
@@ -205,6 +211,24 @@ public sealed class RetaliatorRole : SingleRoleBase, IRoleAwake<RoleTypes>, IRol
 
     public void ResetOnMeetingEnd(NetworkedPlayerInfo? exiledPlayer = null)
     {
+    }
+
+    public override void ExiledAction(PlayerControl rolePlayer)
+    {
+        AllReset(rolePlayer);
+    }
+
+    public override void RolePlayerKilledAction(PlayerControl rolePlayer, PlayerControl killerPlayer)
+    {
+        AllReset(rolePlayer);
+    }
+
+    public void AllReset(PlayerControl rolePlayer)
+    {
+        if (this.status is not null)
+        {
+            this.status.ClearTargets();
+        }
     }
 
 	public bool TryRolePlayerKillTo(PlayerControl rolePlayer, PlayerControl targetPlayer)

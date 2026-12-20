@@ -252,4 +252,75 @@ public sealed class RetaliatorTests
         Assert.Contains("■", tag);
         Assert.DoesNotContain("■", untargetedTag);
     }
+
+    [Fact]
+    public void StatusModel_ClearTargets_ClearsTargetsWithoutChangingUses()
+    {
+        // Arrange
+        var status = new RetaliatorStatusModel(0, 3, 2, RetaliatorTargetTeam.CrewmateOnly, true);
+        status.TargetPlayer(2);
+        status.TargetPlayer(3);
+
+        // Act
+        status.ClearTargets();
+
+        // Assert
+        Assert.Empty(status.TargetedPlayerIds);
+        Assert.False(status.IsTargeted(2));
+        Assert.False(status.IsTargeted(3));
+        Assert.Equal(1, status.RemainingAbilityUses);
+        Assert.Equal(0, status.CurrentMeetingTargetCount);
+    }
+
+    [Fact]
+    public void RetaliatorRole_ExiledAction_ClearsTargets()
+    {
+        // Arrange
+        var role = CreateAndInitRole(1);
+        role.TargetPlayer(2);
+        var status = Assert.IsType<RetaliatorStatusModel>(role.Status);
+        var rolePlayer = new Mock<PlayerControl>(IntPtr.Zero).Object;
+
+        // Act
+        role.ExiledAction(rolePlayer);
+
+        // Assert
+        Assert.Empty(status.TargetedPlayerIds);
+        Assert.False(status.IsTargeted(2));
+    }
+
+    [Fact]
+    public void RetaliatorRole_RolePlayerKilledAction_ClearsTargets()
+    {
+        // Arrange
+        var role = CreateAndInitRole(1);
+        role.TargetPlayer(2);
+        var status = Assert.IsType<RetaliatorStatusModel>(role.Status);
+        var rolePlayer = new Mock<PlayerControl>(IntPtr.Zero).Object;
+        var killerPlayer = new Mock<PlayerControl>(IntPtr.Zero).Object;
+
+        // Act
+        role.RolePlayerKilledAction(rolePlayer, killerPlayer);
+
+        // Assert
+        Assert.Empty(status.TargetedPlayerIds);
+        Assert.False(status.IsTargeted(2));
+    }
+
+    [Fact]
+    public void RetaliatorRole_AllReset_ClearsTargets()
+    {
+        // Arrange
+        var role = CreateAndInitRole(1);
+        role.TargetPlayer(2);
+        var status = Assert.IsType<RetaliatorStatusModel>(role.Status);
+        var rolePlayer = new Mock<PlayerControl>(IntPtr.Zero).Object;
+
+        // Act
+        role.AllReset(rolePlayer);
+
+        // Assert
+        Assert.Empty(status.TargetedPlayerIds);
+        Assert.False(status.IsTargeted(2));
+    }
 }

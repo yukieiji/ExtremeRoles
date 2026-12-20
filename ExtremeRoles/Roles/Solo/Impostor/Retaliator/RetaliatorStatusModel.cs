@@ -65,6 +65,11 @@ public class RetaliatorStatusModel(
         }
     }
 
+    public void ClearTargets()
+    {
+        this.targetedPlayerIds.Clear();
+    }
+
     public void OnMeetingStart()
     {
         this.CurrentMeetingTargetCount = this.maxTargetPerMeeting;
