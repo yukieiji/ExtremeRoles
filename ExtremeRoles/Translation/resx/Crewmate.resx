@@ -1898,7 +1898,7 @@ Mira HQの場合はドアログ、それ以外はセキュリティカメラに�
     <value>透明になって逃げれるクルー</value>
   </data>
   <data name="InvisibleIntroDescription" xml:space="preserve">
-    <value>透明になって逃げ回れ！</value>
+    <value>透明化して敵の目を欺け</value>
   </data>
   <data name="InvisibleHasHitbox" xml:space="preserve">
     <value>「透明化」時の当たり判定</value>
