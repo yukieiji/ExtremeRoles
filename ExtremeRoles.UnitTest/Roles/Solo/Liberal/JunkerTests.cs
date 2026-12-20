@@ -45,6 +45,9 @@ public sealed class JunkerTests : IDisposable
 	private delegate void CleanDeadBodyOrig(byte playerId);
 	private delegate void CleanDeadBodyHook(CleanDeadBodyOrig orig, byte playerId);
 
+	private delegate Il2CppSystem.Type TypeFromPointerInternalOrig(IntPtr classPointer, string typeName, bool throwOnFailure);
+	private delegate Il2CppSystem.Type TypeFromPointerInternalHook(TypeFromPointerInternalOrig orig, IntPtr classPointer, string typeName, bool throwOnFailure);
+
 	private const byte localPlayerId = 1;
 	private const byte deadBodyOwnerId = 10;
 	private const byte activeTargetBodyId = 5;
@@ -54,6 +57,7 @@ public sealed class JunkerTests : IDisposable
 	private readonly Hook rpcWriteByteHook;
 	private readonly Hook rpcDisposeHook;
 	private readonly Hook cleanDeadBodyHook;
+	private readonly Hook typeFromPointerInternalHook;
 
 	private readonly Mock<AmongUsClient> mockClient;
 	private readonly Mock<PlayerControl> mockLocalPlayer;
@@ -170,6 +174,20 @@ public sealed class JunkerTests : IDisposable
 			new[] { typeof(byte) })!;
 		this.cleanDeadBodyHook = new Hook(cleanDeadBodyTarget, new CleanDeadBodyHook(this.getCleanDeadBodyHook));
 
+		var typeFromPointerTarget = typeof(Il2CppInterop.Runtime.Il2CppType).GetMethod(
+			"TypeFromPointerInternal",
+			BindingFlags.NonPublic | BindingFlags.Static)!;
+		this.typeFromPointerInternalHook = new Hook(
+			typeFromPointerTarget,
+			new TypeFromPointerInternalHook((orig, classPointer, typeName, throwOnFailure) =>
+			{
+				if (classPointer == IntPtr.Zero)
+				{
+					return new Mock<Il2CppSystem.Type>(IntPtr.Zero).Object;
+				}
+				return orig(classPointer, typeName, throwOnFailure);
+			}));
+
 		ExtremeRoleManager.GameRole.Clear();
 	}
 
@@ -180,6 +198,7 @@ public sealed class JunkerTests : IDisposable
 		this.rpcWriteByteHook.Dispose();
 		this.rpcDisposeHook.Dispose();
 		this.cleanDeadBodyHook.Dispose();
+		this.typeFromPointerInternalHook.Dispose();
 
 		// Annihilate: クラス構築時捕捉した静的モック状態を復元する
 		MockMessageWriterGetHelper.Instance = this.previousMessageWriterGetHelper!;
@@ -560,12 +579,18 @@ public sealed class JunkerTests : IDisposable
 
 	private static void setupSpriteCacheMock()
 	{
-		// UnityObjectLoader.LoadSpriteFromResources のキャッシュキーは $"{path}{pixelsPerUnit(既定115f)}"
-		string spriteKey = $"{ObjectPath.CrackerCrack}115";
-		if (!LruCache<string, Sprite>.TryGetValue(spriteKey, out _))
+		var mockSprite = new Mock<Sprite>(IntPtr.Zero);
+		var mockAssetBundle = new Mock<AssetBundle>(IntPtr.Zero);
+		mockAssetBundle.Setup(b => b.LoadAsset(It.IsAny<string>(), It.IsAny<Il2CppSystem.Type>()))
+			.Returns(mockSprite.Object);
+
+		var field = typeof(UnityObjectLoader).GetField(
+			"cachedBundle",
+			BindingFlags.NonPublic | BindingFlags.Static);
+		Assert.NotNull(field);
+		if (field.GetValue(null) is Dictionary<string, AssetBundle> dict)
 		{
-			var mockSprite = new Mock<Sprite>(IntPtr.Zero);
-			LruCache<string, Sprite>.Add(spriteKey, mockSprite.Object);
+			dict[ObjectPath.GetRoleAssetPath(ExtremeRoleId.Junker)] = mockAssetBundle.Object;
 		}
 	}
 

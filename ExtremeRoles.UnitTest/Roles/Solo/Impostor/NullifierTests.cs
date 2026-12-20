@@ -67,6 +67,12 @@ public sealed class NullifierTests : IDisposable
 	private readonly Mock<AmongUsClient> mockClient;
 	private readonly Mock<PlayerControl> mockLocalPlayer;
 	private readonly MockUnityObjectFactory mockFactory;
+	private readonly MockPlayerControlget_LocalPlayerHelper? previousLocalPlayerHelper;
+	private readonly MockMessageWriterGetHelper? previousMessageWriterGetHelper;
+	private readonly MockMessageReaderGetHelper? previousMessageReaderGetHelper;
+	private readonly MockMessageExtensionsWriteNetObjectHelper? previousWriteNetObjectHelper;
+	private readonly MockMeetingHudget_InstanceHelper? previousMeetingHudHelper;
+	private readonly MockExileControllerget_InstanceHelper? previousExileControllerHelper;
 	private readonly Hook createConsoleObjHook;
 	private readonly Hook compGetGameObjectHook;
 	private readonly Hook compGetTransformHook;
@@ -75,6 +81,13 @@ public sealed class NullifierTests : IDisposable
 
 	public NullifierTests()
 	{
+		this.previousLocalPlayerHelper = MockPlayerControlget_LocalPlayerHelper.Instance;
+		this.previousMessageWriterGetHelper = Hazel.MockMessageWriterGetHelper.Instance;
+		this.previousMessageReaderGetHelper = Hazel.MockMessageReaderGetHelper.Instance;
+		this.previousWriteNetObjectHelper = InnerNet.MockMessageExtensionsWriteNetObjectHelper.Instance;
+		this.previousMeetingHudHelper = MockMeetingHudget_InstanceHelper.Instance;
+		this.previousExileControllerHelper = MockExileControllerget_InstanceHelper.Instance;
+
 		MockSetupHelper.SetupExtremeSystemTypeManagerMock();
 		MockSetupHelper.SetupUnityCommonMocks();
 		MockSetupHelper.SetupUnityObjectOperators();
@@ -267,6 +280,13 @@ public sealed class NullifierTests : IDisposable
 		this.compGetTransformHook?.Dispose();
 		this.goGetTransformHook?.Dispose();
 		consoleObjects.Clear();
+
+		MockPlayerControlget_LocalPlayerHelper.Instance = this.previousLocalPlayerHelper!;
+		Hazel.MockMessageWriterGetHelper.Instance = this.previousMessageWriterGetHelper!;
+		Hazel.MockMessageReaderGetHelper.Instance = this.previousMessageReaderGetHelper!;
+		InnerNet.MockMessageExtensionsWriteNetObjectHelper.Instance = this.previousWriteNetObjectHelper!;
+		MockMeetingHudget_InstanceHelper.Instance = this.previousMeetingHudHelper!;
+		MockExileControllerget_InstanceHelper.Instance = this.previousExileControllerHelper!;
 	}
 
 	private static void SetupAssetBundleMock()
