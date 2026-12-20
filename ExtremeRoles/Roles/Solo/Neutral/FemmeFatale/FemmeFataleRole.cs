@@ -148,8 +148,7 @@ public sealed class FemmeFataleRole :
 	public void CreateAbility()
 	{
 		this.CreateAbilityCountButton(
-			"femmeCreateJose", UnityObjectLoader.LoadSpriteFromResources(
-				ObjectPath.QueenCharm));
+			"femmeCreateJose", UnityObjectLoader.LoadFromResources(ExtremeRoleId.FemmeFatale));
 	}
 
 	public bool UseAbility()

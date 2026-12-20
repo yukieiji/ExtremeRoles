@@ -39,8 +39,7 @@ public sealed class Junker : SingleRoleBase, IRoleAutoBuildAbility
     {
         this.CreateActivatingAbilityCountButton(
             "recycle",
-			Resources.UnityObjectLoader.LoadSpriteFromResources(
-			   ObjectPath.CrackerCrack),
+			UnityObjectLoader.LoadFromResources(ExtremeRoleId.Junker),
 			IsActivating,
 			CleanUp,
 			() => { },

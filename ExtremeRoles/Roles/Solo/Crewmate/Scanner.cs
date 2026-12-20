@@ -48,8 +48,7 @@ public sealed class ScannerRole :
 
 	public void CreateAbility()
 	{
-		// var img = UnityObjectLoader.LoadFromResources(ExtremeRoleId.Scanner);
-		var img = UnityObjectLoader.LoadSpriteFromResources(ObjectPath.TestButton);
+		var img = UnityObjectLoader.LoadFromResources(ExtremeRoleId.Scanner);
 		string name = Tr.GetString("scannerScan");
 
 		var beha = new ChargingAndReclickCountBehavior(

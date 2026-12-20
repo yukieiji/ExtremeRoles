@@ -37,7 +37,7 @@ public sealed class InvisibleRole : SingleRoleBase, IRoleAutoBuildAbility, IRole
 	{
 		this.CreateActivatingAbilityCountButton(
 			"invisibleAbility",
-			UnityObjectLoader.LoadSpriteFromResources(ObjectPath.TestButton),
+			UnityObjectLoader.LoadFromResources(ExtremeRoleId.Invisible),
 			abilityOff: CleanUp,
 			forceAbilityOff: CleanUp,
 			isReduceOnActive: true);

@@ -43,7 +43,7 @@ public sealed class TracerRole : SingleRoleBase, IRoleMeetingButtonAbility, IRol
 	public void CreateAbility()
 	{
 		this.CreateAbilityCountButton(
-			"HereticAbility", UnityObjectLoader.LoadSpriteFromResources(ObjectPath.TestButton));
+			"HereticAbility", UnityObjectLoader.LoadFromResources(ExtremeRoleId.Tracer));
 	}
 
 	public bool IsAbilityUse()
