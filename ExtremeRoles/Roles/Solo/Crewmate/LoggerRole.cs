@@ -334,11 +334,6 @@ public sealed class LoggerRole : SingleRoleBase, IRoleAutoBuildAbility, IRoleUpd
 		{
 			foreach (var player in PlayerControl.AllPlayerControls)
 			{
-				if (player == null)
-				{
-					continue;
-				}
-
 				if (player.IsInValid() || player.inVent)
 				{
 					det.PlayersInRange.Remove(player.PlayerId);
