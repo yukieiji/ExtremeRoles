@@ -190,6 +190,7 @@ public class ModdedShapeShifterMinigame(IntPtr ptr) : Minigame(ptr)
 		return this.prop;
 	}
 
+	[HideFromIl2Cpp]
 	public void OnSelect(Action mainAction)
 	{
 		if (PlayerControl.LocalPlayer.inVent)

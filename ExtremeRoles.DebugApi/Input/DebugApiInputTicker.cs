@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using UnityEngine;
 
 using ExtremeRoles.DebugApi.Patches.Input;
+using Il2CppInterop.Runtime.Attributes;
 
 namespace ExtremeRoles.DebugApi.Input;
 
@@ -13,6 +14,7 @@ internal sealed class DebugApiInputTicker : MonoBehaviour
 {
 	private InputTickerBody? body;
 
+	[HideFromIl2Cpp]
 	private InputTickerBody Body =>
 		this.body ??= ExtremeRolesDebugApiPlugin.Instance.Provider.GetRequiredService<InputTickerBody>();
 
