@@ -1794,7 +1794,7 @@ Mira HQの場合はドアログ、それ以外はセキュリティカメラに�
     <value>「名乗り」を上げてクルー証明せよ</value>
   </data>
   <data name="MayorIntroDescription" xml:space="preserve">
-    <value>「名乗り」を上げてクルー証明せよ</value>
+    <value>正体を明かし、町……いえ、船の未来を担え</value>
   </data>
   <data name="MayorTargetRange" xml:space="preserve">
     <value>「名乗り」を挙げれる距離</value>
@@ -1826,7 +1826,7 @@ Mira HQの場合はドアログ、それ以外はセキュリティカメラに�
  - テロリストなどの特殊サボタージュは発動できる</value>
   </data>
   <data name="ForestallerShortDescription" xml:space="preserve">
-    <value>サボタージュの発動を阻止せよ</value>
+    <value>妨害(サボタージュ)の芽を摘み取る者</value>
   </data>
   <data name="ForestallerIntroDescription" xml:space="preserve">
     <value>サボタージュを阻止せよ</value>

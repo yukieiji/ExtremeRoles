@@ -1784,7 +1784,7 @@ Lv2能力「ビームセーバー」
     <value>プレイヤーを恐喝し、次の会議で発言権と投票権を奪え</value>
   </data>
   <data name="BlackmailerIntroDescription" xml:space="preserve">
-    <value>プレイヤーを恐喝し会議での発言権を封殺しろ</value>
+    <value>「恐喝」で真実を闇に葬れ</value>
   </data>
   <data name="BlackmailerRange" xml:space="preserve">
     <value>「恐喝」が発動できる距離</value>
