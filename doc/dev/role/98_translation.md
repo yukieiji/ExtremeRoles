@@ -4,13 +4,12 @@
 
 ## 翻訳ファイルの場所
 
-翻訳データは `ExtremeRoles/Translation/resx/` 配下の以下のファイルで管理されています。
+翻訳データは `ExtremeRoles/Translation/resx/` 配下にカテゴリ別・言語別に配置されています。
 
-- `ExtremeRoles.en-US.resx`: 英語
-- `ExtremeRoles.zh-Hans.resx`: 簡体字中国語
-- `ExtremeRoles.zh-Hant.resx`: 繁体字中国語
+- ベース（日本語）: `Crewmate.resx`, `Impostor.resx`, `Combination.resx`, `Neutral.resx`, `Liberal.resx`, `GhostCrewmate.resx`, `GhostImpostor.resx`, `GhostNeutral.resx`, `IntegrateOption.resx`, `Text.resx`, `WebUI.resx`
+- 各言語: `<カテゴリ>.<言語コード>.resx`（例: `Crewmate.en-US.resx`, `Crewmate.zh-Hans.resx`, `Crewmate.zh-Hant.resx`, `Crewmate.fr-FR.resx`。`Text.*.resx` は多言語対応あり）
 
-※ 日本語のデータは、ビルド時にこれらのリソースファイルから生成される仕組みになっています。
+※ ビルド時に `ExtremeRoles.Generator`（`TranslationGenerator`）がベース日本語および各言語の `.resx` から `TranslationRawData` をソース生成します。
 
 ## 翻訳方法（ResX Manager）
 
@@ -29,7 +28,7 @@
 - **`{ExtremeRoleId}IntroDescription`**: ゲーム開始時の役職紹介画面で表示される説明
 - **`{ExtremeRoleId}ImportantText`**: ゲーム中に画面上部に表示される短い指示や説明
 
-日本語向けのキーは`scripts/translation/add_role_translation_keys.py {role_id}`を使用して自動生成することができます。
+日本語向けのキーは`scripts/translation/add_role_translation_keys.py {role_id}`を使用して自動生成することができます（`CreateAbilityCountOption` 等が暗黙生成する `*AbilityCoolTime` / `*AbilityActiveTime` / `*AbilityCount` は取りこぼす場合があるため、必要に応じてロビーの `GET /exr/option/csv/` 出力で補完してください）。
 キーの一括追加は`scripts/translation/translation_keys_adder.py`を使用すると楽です。
 役職の翻訳キー追加漏れや `Tr.GetString` の参照漏れ・空白・重複は`uv run scripts/translation/search_lock_translations.py`で確認できます。
 

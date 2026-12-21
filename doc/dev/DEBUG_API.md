@@ -10,6 +10,13 @@
 Start-Process "$env:AmongUs\Among Us.exe"
 ```
 
+### 必須 DLL（依存関係）
+`ExtremeRoles.DebugApi` は `ExtremeRoles` 本体および `ExtremeRoles.Test` に `HardDependency` を持つため、対象環境の `BepInEx\plugins` に以下 3 ファイルをすべて配置すること（不足するとロード失敗し `/debug/.../` が HTTP 404 になる）。
+
+- `ExtremeRoles.dll`
+- `ExtremeRoles.Test.dll`
+- `ExtremeRoles.DebugApi.dll`
+
 ### Config / 環境変数
 - `EnableRemoveAccount` (BepInEx Config, 既定 `true`): EOS/アカウント認証をスキップしてローカル検証を可能にします。
 - `AutoHostLobbyOnStartup` (BepInEx Config, 既定 `false`) / 環境変数 `EXR_DEBUG_API_AUTO_HOST=1`: 起動直後に自動でローカルロビーへ遷移します。
@@ -19,10 +26,18 @@ Start-Process "$env:AmongUs\Among Us.exe"
 
 `ExtremeRoles.DebugApi` は `ExtremeRoles.Module.ApiServer`（同一ポート）上で動作します。オプション変更・チャット・翻訳・役職フィルター・シミュレーション等の機能は `ExtremeRoles` 本体側の既存 API に実装されているため、重複エンドポイントは設けず、**必要に応じて既存の API を叩くこと**。
 
+### HTTP / JSON 呼び出し時の共通制約
+- **URL**: `http://localhost:<port>/...` のみ受理（`127.0.0.1` は HTTP 400）。`POST /debug/lobby/join/` の JSON ボディ `ip` は `"127.0.0.1"` を指定する。
+- **末尾スラッシュ必須**: 全パス末尾 `/` がないとルート辞書不一致で HTTP 400 切断になる。
+- **文字コード**: ボディ付きリクエストは `Content-Type: application/json; charset=utf-8`。レスポンスは `charset` 省略の UTF-8 JSON。
+- **Enum の入出力非対称**: `GET` レスポンスは `JsonStringEnumConverter` により文字列を返すが、`POST` / `PUT` のデシリアライズは未登録のため**整数値**を渡す（例: `OptionValueType`: `Bool=0`, `Byte=1`, `Int=2`, `UInt=3`, `Float=4`, `RoleBase=5`、`PUT /exr/option/` の `TabId` も整数）。
+- **`null` キー省略**: `WhenWritingNull` 設定により `null` のプロパティはレスポンスから省略される。
+- **実機検証時のハマり所・完了基準**: [extreme-roles-debug-api](../../.agents/skills/extreme-roles-debug-api/SKILL.md) を参照。
+
 ### 主な既存 API（`ExtremeRoles` 本体）
 - `GET /au/lobby/`: ロビー情報・参加プレイヤー名一覧の取得
 - `GET /au/option/`, `PUT /au/option/`: Among Us 本体オプション（マップ、インポスター人数、タスク数等）の取得・変更
-- `GET /exr/option/`, `PUT /exr/option/`: ExtremeRoles オプションの取得・変更
+- `GET /exr/option/`, `PUT /exr/option/`: ExtremeRoles オプションの取得・変更（`GET` はタブオブジェクトの JSON 配列、`PUT` のプリセット切替時は `202 Accepted` 空ボディ）
 - `GET /exr/option/csv/`, `POST /exr/option/csv/`: ExtremeRoles オプションの CSV エクスポート・インポート
 - `GET /au/chat/`, `POST /au/chat/`: チャット履歴取得・チャット送信
 - `POST /au/translation/`, `POST /au/translation/batch/`: 翻訳テキストの取得
@@ -32,8 +47,8 @@ Start-Process "$env:AmongUs\Among Us.exe"
 ## 3. エンドポイント一覧（`/debug/...`）
 
 ### 状態取得
-- `GET /debug/status/`: 現在の画面 (`MainMenu` / `Lobby` / `InGame` / `Meeting` / `EndGame`)・進行フェーズ・生存数・サボタージュ・予約数・移動状態
-- `GET /debug/players/`: 全プレイヤーの ID / 名前 / 座標 / 生死 / ダミー / ベント / バニラ役職 / ExR役職 / タスク数 / キルクール
+- `GET /debug/status/`: 現在の画面（PascalCase: `Scene`, `GameState`, `Progress`, `IsHost`, `IsLobby`, `IsInGame`, `IsMeeting`, `IsEndGame` 等）・生存数・サボタージュ・予約数・移動状態
+- `GET /debug/players/`: `{ "Players": [...] }` 形式で全プレイヤーの ID / 名前 / 座標 / 生死 / ダミー / ベント / バニラ役職 / ExR役職 / タスク数 / キルクール（`EndGame` 遷移中は `GameData is not available.`）
 - `GET /debug/abilities/`: バニラ HUD ボタンと ExR アビリティボタンの状態・タイマー・`HotKey`
 - `GET /debug/meeting/`: 会議状態と各プレイヤーの投票状況
 - `GET /debug/tasks/?playerId=0`: 指定プレイヤー（省略時ローカル）のタスク一覧と座標

@@ -2,115 +2,31 @@
 - **敬語・前置き・挨拶の禁止**: 簡潔な事実報告と選択肢・確認の提示のみを行うこと。
 
 ## 開発ルール
-1. **必ず絶対にドキュメントを参照しそれに従って実装を行うこと**:
-   - 基本的には [doc/dev](./doc/dev)配下に開発時の注意事項や開発方法が記載されているためそれを参考に実装
-   - ディレクトリ構造
-    - [doc/dev/role](./doc/dev/role) : 役職実装時のガイドライン
-    - [doc/dev/TESTING.md](./doc/dev/TESTING.md)　: テストガイドライン、厳守すること。
-    - [doc/dev/CODE_REVIEW.md](./doc/dev/CODE_REVIEW.md)　: コードレビューガイドライン
-    - [doc/dev/DEBUG_API.md](./doc/dev/DEBUG_API.md) : DebugApi の仕様・利用ガイド（既存 `/au/...`・`/exr/...` API と併用すること）
+1. **必ずドキュメントを参照しそれに従って実装を行うこと**:
+   - [doc/dev](./doc/dev) 配下に開発時の注意事項や開発方法が記載されているため必ず参照する。
+     - [doc/dev/role](./doc/dev/role) : 役職実装時のガイドライン
+     - [doc/dev/TESTING.md](./doc/dev/TESTING.md) : テストガイドライン（厳守）
+     - [doc/dev/CODE_REVIEW.md](./doc/dev/CODE_REVIEW.md) : コードレビューガイドライン
+     - [doc/dev/DEBUG_API.md](./doc/dev/DEBUG_API.md) : DebugApi の仕様・利用ガイド（既存 `/au/...`・`/exr/...` API と併用すること）
 2. **コードレビュー必須**:
-   - コードを変更した場合は必ずコードレビューを行うこと
+   - コードを変更した場合は必ずコードレビューを行うこと。
+   - [doc/dev/CODE_REVIEW.md](./doc/dev/CODE_REVIEW.md) に従い、敵対的レビュー時は上位モデル使用の可否をユーザーに確認する。セルフレビューのみで「敵対的レビュー完了」と報告しない。
+3. **既存設計の尊重・根拠確認**:
+   - 既存の設計意図（演出曲線・振幅、オプション名の識別プレフィックス、偽装仕様、陣営制約、ランダム性など）を勝手に削らず、疑問があれば実装前にユーザーへ確認する。
+   - 「ビルド成功」「ログエラー 0 件」だけで完了・原因断定せず、実ログ・呼び出しチェーン・状態遷移・生成物・画面表示を確認して根拠を示す。
+4. **承認境界・Git 安全**:
+   - `/plan` や選択肢提示への相槌だけで実装着手せず、計画更新のみか実装まで進めるか確認境界を守る。
+   - 無関係な未追跡ファイルを巻き込むため `git add -A` は禁止し、明示パスでステージングする。
+   - コミット・cherry-pick 前に `git branch --show-current` でブランチを確認し、ユーザー指示なしに `push` しない。ユーザーによる並行編集を巻き戻さない。
 
-## ビルド・DebugApi 検証手順
-1. **サブモジュール初期化**（worktree 等で `UnityAsset` が空の場合）:
-   - `git submodule update --init --recursive`
-2. **インストーラー事前ビルド**（`ExtremeRoles.csproj` が埋め込みリソースとして参照）:
-   - `MSBuild.exe ExtremeBepInExInstaller\ExtremeBepInExInstaller.vcxproj /p:Configuration=Debug /p:Platform=Win32`
-   - 生成物を `ExtremeRoles\Resources\Installer\ExtremeBepInExInstaller.exe` へコピー
-3. **MOD ビルド**:
-   - `BepInEx.IL2CPP.MSBuild` のため `dotnet build` ではなく Visual Studio の `MSBuild.exe` を使用し、`/p:SolutionDir="<リポジトリルート>\\"` を指定してビルドする。
-   - 例: `& "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" ExtremeRoles.DebugApi\ExtremeRoles.DebugApi.csproj /t:Build /p:Configuration=Debug "/p:SolutionDir=<RepoRoot>\\"`
-4. **ポート設定・実機検証**:
-   - `ApiServer` のベースポートは `57700`。
-   - 他インスタンスとポート競合する場合は、**Debug ビルド時のみ**環境変数 `EXR_API_PORT`（例: `$env:EXR_API_PORT = "57701"`）でポートを切り替え可能。
-   - テスト用クライアント起動時は `WorkingDirectory` を対象 Among Us フォルダに設定して `Among Us.exe` を起動し、[doc/dev/DEBUG_API.md](./doc/dev/DEBUG_API.md) に従い `/debug/.../` および既存 `/au/...`・`/exr/...` API を併用する。
+## スキル参照（詳細手順・規約は Skills へ分離）
+タスクに応じて該当スキルを必ず最初に読むこと。
 
-## コードスタイルガイドライン
-
-### 基本原則
-- **可読性第一**: 単純でストレートな可読性の高いコードを記述する。
-  - **デフォルト引数の禁止**: 予期せぬ値の代入が発生するのでデフォルト引数は基本的に使わない
-  - **非互換・非インクリメンタル**: 可読性が下がるコードになるためインクリメンタルなその場しのぎの変更を行わず、重複しているコードを纏めてるSOLIDの原則を重視すること
-- **Null回避とデフォルト値の活用**: 関数の戻り値等で安易に `null` は使わず、あるべき値やデフォルト値になるようにすること（`null` チェック等で可読性が下がる原因になるため）。
-- **Allmanスタイルの厳守**: 開き波括弧 `{` は必ず改行して配置する。
-- **ワンライナー制御構文の絶対禁止**: `if` 文や `for` 文、`foreach` 文を1行（ワンライナー）で記述することを厳しく禁止する。処理が1行であっても必ず波括弧を用いて改行すること。
-
-#### ワンライナーIf/For禁止コード例
-```csharp
-// ✕ BAD: ワンライナーif/forおよびAllmanスタイル不遵守の禁止
-if (condition) return;
-if (a is null) { DoSomething(); }
-for (int i = 0; i < count; i++) Process(i);
-
-// ◯ GOOD: 常に改行しAllmanスタイルで記述
-if (condition)
-{
-    return;
-}
-
-if (a is not null)
-{
-    DoSomething();
-}
-
-for (int i = 0; i < count; i++)
-{
-    Process(i);
-}
-```
-
-### C# コーディング規則
-
-#### アクセサビリティ & 変数
-- 変数スコープは可能な限り狭く保持する（`private` ファースト）。
-- 不必要な再代入を防ぐため `readonly` や Get 専用プロパティを積極的に活用する (`private readonly`, `public Git Git { get; }`)。
-  - publicのsetプロパティは使用禁止、必要なったらユーザーに許可を取ること
-- コレクションの公開や受け渡しには `IReadOnlyList<T>` や `IReadOnlyDictionary<TKey, TValue>` を使用する。
-
-#### クラス設計
-- クラスは原則 `sealed` を付与し、継承よりも委譲（Composition）を優先検討する。
-- インスタンス変数を保持しないクラスは `static` クラス化する。
-
-#### 型 & Null許容性
-- 組み込み型（`int`, `string` 等）は明示的な型名を使用し、`var` は右辺から型が確実に判明する場合のみ使用する。
-- `#nullable enable` を使用し、Nullの可能性がある変数にはNullable修飾子 `?` を付与して必ずNullチェックを行う。
-
-#### Unity特有のNullチェックルール
-- Unityの `UnityEngine.Object` 継承クラスは、算術比較演算子 (`!= null`, `== null`) を用いてNullチェックを行う。
-- Null条件演算子 (`?.`)、Null結合演算子 (`??`)、パターンマッチング (`is null`, `is not null`, `is Object`) によるUnityオブジェクトのNullチェックは正常に動作しないため絶対に行わないこと。」
-
-#### RPC およびネットワーク同期のガイドライン
-- **RPCは最小限に:** 共有の必要性を十分に吟味し、データはスリムに保つ。計算は受信側ではなく送信側（事前）で済ませること。
-- **位置情報の扱い:** AmongUsは非同期なため、位置情報は送信前にローカルで計算を完了させておくこと。
-- **`IsDirty` は原則 `true` にしない:** 
-  - 高コストなシリアライズ・デシリアライズが発生するため、「全ユーザーの状態を完全に一致させる必要性」がある場合以外は設定しないこと。
-  - `UpdateSystem` で自動シンクロされるため、ホスト等の個別処理により不整合が生じる場合のみ使用する。
-
-```csharp
-// ✕ BAD: Unityオブジェクトへの is / ?. / ?? / is null の使用
-if (mono is not null) { }
-if (mono is null) { }
-mono?.DoSomething();
-var obj = mono ?? fallback;
-
-// ◯ GOOD: 算術比較演算子を使用
-if (mono != null)
-{
-    mono.DoSomething();
-}
-```
-
-#### 命名規則
-- **クラス / レコード / 構造体 / 列挙型**: PascalCase (`UserManager`, `PaymentProcessor`)
-- **インターフェース**: `I` から始まるPascalCase (`IRole`, `IMeetingHud`)
-- **public / protected メンバー（プロパティ / メソッド / フィールド）**: PascalCase (`RoleManager`, `CalculateTotal()`)
-- **private メンバー（フィールド / メソッド）**: camelCase (`gameResult`, `computeResult()`)
-
-#### 名前空間 & usingディレクティブ
-- 名前空間の宣言はファイルスコープ名前空間を使用する (`namespace MyMod.Collection;`)。
-- `using` ディレクティブは以下の順序でアルファベット順にソートして記述する:
-  1. .NET 標準ライブラリ (`System.*`)
-  2. 外部ライブラリ / DLL (`InnerNet` 等)
-  3. 自身のライブラリ / Modモジュール (`ExtremeRoles.*`)
-- エイリアス定義は `using` と `namespace` 宣言の間に配置する。
+- **C# コード規約・設計・ユニットテスト定石**: [extreme-roles-csharp-style](./.agents/skills/extreme-roles-csharp-style/SKILL.md)
+  - C# 実装・リファクタリング・レビュー・テスト作成時に使用（Allman、ワンライナー禁止、`public set` 禁止、Unity Null チェック、RPC/`IsDirty`、DI/`*PatchBody`、テスト間汚染防止など）。
+- **ビルド・テスト・翻訳・CI 手順**: [extreme-roles-build-and-test](./.agents/skills/extreme-roles-build-and-test/SKILL.md)
+  - サブモジュール初期化、インストーラー事前ビルド、VS `MSBuild.exe` ビルド、`run_tests.ps1` フル実行、翻訳/`requirements.txt`/CI、ブランチ差異確認時に使用。
+- **DebugApi 共通規約・実機検証**: [extreme-roles-debug-api](./.agents/skills/extreme-roles-debug-api/SKILL.md)
+  - ポート設定（`57700` / Debug 時のみ `EXR_API_PORT`）、API 呼び出し制約、会議・キル防御・アビリティ・リベラル陣営・検証完了基準の確認時に使用。
+- **ローカル専用ルール・スキル（git 管理外）**: `.agents/rules/*.local.md` / `.agents/skills/*.local/SKILL.md`
+  - 対象作業に対応する `.local` スキルが存在する場合、作業開始前に必ず最初に読むこと（`AGENTS.local.md` は自動読込されない。いずれも `.gitignore` 対象）。
