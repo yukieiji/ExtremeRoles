@@ -1336,4 +1336,53 @@ pendant cette réunion</value>
   <data name="ventSeal" xml:space="preserve">
     <value>SCELLER</value>
   </data>
+  <data name="CatPilgrim" xml:space="preserve">
+    <value>Pèlerin Chat</value>
+  </data>
+  <data name="CatPilgrimIntroDescription" xml:space="preserve">
+    <value>Même abattu, reviens hanter et riposte encore une fois !</value>
+  </data>
+  <data name="CatPilgrimShortDescription" xml:space="preserve">
+    <value>Équipier qui peut revenir brièvement après avoir été tué pour riposter</value>
+  </data>
+  <data name="CatPilgrimFullDescription" xml:space="preserve">
+    <value>Un Équipier qui peut revenir une fois après avoir été tué pour riposter.
+Ce rôle ne peut pas recevoir de rôle fantôme.
+S'éveille à un certain pourcentage de tâches, puis débloque la résurrection fantomatique.
+En cas de meurtre après déblocage, aucun cadavre n'apparaît et vous réapparaissez au spawn après un délai.
+Pendant la hantise, votre vitesse augmente et vous pouvez tuer n'importe qui (utilisations limitées).
+Lors de la résurrection, les temps de recharge de meurtre et de capacité de tous les rôles sont réinitialisés.
+À la fin de la durée ou au début d'une réunion (y compris pendant l'attente), vous mourez définitivement sans cadavre.
+*Ne ressuscite pas si Serviteur et la Reine est morte.</value>
+  </data>
+  <data name="CatPilgrimAwakeTaskGage" xml:space="preserve">
+    <value>Pèlerin Chat : Progression des tâches pour s'éveiller</value>
+  </data>
+  <data name="CatPilgrimAbilityAwakeTaskGage" xml:space="preserve">
+    <value>Pèlerin Chat : Progression des tâches pour débloquer la hantise</value>
+  </data>
+  <data name="CatPilgrimReviveDelayTime" xml:space="preserve">
+    <value>Pèlerin Chat : Délai avant la résurrection</value>
+  </data>
+  <data name="CatPilgrimActiveTime" xml:space="preserve">
+    <value>Pèlerin Chat : Durée de la hantise</value>
+  </data>
+  <data name="CatPilgrimMoveSpeed" xml:space="preserve">
+    <value>Pèlerin Chat : Multiplicateur de vitesse en hantise</value>
+  </data>
+  <data name="CatPilgrimKillCount" xml:space="preserve">
+    <value>Pèlerin Chat : Nombre de meurtres en hantise</value>
+  </data>
+  <data name="CatPilgrimKillRange" xml:space="preserve">
+    <value>Pèlerin Chat : Portée de meurtre en hantise</value>
+  </data>
+  <data name="CatPilgrimReviveHasOtherVision" xml:space="preserve">
+    <value>Pèlerin Chat : Vision personnalisée en hantise</value>
+  </data>
+  <data name="CatPilgrimReviveVision" xml:space="preserve">
+    <value>Pèlerin Chat : Multiplicateur de vision en hantise</value>
+  </data>
+  <data name="CatPilgrimReviveApplyEnvironmentVisionEffect" xml:space="preserve">
+    <value>Pèlerin Chat : Affecté par les lumières en hantise</value>
+  </data>
 </root>

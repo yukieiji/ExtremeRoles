@@ -71,6 +71,7 @@ public static class ColorPalette
 	public readonly static Color ForestallerSafeColor = new Color32(153, 0, 255, byte.MaxValue);
 	public readonly static Color ScannerCyan = new Color32(0, 200, 220, byte.MaxValue);
 	public readonly static Color InvisibleWhite = new Color32(240, 248, 255, byte.MaxValue);
+	public readonly static Color CatPilgrimCream = new Color32(239, 227, 168, byte.MaxValue);
 
 	public readonly static Color JackalBlue = new Color32(65, 105, 255, byte.MaxValue);
 	public readonly static Color AliceGold = new Color32(255, 215, 0, byte.MaxValue);
