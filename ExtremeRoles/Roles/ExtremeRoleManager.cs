@@ -22,6 +22,7 @@ using ExtremeRoles.Roles.Combination.InvestigatorOffice;
 using ExtremeRoles.Roles.Solo.Crewmate;
 using ExtremeRoles.Roles.Solo.Crewmate.Exorcist;
 using ExtremeRoles.Roles.Solo.Liberal;
+using ExtremeRoles.Roles.Solo.Crewmate.CatPilgrim;
 using ExtremeRoles.Roles.Solo.Crewmate.Delusioner;
 using ExtremeRoles.Roles.Solo.Crewmate.Fencer;
 using ExtremeRoles.Roles.Solo.Crewmate.Invisible;
@@ -117,6 +118,7 @@ public enum ExtremeRoleId : int
 	Forestaller,
 	Scanner,
 	Invisible,
+	CatPilgrim,
 
 	SpecialImpostor,
     Evolver,
@@ -395,6 +397,7 @@ public static class ExtremeRoleManager
 			{(int)ExtremeRoleId.Forestaller , new Forestaller()},
 			{(int)ExtremeRoleId.Scanner     , new ScannerRole()},
 			{(int)ExtremeRoleId.Invisible   , new InvisibleRole()},
+			{(int)ExtremeRoleId.CatPilgrim  , new CatPilgrimRole()},
 
 			{(int)ExtremeRoleId.SpecialImpostor, new SpecialImpostor()},
             {(int)ExtremeRoleId.Evolver        , new Evolver()},
