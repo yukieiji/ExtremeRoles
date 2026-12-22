@@ -8,6 +8,13 @@ description: >-
 # ExtremeRoles C# コード規約・設計・テスト指針
 
 ## 1. 基本原則
+- **C# 15 ベースで記述する**: 新規・変更コードは C# 15 を前提にモダンな構文を積極的に使用する。
+  - **コレクション式を優先**: 配列・リスト等の初期化や結合では `new[] { ... }` / `new List<T> { ... }` / `Array.Empty<T>()` よりもコレクション式（`[...]`, スプレッド `..`）を使う（例: `int[] a = [1, 2, 3];`, `List<string> items = [];`, `int[] merged = [..first, ..second];`）。
+  - **`union` 等のモダンな言語機能を活用**: 排他的な状態や複数パターンの戻り値・引数などでは、C# 15 の `union` 型や `record`・パターンマッチングなど、意図が明確になる言語機能を活用する。
+  - **プロジェクト別の言語バージョン制約**:
+    - `ExtremeRoles` / `ExtremeRoles.DebugApi` / `ExtremeRoles.Test` / `ExtremeSkins` / `ExtremeVoiceEngine`（`net6.0`）および `ExtremeRoles.UnitTest` / `ExtremeRoles.DebugApi.UnitTest`（`net10.0`）: `LangVersion: latest`（.NET 11 SDK 環境で C# 15 利用可）。ランタイム / BCL 型サポートが必要な機能はビルド通過を確認した上で使用する。
+    - `ExtremeRoles.Analyzers` / `ExtremeRoles.Generator`: `netstandard2.0` + `LangVersion: 12` 固定のため C# 15 固有構文を使用しない。
+  - **既存規約との両立**: Allman スタイル、ワンライナー禁止、`UnityEngine.Object` への `is null` / `is not null` / `?.` / `??` 禁止などの規約は C# 15 構文でもそのまま適用する。
 - **可読性第一**: 単純でストレートな可読性の高いコードを記述する。
   - **デフォルト引数の禁止**: 予期せぬ値の代入が発生するため、デフォルト引数は基本的に使わない。
   - **非互換・非インクリメンタル**: 可読性を下げるその場しのぎの変更を避け、重複コードをまとめる SOLID 原則を重視する。
