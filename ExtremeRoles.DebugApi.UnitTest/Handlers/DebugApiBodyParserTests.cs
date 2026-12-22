@@ -5,7 +5,14 @@ namespace ExtremeRoles.DebugApi.UnitTest.Handlers;
 
 public sealed class DebugApiBodyParserTests
 {
+	private enum SampleEnum
+	{
+		First = 1,
+		Second = 2,
+	}
+
 	private sealed record SampleDto(byte PlayerId, string? Name);
+	private sealed record SampleEnumDto(SampleEnum? Kind);
 
 	[Fact]
 	public void TryDeserializeJson_ValidJson_ReturnsTrueWithDto()
@@ -69,5 +76,24 @@ public sealed class DebugApiBodyParserTests
 		Assert.False(ok);
 		Assert.Null(dto);
 		Assert.NotEmpty(error);
+	}
+
+	[Theory]
+	[InlineData("{\"kind\": \"Second\"}", "Second")]
+	[InlineData("{\"kind\": 2}", "Second")]
+	public void TryDeserializeJson_EnumStringOrInteger_ReturnsExpectedValue(string json, string expectedName)
+	{
+		// Arrange
+		string input = json;
+
+		// Act
+		bool ok = DebugApiBodyParser.TryDeserializeJson(input, out SampleEnumDto? dto, out string error);
+		string actualName = dto?.Kind?.ToString() ?? string.Empty;
+
+		// Assert
+		Assert.True(ok);
+		Assert.Equal(string.Empty, error);
+		Assert.NotNull(dto);
+		Assert.Equal(expectedName, actualName);
 	}
 }

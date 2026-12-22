@@ -6,6 +6,7 @@ using UnityEngine;
 
 using ExtremeRoles.Helper;
 using ExtremeRoles.Module.Interface;
+using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Performance.Il2Cpp;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
@@ -13,6 +14,23 @@ using ExtremeRoles.Roles.API;
 namespace ExtremeRoles.DebugApi.Handlers;
 
 #nullable enable
+
+internal readonly record struct DebugPlayerPositionDto(float X, float Y);
+
+internal readonly record struct DebugPlayerRoleDto(
+	string Vanilla,
+	string? ExRoleId,
+	string? ExRoleName,
+	string? ExTeam,
+	string? AnotherRoleId,
+	string? AnotherRoleName);
+
+internal readonly record struct DebugPlayerTasksDto(int Completed, int Total);
+
+internal readonly record struct DebugButtonLocksDto(
+	bool Ability,
+	bool Report,
+	bool Kill);
 
 internal readonly record struct DebugPlayerDto(
 	byte PlayerId,
@@ -22,19 +40,14 @@ internal readonly record struct DebugPlayerDto(
 	bool IsDead,
 	bool Disconnected,
 	bool InVent,
-	float X,
-	float Y,
-	string VanillaRole,
-	string? ExRoleId,
-	string? ExRoleName,
-	string? ExTeam,
-	string? AnotherRoleId,
-	string? AnotherRoleName,
-	int CompletedTasks,
-	int TotalTasks,
+	DebugPlayerPositionDto Position,
+	DebugPlayerRoleDto Role,
+	DebugPlayerTasksDto Tasks,
 	float KillTimer);
 
-internal readonly record struct DebugPlayersResponseDto(IReadOnlyList<DebugPlayerDto> Players);
+internal readonly record struct DebugPlayersResponseDto(
+	IReadOnlyList<DebugPlayerDto> Players,
+	DebugButtonLocksDto LocalButtonLocks);
 
 internal sealed class GetPlayersHandler : IRequestHandler
 {
@@ -50,6 +63,10 @@ internal sealed class GetPlayersHandler : IRequestHandler
 
 		var players = new List<DebugPlayerDto>();
 		byte localId = PlayerControl.LocalPlayer != null ? PlayerControl.LocalPlayer.PlayerId : byte.MaxValue;
+		var localButtonLocks = new DebugButtonLocksDto(
+			ButtonLockSystem.IsAbilityButtonLock(),
+			ButtonLockSystem.IsReportButtonLock(),
+			ButtonLockSystem.IsKillButtonLock());
 
 		foreach (NetworkedPlayerInfo info in GameData.Instance.AllPlayers.GetFastEnumerator())
 		{
@@ -92,19 +109,20 @@ internal sealed class GetPlayersHandler : IRequestHandler
 				info.IsDead,
 				info.Disconnected,
 				inVent,
-				pos.x,
-				pos.y,
-				vanillaRole,
-				exRoleId,
-				exRoleName,
-				exTeam,
-				anotherRoleId,
-				anotherRoleName,
-				completed,
-				total,
+				new DebugPlayerPositionDto(pos.x, pos.y),
+				new DebugPlayerRoleDto(
+					vanillaRole,
+					exRoleId,
+					exRoleName,
+					exTeam,
+					anotherRoleId,
+					anotherRoleName),
+				new DebugPlayerTasksDto(completed, total),
 				killTimer));
 		}
 
-		DebugApiResponse.WriteOk(context.Response, new DebugPlayersResponseDto(players));
+		DebugApiResponse.WriteOk(
+			context.Response,
+			new DebugPlayersResponseDto(players, localButtonLocks));
 	}
 }

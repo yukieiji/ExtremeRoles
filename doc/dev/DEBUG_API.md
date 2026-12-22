@@ -48,10 +48,11 @@ Start-Process "$env:AmongUs\Among Us.exe"
 
 ### 状態取得
 - `GET /debug/status/`: 現在の画面（PascalCase: `Scene`, `GameState`, `Progress`, `IsHost`, `IsLobby`, `IsInGame`, `IsMeeting`, `IsEndGame` 等）・生存数・サボタージュ・予約数・移動状態
-- `GET /debug/players/`: `{ "Players": [...] }` 形式で全プレイヤーの ID / 名前 / 座標 / 生死 / ダミー / ベント / バニラ役職 / ExR役職 / タスク数 / キルクール（`EndGame` 遷移中は `GameData is not available.`）
-- `GET /debug/abilities/`: バニラ HUD ボタンと ExR アビリティボタンの状態・タイマー・`HotKey`
+- `GET /debug/players/`: `{ "Players": [...], "LocalButtonLocks": { "Ability": false, "Report": false, "Kill": false } }` 形式。各プレイヤーは `Position` / `Role` / `Tasks` で階層化（`EndGame` 遷移中は `GameData is not available.`）
+- `GET /debug/abilities/`: バニラ HUD ボタンと ExR アビリティボタンの状態・タイマー・`HotKey`・実行可否（`IsUse` / `IsLocked` / `IsAbilityActive`）・直近クリック結果（`LastClick`）・直近状態遷移（`LastStateChange`）
 - `GET /debug/meeting/`: 会議状態と各プレイヤーの投票状況
 - `GET /debug/tasks/?playerId=0`: 指定プレイヤー（省略時ローカル）のタスク一覧と座標
+- `GET /debug/map/`: マップ情報（`MapId` / `MapName` / 部屋一覧・座標・Bounds / ベント一覧・座標・接続先 / ドア一覧・座標・開閉状態 `IsOpen` / アクティブなサボタージュ一覧）
 - `GET /debug/roles/catalog/`: `SoloRoles` / `CombinationRoles` / `VanillaRoles` 一覧
 
 ### 進行制御・ダミー
@@ -62,7 +63,7 @@ Start-Process "$env:AmongUs\Among Us.exe"
 - `POST /debug/game/start/`: ロビーからゲーム開始（役職予約がある場合、参加プレイヤー全員分の割り当てが揃っていなければ `412` エラー）
 - `POST /debug/game/end/`: 進行中ゲームを強制終了
 - `POST /debug/game/return-lobby/`: リザルト画面からロビーへ復帰
-- `POST /debug/dummies/spawn/`: `{ "count": 4, "prefix": "Bot_" }` または `{ "names": ["A", "B"] }`
+- `POST /debug/dummies/spawn/`: `{ "count": 4, "prefix": "Bot_" }` または `{ "names": ["A", "B"] }`（ホスト以外に実プレイヤーがいる場合は `412` エラー）
 
 ### 役職予約（ゲーム開始時割り当て）
 - `GET /debug/roles/assign/`: 現在の予約を取得
@@ -99,5 +100,5 @@ Start-Process "$env:AmongUs\Among Us.exe"
 - `POST /debug/meeting/proceed/`: 会議 `Results` 状態から進行（終了）
 - `POST /debug/action/task/`: `{ "playerId": 0, "completeAll": true }`
 - `POST /debug/action/vent/`: `{ "action": "enter", "ventId": 0 }`
-- `POST /debug/action/sabotage/`: `{ "action": "repair_all" }` または `{ "action": "trigger", "systemType": "Reactor", "data": 128 }`
+- `POST /debug/action/sabotage/`: `{ "action": "repair_all" }` または `{ "action": "trigger", "systemType": "Reactor", "data": 128 }`（`systemType` は文字列・整数どちらでも指定可能）
 - `POST /debug/test/run/`: `{ "mode": "asset" | "lobby" | "all" | "performance" | "translations", "filter": null }`（`ExtremeRoles.Test` ロード時にテストを実行。`asset` / `lobby` は `filter` でランナー名部分一致指定可能）
