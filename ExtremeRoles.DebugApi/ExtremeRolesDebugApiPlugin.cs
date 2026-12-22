@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using ExtremeRoles.DebugApi.Handlers;
 using ExtremeRoles.DebugApi.Input;
+using ExtremeRoles.DebugApi.Patches.Ability;
 using ExtremeRoles.DebugApi.Patches.Input;
 using ExtremeRoles.DebugApi.Patches.Navigation;
 using ExtremeRoles.DebugApi.Patches.RemoveAccount;
@@ -121,11 +122,13 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 			.AddSingleton<IVirtualKeyboardState, VirtualKeyboardState>()
 			.AddSingleton<IMovementEmulatorState, MovementEmulatorState>()
 			.AddSingleton<ILocalAbilityButtonResolver, LocalAbilityButtonResolver>()
+			.AddSingleton<IAbilityEventRecorder, AbilityEventRecorder>()
 			.AddSingleton<IKeyBindingResolver, KeyBindingResolver>()
 			.AddSingleton<ITestRunnerController, TestRunnerController>()
 			.AddSingleton<InputActionRequestPlanner>()
 			.AddSingleton<InputMoveRequestPlanner>()
 			.AddSingleton<InputTickerBody>()
+			.AddSingleton<ExtremeAbilityButtonPatchBody>()
 			.AddSingleton<UnityInputPatchBody>()
 			.AddSingleton<RewiredPlayerPatchBody>()
 			.AddSingleton<KeyboardJoystickPatchBody>()
@@ -140,6 +143,7 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 			.AddSingleton<GetAbilitiesHandler>()
 			.AddSingleton<GetMeetingHandler>()
 			.AddSingleton<GetTasksHandler>()
+			.AddSingleton<GetMapHandler>()
 			.AddSingleton<GetRolesCatalogHandler>()
 			.AddSingleton<PostHostLobbyHandler>()
 			.AddSingleton<PostHostOnlineLobbyHandler>()
@@ -179,6 +183,7 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 		ApiServer.Register("/debug/abilities/", HttpMethod.Get, provider.GetRequiredService<GetAbilitiesHandler>());
 		ApiServer.Register("/debug/meeting/", HttpMethod.Get, provider.GetRequiredService<GetMeetingHandler>());
 		ApiServer.Register("/debug/tasks/", HttpMethod.Get, provider.GetRequiredService<GetTasksHandler>());
+		ApiServer.Register("/debug/map/", HttpMethod.Get, provider.GetRequiredService<GetMapHandler>());
 		ApiServer.Register("/debug/roles/catalog/", HttpMethod.Get, provider.GetRequiredService<GetRolesCatalogHandler>());
 
 		// Game Flow & Dummies

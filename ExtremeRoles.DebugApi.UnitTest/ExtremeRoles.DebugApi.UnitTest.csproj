@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\ExtremeRoles.DebugApi\Input\AbilityEventRecorder.cs" Link="Source\Input\AbilityEventRecorder.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\Input\AbilitySlotHotKeyResolver.cs" Link="Source\Input\AbilitySlotHotKeyResolver.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\Input\InputActionRequestPlanner.cs" Link="Source\Input\InputActionRequestPlanner.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\Input\InputMoveRequestPlanner.cs" Link="Source\Input\InputMoveRequestPlanner.cs" />
