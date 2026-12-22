@@ -1,6 +1,11 @@
+using UnityEngine;
+
 using ExtremeRoles.Extension.Player;
 using ExtremeRoles.Module.Ability;
+using ExtremeRoles.Module.Ability.AutoActivator;
+using ExtremeRoles.Module.Ability.Behavior;
 using ExtremeRoles.Module.CustomOption.Factory;
+using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Module.SystemType.Roles;
 using ExtremeRoles.Resources;
@@ -17,6 +22,27 @@ public sealed class DarkpointerRole :
 	IRoleAutoBuildAbility,
 	IRoleSpecialReset
 {
+	public sealed class DarkpointerButtonActivator : IButtonAutoActivator
+	{
+		private readonly RoleButtonActivator baseActivator = new();
+
+		public bool IsActive()
+		{
+			if (this.baseActivator.IsActive())
+			{
+				return true;
+			}
+
+			var localPlayer = PlayerControl.LocalPlayer;
+			return
+				localPlayer.IsAlive() &&
+				localPlayer.inVent &&
+				MeetingHud.Instance == null &&
+				ExileController.Instance == null &&
+				IntroCutscene.Instance == null;
+		}
+	}
+
 	public enum Option
 	{
 		Range,
@@ -31,11 +57,17 @@ public sealed class DarkpointerRole :
 
 	public void CreateAbility()
 	{
-		this.CreateReclickableCountAbilityButton(
-			Tr.GetString("DarkpointerAbility"),
-			UnityObjectLoader.LoadFromResources(ExtremeRoleId.Darkpointer),
-			IsAbilityCheck,
-			CleanUp);
+		this.Button = new ExtremeAbilityButton(
+			new ReclickCountBehavior(
+				text: Tr.GetString("DarkpointerAbility"),
+				img: UnityObjectLoader.LoadFromResources(ExtremeRoleId.Darkpointer),
+				canUse: IsAbilityUse,
+				ability: UseAbility,
+				canActivating: IsAbilityCheck,
+				abilityOff: CleanUp),
+			new DarkpointerButtonActivator(),
+			KeyCode.F);
+		((IRoleAbility)this).RoleAbilityInit();
 	}
 
 	public bool IsAbilityCheck() => true;
@@ -50,7 +82,11 @@ public sealed class DarkpointerRole :
 		return true;
 	}
 
-	public bool IsAbilityUse() => IRoleAbility.IsCommonUse();
+	public bool IsAbilityUse()
+	{
+		var localPlayer = PlayerControl.LocalPlayer;
+		return localPlayer.IsAlive() && (localPlayer.CanMove || localPlayer.inVent);
+	}
 
 	public void CleanUp()
 	{

@@ -53,6 +53,8 @@ public sealed class DarkpointerTests
 
 	private readonly Mock<AmongUsClient> mockClient;
 	private readonly Mock<PlayerControl> mockLocalPlayer;
+	private readonly Mock<NetworkedPlayerInfo> mockLocalData;
+	private readonly Mock<UseButton> mockUseButton;
 	private readonly MockUnityObjectFactory mockFactory;
 
 	public DarkpointerTests()
@@ -76,13 +78,13 @@ public sealed class DarkpointerTests
 		this.mockLocalPlayer.SetupGet(p => p.transform).Returns(mockPlayerTransform.Object);
 		this.mockLocalPlayer.Setup(p => p.GetTruePosition()).Returns(new Vector2(0f, 0f));
 
-		var mockLocalData = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
-		cachedPtrField?.SetValue(mockLocalData.Object, (IntPtr)1);
-		mockLocalData.SetupGet(d => d.PlayerId).Returns((byte)0);
-		mockLocalData.SetupGet(d => d.IsDead).Returns(false);
-		mockLocalData.SetupGet(d => d.Disconnected).Returns(false);
-		mockLocalData.SetupGet(d => d.Object).Returns(this.mockLocalPlayer.Object);
-		this.mockLocalPlayer.SetupGet(p => p.Data).Returns(mockLocalData.Object);
+		this.mockLocalData = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
+		cachedPtrField?.SetValue(this.mockLocalData.Object, (IntPtr)1);
+		this.mockLocalData.SetupGet(d => d.PlayerId).Returns((byte)0);
+		this.mockLocalData.SetupGet(d => d.IsDead).Returns(false);
+		this.mockLocalData.SetupGet(d => d.Disconnected).Returns(false);
+		this.mockLocalData.SetupGet(d => d.Object).Returns(this.mockLocalPlayer.Object);
+		this.mockLocalPlayer.SetupGet(p => p.Data).Returns(this.mockLocalData.Object);
 
 		PlayerCache.RemovePlayerControl(_ => true);
 		PlayerCache.AddPlayerControl(this.mockLocalPlayer.Object);
@@ -156,6 +158,15 @@ public sealed class DarkpointerTests
 		var mockExileControllerHelper = new Mock<MockExileControllerget_InstanceHelper>();
 		mockExileControllerHelper.Setup(x => x.Invoke()).Returns((ExileController)null!);
 		MockExileControllerget_InstanceHelper.Instance = mockExileControllerHelper.Object;
+
+		var mockIntroHelper = new Mock<MockIntroCutsceneget_InstanceHelper>();
+		mockIntroHelper.Setup(x => x.Invoke()).Returns((IntroCutscene)null!);
+		MockIntroCutsceneget_InstanceHelper.Instance = mockIntroHelper.Object;
+
+		var mockHud = MockSetupHelper.SetupDestroyableSingletonMock<HudManager>();
+		this.mockUseButton = new Mock<UseButton>(IntPtr.Zero);
+		this.mockUseButton.SetupGet(b => b.isActiveAndEnabled).Returns(false);
+		mockHud.SetupGet(h => h.UseButton).Returns(this.mockUseButton.Object);
 
 		if (ExtremeRolesPlugin.ShipState == null)
 		{
@@ -326,5 +337,77 @@ public sealed class DarkpointerTests
 		system.PlaceDarkness(2);
 
 		Assert.Single(localFactory.CreatedGameObjects);
+	}
+
+	[Theory]
+	[InlineData(false, true, false, true)]
+	[InlineData(false, false, true, true)]
+	[InlineData(false, false, false, false)]
+	[InlineData(true, true, false, false)]
+	[InlineData(true, false, true, false)]
+	public void IsAbilityUse_ReturnsExpectedResult(
+		bool isDead, bool canMove, bool inVent, bool expected)
+	{
+		// Arrange
+		this.mockLocalData.SetupGet(d => d.IsDead).Returns(isDead);
+		this.mockLocalPlayer.SetupGet(p => p.CanMove).Returns(canMove);
+		this.mockLocalPlayer.SetupGet(p => p.inVent).Returns(inVent);
+		var role = new DarkpointerRole();
+		InitializeRole(role);
+
+		// Act
+		bool result = role.IsAbilityUse();
+
+		// Assert
+		Assert.Equal(expected, result);
+	}
+
+	[Theory]
+	[InlineData(false, true, false, true)]
+	[InlineData(false, false, true, true)]
+	[InlineData(false, false, false, false)]
+	[InlineData(true, false, true, false)]
+	[InlineData(true, true, false, false)]
+	public void DarkpointerButtonActivator_IsActive_ReturnsExpectedResult(
+		bool isDead, bool useButtonActive, bool inVent, bool expected)
+	{
+		// Arrange
+		this.mockLocalData.SetupGet(d => d.IsDead).Returns(isDead);
+		this.mockLocalPlayer.SetupGet(p => p.IsKillTimerEnabled).Returns(false);
+		this.mockLocalPlayer.SetupGet(p => p.ForceKillTimerContinue).Returns(false);
+		this.mockLocalPlayer.SetupGet(p => p.inVent).Returns(inVent);
+		this.mockUseButton.SetupGet(b => b.isActiveAndEnabled).Returns(useButtonActive);
+		var activator = new DarkpointerRole.DarkpointerButtonActivator();
+
+		// Act
+		bool result = activator.IsActive();
+
+		// Assert
+		Assert.Equal(expected, result);
+	}
+
+	[Fact]
+	public void DarkpointerButtonActivator_IsActive_WhenInVentAndMeetingOpen_ReturnsFalse()
+	{
+		// Arrange
+		var cachedPtrField = typeof(UnityEngine.Object).GetField("m_CachedPtr", BindingFlags.NonPublic | BindingFlags.Instance);
+		var mockMeeting = new Mock<MeetingHud>(IntPtr.Zero);
+		cachedPtrField?.SetValue(mockMeeting.Object, (IntPtr)3);
+		var mockMeetingHudHelper = new Mock<MockMeetingHudget_InstanceHelper>();
+		mockMeetingHudHelper.Setup(x => x.Invoke()).Returns(mockMeeting.Object);
+		MockMeetingHudget_InstanceHelper.Instance = mockMeetingHudHelper.Object;
+
+		this.mockLocalData.SetupGet(d => d.IsDead).Returns(false);
+		this.mockLocalPlayer.SetupGet(p => p.IsKillTimerEnabled).Returns(false);
+		this.mockLocalPlayer.SetupGet(p => p.ForceKillTimerContinue).Returns(false);
+		this.mockLocalPlayer.SetupGet(p => p.inVent).Returns(true);
+		this.mockUseButton.SetupGet(b => b.isActiveAndEnabled).Returns(false);
+		var activator = new DarkpointerRole.DarkpointerButtonActivator();
+
+		// Act
+		bool result = activator.IsActive();
+
+		// Assert
+		Assert.False(result);
 	}
 }
