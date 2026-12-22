@@ -209,3 +209,18 @@ public static class KillButtonDoClickPatch
 			role is ITryKillTo killerTryKillTo &&
 			!killerTryKillTo.TryRolePlayerKillTo(killer, target);
 }
+
+[HarmonyPatch(typeof(KillButton), nameof(KillButton.SetTarget))]
+public static class KillButtonSetTargetPatch
+{
+	public static bool Prefix(KillButton __instance)
+	{
+		if (ButtonLockSystem.IsKillButtonLock())
+		{
+			__instance.currentTarget = null;
+			__instance.SetDisabled();
+			return false;
+		}
+		return true;
+	}
+}
