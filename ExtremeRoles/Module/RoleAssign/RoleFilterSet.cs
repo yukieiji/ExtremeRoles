@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 using ExtremeRoles.GhostRoles;
 using ExtremeRoles.Roles;
@@ -59,7 +59,7 @@ public sealed class RoleFilterSet(int assignNum)
 
 	public void Update(ExtremeGhostRoleId roleId)
 	{
-		if (this.isBlock || this.ghostRoleFilter.Contains(roleId))
+		if (this.isBlock || !this.ghostRoleFilter.Contains(roleId))
 		{
 			return;
 		}

@@ -5,6 +5,7 @@ using ExtremeRoles.GhostRoles;
 using ExtremeRoles.Module.CustomOption;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.RoleAssign;
+using ExtremeRoles.Module.RoleAssign.Model;
 using ExtremeRoles.Module.RoleAssign.Update;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
@@ -66,8 +67,8 @@ public class ExtremeRoleAssignDataPreparerAndBuilderTests
 
         var filterGuid = Guid.NewGuid();
         RoleAssignFilterModelUpdater.AddFilter(filter.Model, filterGuid);
-        RoleAssignFilterModelUpdater.AddRoleData(filter.Model, filterGuid, 1, ExtremeRoleId.Sheriff);
-        RoleAssignFilterModelUpdater.AddRoleData(filter.Model, filterGuid, 2, CombinationRoleType.Lover);
+        RoleAssignFilterModelUpdater.AddRoleData(filter.Model, filterGuid, ExtremeRoleId.Sheriff);
+        RoleAssignFilterModelUpdater.AddRoleData(filter.Model, filterGuid, CombinationRoleType.Lover);
 
         var mockAssignData = new Mock<IVanillaRolePlayerAssignDataProvider>();
         mockAssignData.SetupGet(x => x.Data).Returns(new List<VanillaRolePlayerAssignData>());

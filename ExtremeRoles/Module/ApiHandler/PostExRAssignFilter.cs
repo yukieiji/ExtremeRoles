@@ -3,6 +3,7 @@ using System.Net;
 
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.RoleAssign;
+using ExtremeRoles.Module.RoleAssign.Model;
 using ExtremeRoles.Module.RoleAssign.Update;
 
 
@@ -87,13 +88,14 @@ public sealed class PostExRAssignFilter : IRequestHandler
 				RoleAssignFilterModelUpdater.DecreaseFilterAssignNum(filter.Model, delta.FilterId);
 				break;
 			case PostExRAssignOps.FilterRoleDelete:
-				if (!(filter.Model.FilterSet.ContainsKey(delta.FilterId) && delta.MapRoleId.HasValue))
+				if (!(filter.Model.FilterSet.ContainsKey(delta.FilterId) &&
+					delta.MapRoleId.HasValue &&
+					tryRemoveFilterSetRole(delta.FilterId, delta.MapRoleId.Value)))
 				{
 					IRequestHandler.SetStatusNG(response);
 					response.Close();
 					return;
 				}
-				RoleAssignFilterModelUpdater.RemoveFilterRole(filter.Model, delta.FilterId, delta.MapRoleId.Value);
 				break;
 			case PostExRAssignOps.FilterDelete:
 				if (!filter.Model.FilterSet.ContainsKey(delta.FilterId))
@@ -118,22 +120,25 @@ public sealed class PostExRAssignFilter : IRequestHandler
 	private static bool tryAddFilterSetRole(Guid filterId, int id)
 	{
 		var model = RoleAssignFilter.Instance.Model;
-
-		if (model.NormalRole.TryGetValue(id, out var roleId))
-		{
-			return RoleAssignFilterModelUpdater.AddRoleData(model, filterId, id, roleId);
-		}
-		else if (model.CombRole.TryGetValue(id, out var combId))
-		{
-			return RoleAssignFilterModelUpdater.AddRoleData(model, filterId, id, combId);
-		}
-		else if (model.GhostRole.TryGetValue(id, out var ghostId))
-		{
-			return RoleAssignFilterModelUpdater.AddRoleData(model, filterId, id, ghostId);
-		}
-		else
+		var filterRoleId = new RoleAssignFilterId(id);
+		if (!model.Id.Contains(filterRoleId))
 		{
 			return false;
 		}
+
+		return RoleAssignFilterModelUpdater.AddRoleData(model, filterId, filterRoleId);
+	}
+
+	private static bool tryRemoveFilterSetRole(Guid filterId, int id)
+	{
+		var model = RoleAssignFilter.Instance.Model;
+		var filterRoleId = new RoleAssignFilterId(id);
+		if (!model.FilterSet[filterId].RoleIds.Contains(filterRoleId))
+		{
+			return false;
+		}
+
+		RoleAssignFilterModelUpdater.RemoveFilterRole(model, filterId, filterRoleId);
+		return true;
 	}
 }

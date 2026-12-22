@@ -28,7 +28,7 @@ public sealed class AddRoleMenuView : MonoBehaviour
 	private ButtonWrapper buttonPrefab;
 	private GridLayoutGroup layout;
 
-	private readonly Dictionary<int, ButtonWrapper> allButton = new ();
+	private readonly Dictionary<RoleAssignFilterId, ButtonWrapper> allButton = new ();
 
 	public AddRoleMenuView(IntPtr ptr) : base(ptr) { }
 #pragma warning restore CS8618
@@ -64,7 +64,7 @@ public sealed class AddRoleMenuView : MonoBehaviour
 		{
 			this.allButton.Clear();
 			// メニューを作る
-			foreach (int id in model.Id)
+			foreach (RoleAssignFilterId id in model.Id)
 			{
 				var button = Instantiate(this.buttonPrefab, this.layout.transform);
 				this.allButton.Add(id, button);
@@ -85,9 +85,9 @@ public sealed class AddRoleMenuView : MonoBehaviour
 	[HideFromIl2Cpp]
 	private Action createButton(
 		ButtonWrapper button, RoleAssignFilterModel model,
-		Guid filterId, int id, Transform targetFilterTransform)
+		Guid filterId, RoleAssignFilterId id, Transform targetFilterTransform)
 	{
-		if (model.NormalRole.TryGetValue(id, out var normalRoleId))
+		if (id.TryDecodeNormal(out var normalRoleId))
 		{
 			string roleName =
 				ExtremeRoleManager.NormalRole.TryGetValue((int)normalRoleId, out var role) &&
@@ -98,14 +98,14 @@ public sealed class AddRoleMenuView : MonoBehaviour
 			return () =>
 			{
 				base.gameObject.SetActive(false);
-				if (RoleAssignFilterModelUpdater.AddRoleData(model, filterId, id, normalRoleId))
+				if (RoleAssignFilterModelUpdater.AddRoleData(model, filterId, id))
 				{
 					createFilterItem(model, roleName, filterId, id, targetFilterTransform);
 				}
 			};
 		}
 		else if (
-			model.CombRole.TryGetValue(id, out var combRoleId) &&
+			id.TryDecodeCombination(out var combRoleId) &&
 			ExtremeRoleManager.CombRole.TryGetValue((byte)combRoleId, out var combRole) &&
 			combRole is not null)
 		{
@@ -114,13 +114,13 @@ public sealed class AddRoleMenuView : MonoBehaviour
 			return () =>
 			{
 				base.gameObject.SetActive(false);
-				if (RoleAssignFilterModelUpdater.AddRoleData(model, filterId, id, combRoleId))
+				if (RoleAssignFilterModelUpdater.AddRoleData(model, filterId, id))
 				{
 					createFilterItem(model, combRoleName, filterId, id, targetFilterTransform);
 				}
 			};
 		}
-		else if (model.GhostRole.TryGetValue(id, out var ghostRoleId))
+		else if (id.TryDecodeGhost(out var ghostRoleId))
 		{
 			string ghostRoleName = ExtremeGhostRoleManager.AllGhostRole[
 				ghostRoleId].GetColoredRoleName();
@@ -128,7 +128,7 @@ public sealed class AddRoleMenuView : MonoBehaviour
 			return () =>
 			{
 				base.gameObject.SetActive(false);
-				if (RoleAssignFilterModelUpdater.AddRoleData(model, filterId, id, ghostRoleId))
+				if (RoleAssignFilterModelUpdater.AddRoleData(model, filterId, id))
 				{
 					createFilterItem(model, ghostRoleName, filterId, id, targetFilterTransform);
 				}
@@ -143,7 +143,7 @@ public sealed class AddRoleMenuView : MonoBehaviour
 	[HideFromIl2Cpp]
 	private void createFilterItem(
 		RoleAssignFilterModel model, string name,
-		Guid targetFilter, int id, Transform parent)
+		Guid targetFilter, RoleAssignFilterId id, Transform parent)
 	{
 		FilterItemProperty item = Instantiate(
 			this.FilterItemPrefab, parent);

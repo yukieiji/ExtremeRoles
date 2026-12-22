@@ -7,7 +7,6 @@ using System.Text;
 using AmongUs.GameOptions;
 using BepInEx.Configuration;
 using ExtremeRoles.GameMode;
-using ExtremeRoles.GhostRoles;
 using ExtremeRoles.Roles;
 
 
@@ -19,16 +18,14 @@ public sealed class RoleAssignFilterModel(ConfigEntry<string> config)
 {
 	public ConfigEntry<string> Config { get; } = config;
 
-	public Dictionary<Guid, RoleFilterData> FilterSet { get; } = new Dictionary<Guid, RoleFilterData>();
+	public Dictionary<Guid, RoleFilterSetData> FilterSet { get; } = new Dictionary<Guid, RoleFilterSetData>();
 
-	public List<int> Id { get; } = new List<int>();
-	public Dictionary<int, ExtremeRoleId> NormalRole { get; } = new Dictionary<int, ExtremeRoleId>();
-	public Dictionary<int, CombinationRoleType> CombRole { get; } = new Dictionary<int, CombinationRoleType>();
-	public Dictionary<int, ExtremeGhostRoleId> GhostRole { get; } = new Dictionary<int, ExtremeGhostRoleId>();
+	public List<RoleAssignFilterId> Id { get; } = new List<RoleAssignFilterId>();
 
 	private GameModes? curGameMode = null;
 
-	private const string version = "v1";
+	private const string versionV1 = "v1";
+	private const string versionV2 = "v2";
 
 	private const char splitChar = '|';
 
@@ -41,38 +38,25 @@ public sealed class RoleAssignFilterModel(ConfigEntry<string> config)
 		}
 
 		this.Id.Clear();
-		this.NormalRole.Clear();
-		this.CombRole.Clear();
-		this.GhostRole.Clear();
 
 		var roleSelector = ExtremeGameModeManager.Instance.RoleSelector;
 
 		// リベラルのデフォルト役職
-		this.Id.Add(0);
-		this.NormalRole.Add(0, ExtremeRoleId.Leader);
-		this.Id.Add(1);
-		this.NormalRole.Add(1, ExtremeRoleId.Dove);
-		this.Id.Add(2);
-		this.NormalRole.Add(2, ExtremeRoleId.Militant);
+		this.Id.Add(ExtremeRoleId.Leader);
+		this.Id.Add(ExtremeRoleId.Dove);
+		this.Id.Add(ExtremeRoleId.Militant);
 
-		int id = 3;
 		foreach (var roleId in roleSelector.UseNormalRoleId)
 		{
-			this.Id.Add(id);
-			this.NormalRole.Add(id, roleId);
-			id++;
+			this.Id.Add(roleId);
 		}
 		foreach (var roleId in roleSelector.UseCombRoleType)
 		{
-			this.Id.Add(id);
-			this.CombRole.Add(id, roleId);
-			id++;
+			this.Id.Add(roleId);
 		}
 		foreach (var roleId in roleSelector.UseGhostRoleId)
 		{
-			this.Id.Add(id);
-			this.GhostRole.Add(id, roleId);
-			id++;
+			this.Id.Add(roleId);
 		}
 		this.curGameMode = ExtremeGameModeManager.Instance.CurrentGameMode;
 	}
@@ -83,10 +67,11 @@ public sealed class RoleAssignFilterModel(ConfigEntry<string> config)
 
 		foreach (var filter in this.FilterSet.Values)
 		{
-			DataContractSerializer serializer = new DataContractSerializer(typeof(RoleFilterData));
+			RoleFilterDataV2 dto = filter.ToDto();
+			DataContractSerializer serializer = new DataContractSerializer(typeof(RoleFilterDataV2));
 			using (MemoryStream stream = new MemoryStream())
 			{
-				serializer.WriteObject(stream, filter);
+				serializer.WriteObject(stream, dto);
 				byte[] serializedBytes = stream.ToArray();
 				string base64String = Convert.ToBase64String(serializedBytes);
 				builder.Append(base64String).Append(splitChar);
@@ -97,16 +82,21 @@ public sealed class RoleAssignFilterModel(ConfigEntry<string> config)
 		{
 			serializeStr = serializeStr.Remove(serializeStr.Length - 1);
 		}
-		return $"{version}{splitChar}{serializeStr}";
+		return $"{versionV2}{splitChar}{serializeStr}";
 	}
 
 	public void DeserializeFromString(string serializedStr)
 	{
 		string[] splitedSerializedStr = serializedStr.Split(splitChar);
+		if (splitedSerializedStr.Length == 0)
+		{
+			return;
+		}
 
-		bool liberalMigrateOn = false;
-		liberalMigrateOn = splitedSerializedStr[0] != version;
-		int startIndex = liberalMigrateOn ? 0 : 1;
+		string header = splitedSerializedStr[0];
+		bool isV2 = header == versionV2;
+		bool isV1 = header == versionV1;
+		int startIndex = (isV2 || isV1) ? 1 : 0;
 
 		foreach (string encodingFilter in splitedSerializedStr[startIndex..])
 		{
@@ -116,43 +106,32 @@ public sealed class RoleAssignFilterModel(ConfigEntry<string> config)
 			}
 
 			byte[] deserializedBytes = Convert.FromBase64String(encodingFilter);
-
-			object? obj;
-			DataContractSerializer serializer = new DataContractSerializer(
-				typeof(RoleFilterData));
+			RoleFilterSetData? model = null;
 			using (MemoryStream stream = new MemoryStream(deserializedBytes))
 			{
-				obj = serializer.ReadObject(stream);
+				model = isV2
+					? deserializeV2(stream)
+					: deserializeLegacy(stream);
 			}
 
-			if (obj is not RoleFilterData model)
+			if (model is null)
 			{
 				continue;
 			}
 
-			if (liberalMigrateOn)
-			{
-				migrateLiberal(model);
-			}
 			this.FilterSet.Add(Guid.NewGuid(), model);
 		}
 	}
 
-	// リベラル実装に伴い0, 1, 2がリベラル陣営の固定役職になったためIDを全体的に3ずらす
-	private static void migrateLiberal(RoleFilterData model)
+	private static RoleFilterSetData? deserializeV2(MemoryStream stream)
 	{
-		const int offset = 3;
-		model.FilterNormalId = offsetId(model.FilterNormalId, offset);
-		model.FilterCombinationId = offsetId(model.FilterCombinationId, offset);
-		model.FilterGhostRole = offsetId(model.FilterGhostRole, offset);
+		DataContractSerializer serializer = new DataContractSerializer(typeof(RoleFilterDataV2));
+		return serializer.ReadObject(stream) is RoleFilterDataV2 legacyModel ? new RoleFilterSetData(legacyModel) : null;
 	}
-	private static Dictionary<int, T> offsetId<T>(Dictionary<int, T> target, int offset)
+
+	private static RoleFilterSetData? deserializeLegacy(MemoryStream stream)
 	{
-		var newDict = new Dictionary<int, T>(target.Count);
-		foreach (var (k, v) in target)
-		{
-			newDict[k + offset] = v;
-		}
-		return newDict;
+		DataContractSerializer serializer = new DataContractSerializer(typeof(RoleFilterData));
+		return serializer.ReadObject(stream) is RoleFilterData legacyModel ? new RoleFilterSetData(legacyModel) : null;
 	}
 }
