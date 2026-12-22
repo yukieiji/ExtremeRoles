@@ -133,7 +133,7 @@ public sealed class PostExRAssignFilter : IRequestHandler
 	{
 		var model = RoleAssignFilter.Instance.Model;
 		var filterRoleId = new RoleAssignFilterId(id);
-		if (!model.Id.Contains(filterRoleId))
+		if (!model.FilterSet[filterId].RoleIds.Contains(filterRoleId))
 		{
 			return false;
 		}
