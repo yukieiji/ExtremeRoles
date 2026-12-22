@@ -41,7 +41,9 @@ Start-Process "$env:AmongUs\Among Us.exe"
 
 ### 進行制御・ダミー
 - `POST /debug/lobby/host/`: メインメニューからローカルホストロビーを作成
+- `POST /debug/lobby/host-online/`: 東京サーバー（`ExROfficialTokyo`）でオンラインホストロビーを作成
 - `POST /debug/lobby/join/`: `{ "ip": "127.0.0.1" }` メインメニューからローカルロビーへ参加
+- `POST /debug/lobby/leave/`: `OptionsMenuBehaviour` の `LeaveGameButton` をクリックしてロビーから退出
 - `POST /debug/game/start/`: ロビーからゲーム開始（役職予約がある場合、参加プレイヤー全員分の割り当てが揃っていなければ `412` エラー）
 - `POST /debug/game/end/`: 進行中ゲームを強制終了
 - `POST /debug/game/return-lobby/`: リザルト画面からロビーへ復帰

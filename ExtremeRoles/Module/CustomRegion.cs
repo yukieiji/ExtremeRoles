@@ -1,39 +1,13 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
+
 using Microsoft.Extensions.DependencyInjection;
-using ExtremeRoles.Compat;
+
 using ExtremeRoles.Extension.Manager;
 
 namespace ExtremeRoles.Module;
 
 #nullable enable
-
-public enum RegionStatusEnum
-{
-	None,
-	Ng,
-	MayBeOk,
-	Ok,
-}
-
-public sealed class RegionStatus(
-	RegionStatusEnum statusEunm,
-	DateTime time)
-{
-	public RegionStatusEnum Status { get; } = statusEunm;
-	public DateTime Time { get; } = time;
-
-	public bool IsUpdate()
-	{
-		var curTime = DateTime.UtcNow;
-		return (curTime - this.Time).Hours > 1;
-	}
-}
-
-public readonly record struct Region(
-	RegionStatus Status,
-	IRegionInfo Info);
 
 public interface ICustomRegionProvider
 {
@@ -78,44 +52,61 @@ public static class CustomRegion
 		ServerManager.Instance.AvailableRegions.FirstOrDefault(
 			x => x.Name == IRegionInfoExtension.FullCustomServerName);
 
-	private static readonly Dictionary<string, Region> curCustomRegion = [];
+	private static readonly Dictionary<string, IRegionInfo> curCustomRegion = [];
+	private static readonly RegionStatusManager statusMng = new();
 
 	private static IReadOnlyList<IRegionInfo> newCustomRegion =>
 		ExtremeRolesPlugin.Instance.Provider.GetRequiredService<ICustomRegionProvider>().Provide();
 
-	public static bool TryGetStatus(string name, out RegionStatusEnum @enum)
+	public static bool TryGetStatus(string name, out RegionStatusEnum status)
+		=> statusMng.TryGetStatus(name, out status);
+
+	public static void EnsureAdded()
 	{
-		@enum = RegionStatusEnum.None;
-		if (!curCustomRegion.TryGetValue(name, out var region) ||
-			region.Status is null)
+		ServerManager serverMngr = ServerManager.Instance;
+		if (serverMngr == null || serverMngr.AvailableRegions == null)
 		{
-			return false;
+			return;
 		}
-		@enum = region.Status.Status;
-		return true;
+
+		bool allRegistered =
+			curCustomRegion.Count > 0 &&
+			curCustomRegion.Values.All(expected =>
+				serverMngr.AvailableRegions.Any(r =>
+					r != null &&
+					r.Name == expected.Name &&
+					r.TranslateName == expected.TranslateName));
+
+		IRegionInfo? currentRegion = serverMngr.CurrentRegion;
+		bool currentRegionValid =
+			currentRegion == null ||
+			serverMngr.AvailableRegions.Any(r =>
+				r != null &&
+				r.Name == currentRegion.Name &&
+				r.TranslateName == currentRegion.TranslateName);
+
+		if (allRegistered && currentRegionValid)
+		{
+			return;
+		}
+
+		Add();
 	}
 
 	public static void Add()
 	{
-		var serverMngr = ServerManager.Instance;
-		var currentRegion = serverMngr.CurrentRegion;
+		ServerManager serverMngr = ServerManager.Instance;
+		IRegionInfo? currentRegion = serverMngr.CurrentRegion;
 
-		foreach (var region in newCustomRegion)
+		foreach (IRegionInfo region in newCustomRegion)
 		{
 			if (currentRegion != null && region.Name == currentRegion.Name)
 			{
 				currentRegion = region;
 			}
+
 			serverMngr.AddOrUpdateRegion(region);
-
-			string name = region.Name;
-
-			var status =
-				curCustomRegion.TryGetValue(name, out var reg) &&
-				reg.Status is not null &&
-				!reg.Status.IsUpdate() ? reg.Status : getStatus(region);
-
-			curCustomRegion[name] = new Region(status, region);
+			curCustomRegion[region.Name] = region;
 		}
 
 		if (currentRegion == null)
@@ -130,10 +121,9 @@ public static class CustomRegion
 					x.TranslateName == currentRegion.TranslateName))
 		{
 			currentRegion =
-					curCustomRegion.TryGetValue(
-						IRegionInfoExtension.ExROfficialServerTokyoManinName, out var region) &&
-					region.Info != null
-				 ? region.Info : serverMngr.AvailableRegions.FirstOrDefault();
+				curCustomRegion.TryGetValue(
+					IRegionInfoExtension.ExROfficialServerTokyoManinName, out var region) &&
+				region != null ? region : serverMngr.AvailableRegions.FirstOrDefault();
 		}
 
 		if (currentRegion == null)
@@ -142,6 +132,11 @@ public static class CustomRegion
 		}
 
 		serverMngr.SetRegion(currentRegion);
+	}
+
+	public static void UpdateStatus()
+	{
+		statusMng.RequestUpdateIfNeeded(curCustomRegion.Values);
 	}
 
 	public static void UpdateEditorableRegion()
@@ -153,6 +148,8 @@ public static class CustomRegion
 				));
 		ServerManager.Instance.AvailableRegions = newRegions.ToArray();
 		Add();
+		statusMng.Remove(IRegionInfoExtension.FullCustomServerName);
+		UpdateStatus();
 	}
 
 	public static void ReSelect(ServerManager instance)
@@ -161,37 +158,7 @@ public static class CustomRegion
 		if (curRegion != null &&
 			curCustomRegion.TryGetValue(curRegion.Name, out var target))
 		{
-			instance.CurrentRegion = target.Info;
+			instance.CurrentRegion = target;
 		}
 	}
-
-
-	private static RegionStatus getStatus(IRegionInfo info)
-	{
-		var server = info.Servers.FirstOrDefault();
-		if (server == null)
-		{
-			return defaultStatus();
-		}
-		try
-		{
-			var result = CustomServerAPI.Post($"{server.Ip}:{server.Port}").GetAwaiter().GetResult();
-			if (result == null ||
-				result.PostInfo == null ||
-				!Enum.TryParse<RegionStatusEnum>(result.Status, out var regionstatus))
-			{
-				return defaultStatus();
-			}
-
-			return new RegionStatus(regionstatus, result.PostInfo.At);
-		}
-		catch (Exception e)
-		{
-			bool isJsonException = e is System.Text.Json.JsonException || e.GetType().Name == "JsonException";
-			return defaultStatus(
-				isJsonException ? RegionStatusEnum.None : RegionStatusEnum.Ng);
-		}
-	}
-	private static RegionStatus defaultStatus(RegionStatusEnum status= RegionStatusEnum.None) => new RegionStatus(
-		status, DateTime.UtcNow);
 }

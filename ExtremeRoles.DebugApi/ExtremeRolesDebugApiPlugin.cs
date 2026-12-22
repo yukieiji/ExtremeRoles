@@ -142,7 +142,9 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 			.AddSingleton<GetTasksHandler>()
 			.AddSingleton<GetRolesCatalogHandler>()
 			.AddSingleton<PostHostLobbyHandler>()
+			.AddSingleton<PostHostOnlineLobbyHandler>()
 			.AddSingleton<PostJoinLobbyHandler>()
+			.AddSingleton<PostLeaveLobbyHandler>()
 			.AddSingleton<PostStartGameHandler>()
 			.AddSingleton<PostEndGameHandler>()
 			.AddSingleton<PostReturnLobbyHandler>()
@@ -181,7 +183,9 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 
 		// Game Flow & Dummies
 		ApiServer.Register("/debug/lobby/host/", HttpMethod.Post, provider.GetRequiredService<PostHostLobbyHandler>());
+		ApiServer.Register("/debug/lobby/host-online/", HttpMethod.Post, provider.GetRequiredService<PostHostOnlineLobbyHandler>());
 		ApiServer.Register("/debug/lobby/join/", HttpMethod.Post, provider.GetRequiredService<PostJoinLobbyHandler>());
+		ApiServer.Register("/debug/lobby/leave/", HttpMethod.Post, provider.GetRequiredService<PostLeaveLobbyHandler>());
 		ApiServer.Register("/debug/game/start/", HttpMethod.Post, provider.GetRequiredService<PostStartGameHandler>());
 		ApiServer.Register("/debug/game/end/", HttpMethod.Post, provider.GetRequiredService<PostEndGameHandler>());
 		ApiServer.Register("/debug/game/return-lobby/", HttpMethod.Post, provider.GetRequiredService<PostReturnLobbyHandler>());

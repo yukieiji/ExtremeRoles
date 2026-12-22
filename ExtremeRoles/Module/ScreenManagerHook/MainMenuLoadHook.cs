@@ -1,4 +1,4 @@
-﻿using UnityEngine.SceneManagement;
+using UnityEngine.SceneManagement;
 
 namespace ExtremeRoles.Module.ScreenManagerHook;
 
@@ -10,6 +10,8 @@ public static class MainMenuLoadHook
 		{
 			return;
 		}
-		CustomRegion.Add();
+
+		CustomRegion.EnsureAdded();
+		CustomRegion.UpdateStatus();
 	}
 }
