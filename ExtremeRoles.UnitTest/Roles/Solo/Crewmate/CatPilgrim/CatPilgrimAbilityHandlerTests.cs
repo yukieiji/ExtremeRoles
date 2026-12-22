@@ -330,4 +330,35 @@ public sealed class CatPilgrimAbilityHandlerTests : IDisposable
 		// Assert
 		Assert.Equal(RevivePhase.Ready, status.Phase);
 	}
+
+	[Fact]
+	public void CalculateHauntTimerPosition_WhenAboveThreshold_ReturnsBasePosition()
+	{
+		// Arrange
+		Vector3 basePos = CatPilgrimAbilityHandler.HauntTimerBasePosition;
+
+		// Act
+		Vector3 result = CatPilgrimAbilityHandler.CalculateHauntTimerPosition(5.1f, basePos, 0.05f, -0.05f);
+
+		// Assert
+		Assert.Equal(basePos, result);
+	}
+
+	[Theory]
+	[InlineData(5.0f)]
+	[InlineData(2.5f)]
+	[InlineData(0.1f)]
+	public void CalculateHauntTimerPosition_WhenAtOrBelowThreshold_AppliesShakeOffset(float remainingTime)
+	{
+		// Arrange
+		Vector3 basePos = CatPilgrimAbilityHandler.HauntTimerBasePosition;
+
+		// Act
+		Vector3 result = CatPilgrimAbilityHandler.CalculateHauntTimerPosition(remainingTime, basePos, 0.06f, -0.04f);
+
+		// Assert
+		Assert.Equal(basePos.x + 0.06f, result.x, 4);
+		Assert.Equal(basePos.y - 0.04f, result.y, 4);
+		Assert.Equal(basePos.z, result.z, 4);
+	}
 }

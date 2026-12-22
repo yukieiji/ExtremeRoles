@@ -1968,4 +1968,7 @@ Mira HQの場合はドアログ、それ以外はセキュリティカメラに�
   <data name="CatPilgrimReviveApplyEnvironmentVisionEffect" xml:space="preserve">
     <value>化けて出た後に停電効果を受ける</value>
   </data>
+  <data name="catPilgrimHauntTimer" xml:space="preserve">
+    <value>消滅まであと {0} 秒</value>
+  </data>
 </root>
