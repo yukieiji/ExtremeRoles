@@ -12,6 +12,7 @@ internal static class DebugApiBodyParser
 	{
 		DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault,
 		PropertyNameCaseInsensitive = true,
+		Converters = { new JsonStringEnumConverter() },
 	};
 
 	public static bool TryDeserializeJson<T>(
