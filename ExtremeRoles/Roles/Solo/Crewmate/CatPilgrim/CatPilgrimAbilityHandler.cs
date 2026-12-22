@@ -227,10 +227,16 @@ public sealed class CatPilgrimAbilityHandler : IAbility
 		}
 	}
 
-	internal void AllReset(SingleRoleBase role)
+	internal void AllReset(PlayerControl rolePlayer, SingleRoleBase role)
 	{
 		this.cancelReviver();
-		this.deactivateHauntingState(role);
+
+		PlayerControl localPlayer = PlayerControl.LocalPlayer;
+		if (localPlayer != null && rolePlayer != null && rolePlayer.PlayerId == localPlayer.PlayerId)
+		{
+			this.deactivateHauntingState(role);
+		}
+
 		this.status.Consume();
 	}
 

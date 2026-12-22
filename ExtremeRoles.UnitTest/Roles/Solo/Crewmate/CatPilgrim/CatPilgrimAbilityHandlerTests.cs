@@ -288,13 +288,38 @@ public sealed class CatPilgrimAbilityHandlerTests : IDisposable
 		var catRole = new CatPilgrimRole();
 
 		// Act
-		handler.AllReset(catRole);
+		handler.AllReset(this.localPlayerMock.Object, catRole);
 
 		// Assert
 		Assert.Equal(RevivePhase.Consumed, status.Phase);
 		Assert.False(speedSystem.TryGetSpeed((byte)1, out _));
 		Assert.False(catRole.HasOtherKillCool);
 		Assert.False(catRole.HasOtherKillRange);
+	}
+
+	[Fact]
+	public void AllReset_WhenOtherPlayerReset_DoesNotClearLocalSpeedAndConsumesRole()
+	{
+		// Arrange
+		var config = createConfig(0.0f, 0.0f, 10.0f, 1, false);
+		var status = new CatPilgrimStatusModel(config);
+		status.StartWaitingToRevive();
+		status.StartHaunting();
+		var speedSystem = new PlayerSpeedSystem();
+		speedSystem.UpdateSelfSpeed(2.0f);
+		var handler = new CatPilgrimAbilityHandler(status, speedSystem);
+		var catRole = new CatPilgrimRole();
+
+		var otherMock = new Mock<PlayerControl>(IntPtr.Zero);
+		otherMock.SetupGet(p => p.PlayerId).Returns((byte)2);
+
+		// Act
+		handler.AllReset(otherMock.Object, catRole);
+
+		// Assert
+		Assert.Equal(RevivePhase.Consumed, status.Phase);
+		Assert.True(speedSystem.TryGetSpeed((byte)1, out float speed));
+		Assert.Equal(2.0f, speed);
 	}
 
 	[Fact]
@@ -335,7 +360,7 @@ public sealed class CatPilgrimAbilityHandlerTests : IDisposable
 	public void CalculateHauntTimerPosition_WhenAboveThreshold_ReturnsBasePosition()
 	{
 		// Arrange
-		Vector3 basePos = CatPilgrimAbilityHandler.HauntTimerBasePosition;
+		Vector3 basePos = new Vector3(0.0f, -1.0f, -250.0f);
 
 		// Act
 		Vector3 result = CatPilgrimAbilityHandler.CalculateHauntTimerPosition(5.1f, basePos, 0.05f, -0.05f);
@@ -351,7 +376,7 @@ public sealed class CatPilgrimAbilityHandlerTests : IDisposable
 	public void CalculateHauntTimerPosition_WhenAtOrBelowThreshold_AppliesShakeOffset(float remainingTime)
 	{
 		// Arrange
-		Vector3 basePos = CatPilgrimAbilityHandler.HauntTimerBasePosition;
+		Vector3 basePos = new Vector3(0.0f, -1.0f, -250.0f);
 
 		// Act
 		Vector3 result = CatPilgrimAbilityHandler.CalculateHauntTimerPosition(remainingTime, basePos, 0.06f, -0.04f);
