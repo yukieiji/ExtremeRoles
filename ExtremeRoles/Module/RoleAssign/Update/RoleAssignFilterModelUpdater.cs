@@ -12,21 +12,14 @@ public static class RoleAssignFilterModelUpdater
 {
 	public static void AddFilter(RoleAssignFilterModel model, Guid id)
 	{
-		model.FilterSet.Add(
-			id,
-			new RoleFilterData()
-			{
-				FilterCombinationId = new(),
-				FilterGhostRole = new(),
-				FilterNormalId = new(),
-			});
+		model.FilterSet.Add(id, new RoleFilterSetData());
 	}
 
 	public static bool AddRoleData(
-		RoleAssignFilterModel model, Guid targetFilter, int id, ExtremeRoleId roleId)
+		RoleAssignFilterModel model, Guid targetFilter, RoleAssignFilterId id)
 	{
 		var filter = model.FilterSet[targetFilter];
-		bool result = filter.FilterNormalId.TryAdd(id, roleId);
+		bool result = filter.RoleIds.Add(id);
 
 		if (result)
 		{
@@ -36,52 +29,14 @@ public static class RoleAssignFilterModelUpdater
 		{
 			Helper.Logging.Error("Cant Add Role");
 		}
-		return result;
-	}
-
-	public static bool AddRoleData(
-		RoleAssignFilterModel model, Guid targetFilter, int id, CombinationRoleType roleId)
-	{
-		var filter = model.FilterSet[targetFilter];
-		bool result = filter.FilterCombinationId.TryAdd(id, roleId);
-
-		if (result)
-		{
-			updateConfigValue(model);
-		}
-		else
-		{
-			Helper.Logging.Error("Cant Add Role");
-		}
-
-		return result;
-	}
-
-	public static bool AddRoleData(
-		RoleAssignFilterModel model, Guid targetFilter, int id, ExtremeGhostRoleId roleId)
-	{
-		var filter = model.FilterSet[targetFilter];
-		bool result = filter.FilterGhostRole.TryAdd(id, roleId);
-
-		if (result)
-		{
-			updateConfigValue(model);
-		}
-		else
-		{
-			Helper.Logging.Error("Cant Add Role");
-		}
-
 		return result;
 	}
 
 	public static void RemoveFilterRole(
-		RoleAssignFilterModel model, Guid targetFilter, int targetId)
+		RoleAssignFilterModel model, Guid targetFilter, RoleAssignFilterId id)
 	{
 		var filter = model.FilterSet[targetFilter];
-		filter.FilterNormalId.Remove(targetId);
-		filter.FilterCombinationId.Remove(targetId);
-		filter.FilterGhostRole.Remove(targetId);
+		filter.RoleIds.Remove(id);
 
 		updateConfigValue(model);
 	}
@@ -92,9 +47,7 @@ public static class RoleAssignFilterModelUpdater
 		int curNum = filter.AssignNum;
 		filter.AssignNum = Mathf.Clamp(curNum + 1, 1, int.MaxValue);
 
-		if (filter.FilterCombinationId.Count > 0 ||
-			filter.FilterNormalId.Count > 0 ||
-			filter.FilterGhostRole.Count > 0)
+		if (filter.RoleIds.Count > 0)
 		{
 			updateConfigValue(model);
 		}
@@ -106,9 +59,7 @@ public static class RoleAssignFilterModelUpdater
 		int curNum = filter.AssignNum;
 		filter.AssignNum = Mathf.Clamp(curNum - 1, 1, int.MaxValue);
 
-		if (filter.FilterCombinationId.Count > 0 ||
-			filter.FilterNormalId.Count > 0 ||
-			filter.FilterGhostRole.Count > 0)
+		if (filter.RoleIds.Count > 0)
 		{
 			updateConfigValue(model);
 		}
@@ -124,9 +75,7 @@ public static class RoleAssignFilterModelUpdater
 	public static void ResetFilter(RoleAssignFilterModel model, Guid targetFilter)
 	{
 		var filter = model.FilterSet[targetFilter];
-		filter.FilterNormalId.Clear();
-		filter.FilterCombinationId.Clear();
-		filter.FilterGhostRole.Clear();
+		filter.RoleIds.Clear();
 
 		updateConfigValue(model);
 	}

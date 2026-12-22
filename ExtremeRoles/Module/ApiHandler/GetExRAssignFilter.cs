@@ -44,21 +44,63 @@ public sealed class GetExRAssignFilter : IRequestHandler
 
 		model.Initialize();
 
+		var filterRoleId = new List<int>(model.Id.Count);
+		var normalRole = new Dictionary<int, ExtremeRoleId>();
+		var combRole = new Dictionary<int, CombinationRoleType>();
+		var ghostRole = new Dictionary<int, ExtremeGhostRoleId>();
+
+		foreach (RoleAssignFilterId id in model.Id)
+		{
+			filterRoleId.Add(id.Value);
+			if (id.TryDecodeNormal(out var normalRoleId))
+			{
+				normalRole[id.Value] = normalRoleId;
+			}
+			else if (id.TryDecodeCombination(out var combRoleId))
+			{
+				combRole[id.Value] = combRoleId;
+			}
+			else if (id.TryDecodeGhost(out var ghostRoleId))
+			{
+				ghostRole[id.Value] = ghostRoleId;
+			}
+		}
+
 		return new RoleAssignFilterDto(
 			createRoleAssignFilterSetDto(model.FilterSet),
-			model.Id,
-			model.NormalRole,
-			model.CombRole,
-			model.GhostRole);
+			filterRoleId,
+			normalRole,
+			combRole,
+			ghostRole);
 	}
 
-	private static IReadOnlyDictionary<Guid, RoleAssignFilterSetDto> createRoleAssignFilterSetDto(IReadOnlyDictionary<Guid, RoleFilterData> filterSet)
+	private static IReadOnlyDictionary<Guid, RoleAssignFilterSetDto> createRoleAssignFilterSetDto(IReadOnlyDictionary<Guid, RoleFilterSetData> filterSet)
 	{
 		var result = new Dictionary<Guid, RoleAssignFilterSetDto>(filterSet.Count);
 
 		foreach (var (key, item) in filterSet)
 		{
-			result[key] = new RoleAssignFilterSetDto(item.AssignNum, item.FilterNormalId, item.FilterCombinationId, item.FilterGhostRole);
+			var normalMap = new Dictionary<int, ExtremeRoleId>();
+			var combMap = new Dictionary<int, CombinationRoleType>();
+			var ghostMap = new Dictionary<int, ExtremeGhostRoleId>();
+
+			foreach (RoleAssignFilterId id in item.RoleIds)
+			{
+				if (id.TryDecodeNormal(out var normalRoleId))
+				{
+					normalMap[id.Value] = normalRoleId;
+				}
+				else if (id.TryDecodeCombination(out var combRoleId))
+				{
+					combMap[id.Value] = combRoleId;
+				}
+				else if (id.TryDecodeGhost(out var ghostRoleId))
+				{
+					ghostMap[id.Value] = ghostRoleId;
+				}
+			}
+
+			result[key] = new RoleAssignFilterSetDto(item.AssignNum, normalMap, combMap, ghostMap);
 		}
 
 		return result;
