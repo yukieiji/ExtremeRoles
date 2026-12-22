@@ -1385,4 +1385,7 @@ Lors de la résurrection, les temps de recharge de meurtre et de capacité de to
   <data name="CatPilgrimReviveApplyEnvironmentVisionEffect" xml:space="preserve">
     <value>Pèlerin Chat : Affecté par les lumières en hantise</value>
   </data>
+  <data name="catPilgrimHauntTimer" xml:space="preserve">
+    <value>Disparition dans {0} s</value>
+  </data>
 </root>

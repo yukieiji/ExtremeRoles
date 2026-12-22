@@ -1844,4 +1844,7 @@ After the duration expires or a meeting starts (including while waiting), you di
   <data name="CatPilgrimReviveApplyEnvironmentVisionEffect" xml:space="preserve">
     <value>Cat Pilgrim: Affected by lights while haunting</value>
   </data>
+  <data name="catPilgrimHauntTimer" xml:space="preserve">
+    <value>Vanishing in {0}s</value>
+  </data>
 </root>

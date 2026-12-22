@@ -21,11 +21,15 @@ namespace ExtremeRoles.Roles.Solo.Crewmate.CatPilgrim;
 public sealed class CatPilgrimAbilityHandler : IAbility
 {
 	internal const float ReadyCooldown = 0.1f;
+	internal const float HauntShakeThreshold = 5.0f;
+	internal const float HauntShakeAmplitude = 0.07f;
+	internal readonly Vector3 HauntTimerBasePosition = new Vector3(0.0f, -1.0f, -250.0f);
 
 	private readonly CatPilgrimStatusModel status;
 	private readonly PlayerSpeedSystem speedSystem;
 	private readonly PlayerReviver playerReviver;
 	private TextMeshPro? killCountText;
+	private TextMeshPro? hauntTimerText;
 	private byte? pendingCleanBodyPlayerId;
 
 	public CatPilgrimAbilityHandler(
@@ -36,6 +40,7 @@ public sealed class CatPilgrimAbilityHandler : IAbility
 		this.speedSystem = speedSystem;
 		this.playerReviver = new PlayerReviver(status.Config.ReviveDelayTime, null);
 		this.killCountText = null;
+		this.hauntTimerText = null;
 		this.pendingCleanBodyPlayerId = null;
 	}
 
@@ -88,6 +93,7 @@ public sealed class CatPilgrimAbilityHandler : IAbility
 			}
 
 			this.ensureKillCountText();
+			this.updateHauntTimerText();
 			if (this.status.TickHauntTimer(Time.deltaTime))
 			{
 				this.expireHaunting(rolePlayer, role);
@@ -167,6 +173,7 @@ public sealed class CatPilgrimAbilityHandler : IAbility
 			this.speedSystem.UpdateSelfSpeed(this.status.Config.MoveSpeed);
 			revivePlayer.killTimer = ReadyCooldown;
 			this.ensureKillCountText();
+			this.updateHauntTimerText();
 		}
 	}
 
@@ -254,6 +261,23 @@ public sealed class CatPilgrimAbilityHandler : IAbility
 		}
 	}
 
+	internal static Vector3 CalculateHauntTimerPosition(
+		float remainingTime,
+		Vector3 basePos,
+		float offsetX,
+		float offsetY)
+	{
+		if (remainingTime > HauntShakeThreshold)
+		{
+			return basePos;
+		}
+
+		return new Vector3(
+			basePos.x + offsetX,
+			basePos.y + offsetY,
+			basePos.z);
+	}
+
 	private void expireHaunting(PlayerControl rolePlayer, SingleRoleBase role)
 	{
 		byte id = rolePlayer.PlayerId;
@@ -274,6 +298,7 @@ public sealed class CatPilgrimAbilityHandler : IAbility
 	{
 		this.speedSystem.UpdateSelfSpeed(0.0f);
 		this.hideKillCountText();
+		this.hideHauntTimerText();
 		role.HasOtherKillCool = false;
 		role.HasOtherKillRange = false;
 	}
@@ -313,6 +338,49 @@ public sealed class CatPilgrimAbilityHandler : IAbility
 		if (this.killCountText != null)
 		{
 			this.killCountText.gameObject.SetActive(false);
+		}
+	}
+
+	private void updateHauntTimerText()
+	{
+		if (this.hauntTimerText == null &&
+			HudManager.Instance != null &&
+			HudManager.Instance.KillButton != null &&
+			Camera.main != null)
+		{
+			this.hauntTimerText = Object.Instantiate(
+				HudManager.Instance.KillButton.cooldownTimerText,
+				Camera.main.transform,
+				false);
+			this.hauntTimerText.enableWordWrapping = false;
+			this.hauntTimerText.transform.localPosition = HauntTimerBasePosition;
+		}
+
+		if (this.hauntTimerText == null)
+		{
+			return;
+		}
+
+		float remaining = this.status.RemainingHauntTime;
+		this.hauntTimerText.gameObject.SetActive(true);
+		this.hauntTimerText.text = string.Format(
+			Tr.GetString("catPilgrimHauntTimer"),
+			Mathf.CeilToInt(remaining));
+
+		float offsetX = UnityEngine.Random.Range(-HauntShakeAmplitude, HauntShakeAmplitude);
+		float offsetY = UnityEngine.Random.Range(-HauntShakeAmplitude, HauntShakeAmplitude);
+		this.hauntTimerText.transform.localPosition = CalculateHauntTimerPosition(
+			remaining,
+			HauntTimerBasePosition,
+			offsetX,
+			offsetY);
+	}
+
+	private void hideHauntTimerText()
+	{
+		if (this.hauntTimerText != null)
+		{
+			this.hauntTimerText.gameObject.SetActive(false);
 		}
 	}
 

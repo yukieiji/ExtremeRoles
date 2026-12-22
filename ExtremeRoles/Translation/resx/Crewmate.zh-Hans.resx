@@ -1631,4 +1631,7 @@ C.E.O不能票出自己</value>
   <data name="CatPilgrimReviveApplyEnvironmentVisionEffect" xml:space="preserve">
     <value>猫行者：化灵复活后受停电影响</value>
   </data>
+  <data name="catPilgrimHauntTimer" xml:space="preserve">
+    <value>距离消散还有 {0} 秒</value>
+  </data>
 </root>
