@@ -223,7 +223,6 @@ public sealed class CatPilgrimAbilityHandler : IAbility
 	{
 		if (this.pendingCleanBodyPlayerId.HasValue)
 		{
-			RPCOperator.CleanDeadBody(this.pendingCleanBodyPlayerId.Value);
 			this.pendingCleanBodyPlayerId = null;
 		}
 	}
