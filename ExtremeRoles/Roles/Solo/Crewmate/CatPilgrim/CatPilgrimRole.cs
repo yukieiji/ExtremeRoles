@@ -103,7 +103,7 @@ public sealed class CatPilgrimRole :
 
 	public void AllReset(PlayerControl rolePlayer)
 	{
-		this.ability?.AllReset(this);
+		this.ability?.AllReset(rolePlayer, this);
 	}
 
 	public override string GetColoredRoleName(bool isTruthColor)
