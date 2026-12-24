@@ -42,11 +42,17 @@ public class RoleAssignFilterModelUpdaterTests
         RoleAssignFilterModelUpdater.AddFilter(model, filterGuid);
         Assert.True(model.FilterSet.ContainsKey(filterGuid));
 
-        bool addedNormal = RoleAssignFilterModelUpdater.AddRoleData(model, filterGuid, 1, ExtremeRoleId.Sheriff);
-        bool addedComb = RoleAssignFilterModelUpdater.AddRoleData(model, filterGuid, 2, CombinationRoleType.Lover);
-        bool addedGhost = RoleAssignFilterModelUpdater.AddRoleData(model, filterGuid, 3, ExtremeGhostRoleId.Wisp);
+        RoleAssignFilterId sheriffFilterId = ExtremeRoleId.Sheriff;
+        RoleAssignFilterId loverFilterId = CombinationRoleType.Lover;
+        RoleAssignFilterId wispFilterId = ExtremeGhostRoleId.Wisp;
+
+        bool addedNormal = RoleAssignFilterModelUpdater.AddRoleData(model, filterGuid, sheriffFilterId);
+        bool addedDuplicateNormal = RoleAssignFilterModelUpdater.AddRoleData(model, filterGuid, sheriffFilterId);
+        bool addedComb = RoleAssignFilterModelUpdater.AddRoleData(model, filterGuid, loverFilterId);
+        bool addedGhost = RoleAssignFilterModelUpdater.AddRoleData(model, filterGuid, wispFilterId);
 
         Assert.True(addedNormal);
+        Assert.False(addedDuplicateNormal);
         Assert.True(addedComb);
         Assert.True(addedGhost);
 
@@ -70,12 +76,18 @@ public class RoleAssignFilterModelUpdaterTests
         Assert.Equal(2, model.FilterSet[filterGuid].AssignNum);
 
         // Remove filter role data
-        RoleAssignFilterModelUpdater.RemoveFilterRole(model, filterGuid, 1);
-        Assert.False(model.FilterSet[filterGuid].FilterNormalId.ContainsKey(1));
+        RoleAssignFilterModelUpdater.RemoveFilterRole(model, filterGuid, sheriffFilterId);
+        Assert.DoesNotContain(sheriffFilterId, model.FilterSet[filterGuid].RoleIds);
+
+        RoleAssignFilterModelUpdater.RemoveFilterRole(model, filterGuid, loverFilterId);
+        Assert.DoesNotContain(loverFilterId, model.FilterSet[filterGuid].RoleIds);
+
+        RoleAssignFilterModelUpdater.RemoveFilterRole(model, filterGuid, wispFilterId);
+        Assert.DoesNotContain(wispFilterId, model.FilterSet[filterGuid].RoleIds);
 
         // Reset filter
         RoleAssignFilterModelUpdater.ResetFilter(model, filterGuid);
-        Assert.Empty(model.FilterSet[filterGuid].FilterNormalId);
+        Assert.Empty(model.FilterSet[filterGuid].RoleIds);
 
         // Remove filter
         RoleAssignFilterModelUpdater.RemoveFilter(model, filterGuid);

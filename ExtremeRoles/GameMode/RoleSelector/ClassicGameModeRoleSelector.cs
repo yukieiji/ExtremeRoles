@@ -108,6 +108,8 @@ public sealed class ClassicGameModeRoleSelector : IRoleSelector
 			ExtremeRoleId.Charger,
 			ExtremeRoleId.Mayor,
 			ExtremeRoleId.Forestaller,
+			ExtremeRoleId.Scanner,
+			ExtremeRoleId.Invisible,
 
 			ExtremeRoleId.SpecialImpostor,
             ExtremeRoleId.Evolver,
@@ -148,6 +150,8 @@ public sealed class ClassicGameModeRoleSelector : IRoleSelector
 			ExtremeRoleId.Retaliator,
 			ExtremeRoleId.Flasher,
 			ExtremeRoleId.Darkpointer,
+			ExtremeRoleId.Nullifier,
+			ExtremeRoleId.Tracer,
 
 			ExtremeRoleId.Alice,
             ExtremeRoleId.Jackal,
@@ -178,6 +182,7 @@ public sealed class ClassicGameModeRoleSelector : IRoleSelector
 			ExtremeRoleId.Imitater,
 			ExtremeRoleId.Mastermind,
 			ExtremeRoleId.DeepOne,
+			ExtremeRoleId.FemmeFatale,
 
 			ExtremeRoleId.SpecialDove,
 			ExtremeRoleId.SpecialMilitant,
@@ -187,7 +192,8 @@ public sealed class ClassicGameModeRoleSelector : IRoleSelector
 			ExtremeRoleId.Encloser,
 			ExtremeRoleId.Scapeactor,
 			ExtremeRoleId.Delta,
-			ExtremeRoleId.Snatcher
+			ExtremeRoleId.Snatcher,
+			ExtremeRoleId.Junker
 		];
 
     private CombinationRoleType[] getUseCombRoleType() =>

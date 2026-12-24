@@ -5,6 +5,7 @@ using ExtremeRoles.GameMode;
 using ExtremeRoles.Module.CustomOption;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.RoleAssign;
+using ExtremeRoles.Module.RoleAssign.Model;
 using ExtremeRoles.Module.RoleAssign.RoleAssignDataBuildBehaviour;
 using ExtremeRoles.Module.RoleAssign.Update;
 using ExtremeRoles.Performance;
@@ -154,7 +155,7 @@ public class CombinationRoleAssignDataBuilderTests
         byte combType = (byte)CombinationRoleType.Lover;
         var filterGuid = Guid.NewGuid();
         RoleAssignFilterModelUpdater.AddFilter(RoleAssignFilter.Instance.Model, filterGuid);
-        RoleAssignFilterModelUpdater.AddRoleData(RoleAssignFilter.Instance.Model, filterGuid, 1, CombinationRoleType.Lover);
+        RoleAssignFilterModelUpdater.AddRoleData(RoleAssignFilter.Instance.Model, filterGuid, CombinationRoleType.Lover);
         RoleAssignFilter.Instance.Initialize();
         RoleAssignFilter.Instance.Update(combType);
 

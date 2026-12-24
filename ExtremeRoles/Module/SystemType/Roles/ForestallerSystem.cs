@@ -38,6 +38,11 @@ public sealed class ForestallerSystem : IExtremeSystemType
 		});
 	}
 
+	public void Remove(byte playerId)
+	{
+		this.activeForestallers.Remove(playerId);
+	}
+
 	public void Reset(ResetTiming timing, PlayerControl? resetPlayer = null)
 	{
 		if (timing is ResetTiming.MeetingStart)

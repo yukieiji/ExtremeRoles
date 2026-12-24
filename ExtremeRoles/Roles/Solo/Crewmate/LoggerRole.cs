@@ -334,11 +334,6 @@ public sealed class LoggerRole : SingleRoleBase, IRoleAutoBuildAbility, IRoleUpd
 		{
 			foreach (var player in PlayerControl.AllPlayerControls)
 			{
-				if (player == null)
-				{
-					continue;
-				}
-
 				if (player.IsInValid() || player.inVent)
 				{
 					det.PlayersInRange.Remove(player.PlayerId);
@@ -374,7 +369,7 @@ public sealed class LoggerRole : SingleRoleBase, IRoleAutoBuildAbility, IRoleUpd
 	public void ResetOnMeetingStart()
 	{
 		var localPlayer = PlayerControl.LocalPlayer;
-		if (localPlayer == null || localPlayer.Data == null || localPlayer.Data.IsDead)
+		if (localPlayer.IsInValid())
 		{
 			return;
 		}

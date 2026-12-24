@@ -188,34 +188,37 @@ public sealed class RoleAssignFilterView : MonoBehaviour
 			var parent = filterProp.Layout.transform;
 			filterProp.AssignNumText.text = $"{filter.AssignNum}";
 
-			foreach (var (id, roleId) in filter.FilterNormalId)
+			foreach (var id in filter.RoleIds)
 			{
-				string roleName =
-					ExtremeRoleManager.NormalRole.TryGetValue((int)roleId, out var role) &&
-					role is not null ? role.GetColoredRoleName(true) : 
-					$"<color=#F9F06F>{Tr.GetString(roleId.ToString())}</color>";
-				createFilterItem(parent, roleName, filterId, id);
-			}
-			foreach (var (id, roleId) in filter.FilterCombinationId)
-			{
-				string combRoleName =
-					ExtremeRoleManager.CombRole.TryGetValue((byte)roleId, out var role) &&
-					role is not null ? role.GetOptionName() : string.Empty;
-				createFilterItem(parent, combRoleName, filterId, id);
-			}
-			foreach (var (id, roleId) in filter.FilterGhostRole)
-			{
-				string ghostRoleName =
-					ExtremeGhostRoleManager.AllGhostRole.TryGetValue(roleId, out var role) &&
-					role is not null ? role.GetColoredRoleName() : string.Empty;
-				createFilterItem(parent, ghostRoleName, filterId, id);
+				if (id.TryDecodeNormal(out var normalRoleId))
+				{
+					string roleName =
+						ExtremeRoleManager.NormalRole.TryGetValue((int)normalRoleId, out var role) &&
+						role is not null ? role.GetColoredRoleName(true) :
+						$"<color=#F9F06F>{Tr.GetString(normalRoleId.ToString())}</color>";
+					createFilterItem(parent, roleName, filterId, id);
+				}
+				else if (id.TryDecodeCombination(out var combRoleId))
+				{
+					string combRoleName =
+						ExtremeRoleManager.CombRole.TryGetValue((byte)combRoleId, out var role) &&
+						role is not null ? role.GetOptionName() : string.Empty;
+					createFilterItem(parent, combRoleName, filterId, id);
+				}
+				else if (id.TryDecodeGhost(out var ghostRoleId))
+				{
+					string ghostRoleName =
+						ExtremeGhostRoleManager.AllGhostRole.TryGetValue(ghostRoleId, out var role) &&
+						role is not null ? role.GetColoredRoleName() : string.Empty;
+					createFilterItem(parent, ghostRoleName, filterId, id);
+				}
 			}
 		}
 	}
 
 	[HideFromIl2Cpp]
 	private void createFilterItem(
-		Transform parent, string name, Guid filterId, int id)
+		Transform parent, string name, Guid filterId, RoleAssignFilterId id)
 	{
 		FilterItemProperty item = Instantiate(
 			this.addRoleMenu.FilterItemPrefab, parent);

@@ -216,24 +216,51 @@ public sealed class FlasherAbilityHandlerTests
 		Assert.False(result);
 	}
 
-	[Theory]
-	[InlineData(true)]
-	[InlineData(false)]
-	public void IsUse_WhenAbilityCanUse_ReturnsTrueWithoutTargetCheck(bool isCharging)
+	[Fact]
+	public void IsUse_WhenAbilityCanUseAndNotCharging_ReturnsTrueWithoutTargetCheck()
 	{
 		// Arrange: 対象となる他陣営プレイヤーは誰もいない
 		FlasherRole role = CreateRole();
 		var handler = CreateHandler(role, FlasherColor.FlasherColorWhite);
 
 		// Act
-		bool result = handler.IsUse(isCharging, 0.0f);
+		bool result = handler.IsUse(false, 0.0f);
 
 		// Assert
 		Assert.True(result);
 	}
 
 	[Fact]
-	public void TryFlash_WhenNoTargetInRange_ReturnsTrueAndSendsNothing()
+	public void IsUse_WhenAbilityCanUseAndChargingWithNoTarget_ReturnsFalse()
+	{
+		// Arrange: 対象となる他陣営プレイヤーは誰もいない
+		FlasherRole role = CreateRole();
+		var handler = CreateHandler(role, FlasherColor.FlasherColorWhite);
+
+		// Act
+		bool result = handler.IsUse(true, 0.0f);
+
+		// Assert
+		Assert.False(result);
+	}
+
+	[Fact]
+	public void IsUse_WhenAbilityCanUseAndChargingWithTarget_ReturnsTrue()
+	{
+		// Arrange
+		FlasherRole role = CreateRole();
+		CreateTarget(new Vector2(11.0f, 10.0f), false, false, false);
+		var handler = CreateHandler(role, FlasherColor.FlasherColorWhite);
+
+		// Act
+		bool result = handler.IsUse(true, 0.0f);
+
+		// Assert
+		Assert.True(result);
+	}
+
+	[Fact]
+	public void TryFlash_WhenNoTargetInRange_ReturnsFalseAndSendsNothing()
 	{
 		// Arrange
 		FlasherRole role = CreateRole();
@@ -244,12 +271,12 @@ public sealed class FlasherAbilityHandlerTests
 		bool result = handler.TryFlash(1.0f);
 
 		// Assert
-		Assert.True(result);
+		Assert.False(result);
 		VerifySendRpcCount(0);
 	}
 
 	[Fact]
-	public void TryFlash_WhenTargetOutOfRange_ReturnsTrueAndSendsNothing()
+	public void TryFlash_WhenTargetOutOfRange_ReturnsFalseAndSendsNothing()
 	{
 		// Arrange
 		FlasherRole role = CreateRole();
@@ -261,12 +288,12 @@ public sealed class FlasherAbilityHandlerTests
 		bool result = handler.TryFlash(1.0f);
 
 		// Assert
-		Assert.True(result);
+		Assert.False(result);
 		VerifySendRpcCount(0);
 	}
 
 	[Fact]
-	public void TryFlash_WhenTargetInVent_ReturnsTrueAndSendsNothing()
+	public void TryFlash_WhenTargetInVent_ReturnsFalseAndSendsNothing()
 	{
 		// Arrange
 		FlasherRole role = CreateRole();
@@ -278,12 +305,12 @@ public sealed class FlasherAbilityHandlerTests
 		bool result = handler.TryFlash(1.0f);
 
 		// Assert
-		Assert.True(result);
+		Assert.False(result);
 		VerifySendRpcCount(0);
 	}
 
 	[Fact]
-	public void TryFlash_WhenTargetIsDead_ReturnsTrueAndSendsNothing()
+	public void TryFlash_WhenTargetIsDead_ReturnsFalseAndSendsNothing()
 	{
 		// Arrange
 		FlasherRole role = CreateRole();
@@ -295,12 +322,12 @@ public sealed class FlasherAbilityHandlerTests
 		bool result = handler.TryFlash(1.0f);
 
 		// Assert
-		Assert.True(result);
+		Assert.False(result);
 		VerifySendRpcCount(0);
 	}
 
 	[Fact]
-	public void TryFlash_WhenTargetIsSameTeam_ReturnsTrueAndSendsNothing()
+	public void TryFlash_WhenTargetIsSameTeam_ReturnsFalseAndSendsNothing()
 	{
 		// Arrange
 		FlasherRole role = CreateRole();
@@ -312,7 +339,7 @@ public sealed class FlasherAbilityHandlerTests
 		bool result = handler.TryFlash(1.0f);
 
 		// Assert
-		Assert.True(result);
+		Assert.False(result);
 		VerifySendRpcCount(0);
 	}
 

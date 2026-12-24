@@ -61,7 +61,21 @@ public sealed class FlasherAbilityHandler(
 	/// ボタンが押せるかどうかを返す。対象の有無は発動時にだけ判定する。
 	/// </summary>
 	public bool IsUse(bool isCharging, float chargeGage)
-		=> this.role.IsAbilityUse();
+	{
+		var localPlayer = PlayerControl.LocalPlayer;
+		if (localPlayer == null)
+		{
+			return false;
+		}
+
+		bool isUse = this.role.IsAbilityUse();
+		if (isCharging)
+		{
+			var targets = getTargets(localPlayer);
+			return targets.Count != 0 && isUse;
+		}
+		return isUse;
+	}
 
 	/// <summary>
 	/// フラッシュを発動し、範囲内のプレイヤーへ画面の塗りつぶしの開始を送る。
@@ -75,11 +89,9 @@ public sealed class FlasherAbilityHandler(
 		}
 
 		List<PlayerControl> targets = getTargets(localPlayer);
-
-		// 0でも打たせる、人がいるって分かってしまうので
 		if (targets.Count == 0)
 		{
-			return true;
+			return false;
 		}
 
 		this.status.StartSequence(chargeGage);
@@ -96,6 +108,8 @@ public sealed class FlasherAbilityHandler(
 				caller.WriteByte(target.PlayerId);
 			}
 		}
+
+		Sound.PlaySound(Sound.Type.FlasherFlash, 0.75f);
 
 		return true;
 	}

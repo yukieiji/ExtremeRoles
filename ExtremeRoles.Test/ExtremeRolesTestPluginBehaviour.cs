@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
-
 using UnityEngine;
-
+using Il2CppInterop.Runtime.Attributes;
 using Microsoft.Extensions.DependencyInjection;
 
 using BepInEx.Unity.IL2CPP.Utils.Collections;
@@ -51,6 +49,7 @@ public class ExtremeRolesTestPluginBehaviour : MonoBehaviour
 		}
 	}
 
+	[HideFromIl2Cpp]
 	public IEnumerator coStart(IEnumerable<ITestStep> testStep)
 	{
 		foreach (var step in testStep)
@@ -83,7 +82,8 @@ public class ExtremeRolesTestPluginBehaviour : MonoBehaviour
 			Instance.coStartPerformanceTests(steps).WrapToIl2Cpp());
 	}
 
-    public IEnumerator coStartPerformanceTests(IEnumerable<IPerformanceTest> testSteps)
+	[HideFromIl2Cpp]
+	public IEnumerator coStartPerformanceTests(IEnumerable<IPerformanceTest> testSteps)
     {
         yield return PerformanceTestRunner.RunComparison(testSteps);
         EndTest();

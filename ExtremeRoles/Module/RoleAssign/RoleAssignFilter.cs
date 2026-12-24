@@ -63,20 +63,23 @@ public sealed class RoleAssignFilter : NullableSingleton<RoleAssignFilter>
 
 			var filterSet = new RoleFilterSet(assignNum);
 
-			foreach (var extremeRoleId in filterModel.FilterNormalId.Values)
+			foreach (var id in filterModel.RoleIds)
 			{
-				logger.LogInfo($"NormalRoleId:{extremeRoleId}");
-				filterSet.Add(extremeRoleId);
-			}
-			foreach (var extremeRoleId in filterModel.FilterCombinationId.Values)
-			{
-				logger.LogInfo($"CombinationRoleId:{extremeRoleId}");
-				filterSet.Add(extremeRoleId);
-			}
-			foreach (var extremeRoleId in filterModel.FilterGhostRole.Values)
-			{
-				logger.LogInfo($"GhostRoleId:{extremeRoleId}");
-				filterSet.Add(extremeRoleId);
+				if (id.TryDecodeNormal(out var normalRoleId))
+				{
+					logger.LogInfo($"NormalRoleId:{normalRoleId}");
+					filterSet.Add(normalRoleId);
+				}
+				else if (id.TryDecodeCombination(out var combRoleId))
+				{
+					logger.LogInfo($"CombinationRoleId:{combRoleId}");
+					filterSet.Add(combRoleId);
+				}
+				else if (id.TryDecodeGhost(out var ghostRoleId))
+				{
+					logger.LogInfo($"GhostRoleId:{ghostRoleId}");
+					filterSet.Add(ghostRoleId);
+				}
 			}
 
 			this.filter.Add(filterSet);
