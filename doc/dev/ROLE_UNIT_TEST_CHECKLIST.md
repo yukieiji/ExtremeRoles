@@ -95,7 +95,7 @@
 
 - [x] `Dove`
 - [x] `Leader`
-- [ ] `Militant`
+- [x] `Militant`
 - [ ] `Snatcher`
 - [ ] `SpecialDove`
 - [ ] `SpecialMilitant`
