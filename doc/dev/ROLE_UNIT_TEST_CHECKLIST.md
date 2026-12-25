@@ -103,7 +103,7 @@
 ## Combination（14コンビネーション）
 
 - [ ] `Accelerator`
-- [ ] `Avalon`（※ `AssassinAssassinateTargetMeetingTests` のみ存在）
+- [x] `Avalon`（※ `AssassinAssassinateTargetMeetingTests` のみ存在）
   - [ ] `Assassin`
   - [ ] `Marlin`
 - [ ] `Barter`
