@@ -124,7 +124,7 @@
 - [x] `Mover`
 - [x] `Sharer`
 - [x] `Skater`
-- [ ] `Supporter`
+- [x] `Supporter`
 - [ ] `Traitor`
 
 ## Host / GhostRoles / ラッパー
