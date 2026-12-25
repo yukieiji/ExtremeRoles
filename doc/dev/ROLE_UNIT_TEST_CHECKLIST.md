@@ -138,4 +138,4 @@
 ## 補足（役職本体テスト実装済・個別ファイル未分離の補助クラス）
 
 - [ ] `InvisibleStatusModel`（`ExtremeRoles/Roles/Solo/Crewmate/Invisible`）
-- [ ] `TracerAbility`（`ExtremeRoles/Roles/Solo/Impostor/Tracer`）
+- [x] `TracerAbility`（`ExtremeRoles/Roles/Solo/Impostor/Tracer` ※ 生存ターゲット時の `createArrow` は `Arrow` / `Prefab.Text` / `fontMaterial` 依存のため対象外）
