@@ -66,7 +66,7 @@
 - [x] `Artist`
 - [x] `Eater`（※ `CreateAbility` は AssetBundle 読込のため対象外）
 - [x] `Hatter`（※ `HatterWinCheckerTests` のみ存在）
-- [ ] `Heretic`
+- [x] `Heretic`
 - [ ] `IronMate`
 - [ ] `Jackal`
   - [ ] `Sidekick`
