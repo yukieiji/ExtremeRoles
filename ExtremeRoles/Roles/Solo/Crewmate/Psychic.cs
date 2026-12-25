@@ -178,7 +178,7 @@ public sealed class Psychic :
 		public static AlivePlayerCounter Deserialize(MessageReader reader, bool includeRoleId)
 		{
 			var result = new Dictionary<ExtremeRoleType, TeamCounter>(3);
-			foreach (ExtremeRoleType team in
+			foreach (var team in
 				new ExtremeRoleType[] { ExtremeRoleType.Impostor, ExtremeRoleType.Neutral, ExtremeRoleType.Liberal })
 			{
 				result.Add(team, TeamCounter.Deserialize(reader, includeRoleId));
