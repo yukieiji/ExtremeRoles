@@ -81,7 +81,10 @@ public sealed class Psychic :
 			{
 				int readNum = reader.ReadPackedInt32();
 				ids.Capacity = readNum;
-				ids.Add((ExtremeRoleId)reader.ReadPackedInt32());
+				for (int i = 0; i < readNum; ++i)
+				{
+					ids.Add((ExtremeRoleId)reader.ReadPackedInt32());
+				}
 			}
 			return new TeamCounter(count, ids);
 		}
@@ -113,8 +116,8 @@ public sealed class Psychic :
 		{
 			this.teamCount = new Dictionary<ExtremeRoleType, TeamCounter>()
 			{
-				{ ExtremeRoleType.Neutral, new TeamCounter() },
 				{ ExtremeRoleType.Impostor, new TeamCounter() },
+				{ ExtremeRoleType.Neutral, new TeamCounter() },
 				{ ExtremeRoleType.Liberal, new TeamCounter() }
 			};
 
@@ -174,9 +177,9 @@ public sealed class Psychic :
 
 		public static AlivePlayerCounter Deserialize(MessageReader reader, bool includeRoleId)
 		{
-			var result = new Dictionary<ExtremeRoleType, TeamCounter>(2);
-			foreach (var team in
-				new ExtremeRoleType[] { ExtremeRoleType.Impostor, ExtremeRoleType.Neutral })
+			var result = new Dictionary<ExtremeRoleType, TeamCounter>(3);
+			foreach (ExtremeRoleType team in
+				new ExtremeRoleType[] { ExtremeRoleType.Impostor, ExtremeRoleType.Neutral, ExtremeRoleType.Liberal })
 			{
 				result.Add(team, TeamCounter.Deserialize(reader, includeRoleId));
 			}

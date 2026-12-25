@@ -526,7 +526,7 @@ public sealed class PsychicTests : IDisposable
 		Assert.Equal([2, 2, (int)ExtremeRoleId.Jester, (int)RoleTypes.Impostor], this.context.WrittenPackedInts);
 	}
 
-	[Fact(Skip = "Known production bug: ExtremeRoles/Roles/Solo/Crewmate/Psychic.cs TeamCounter.Deserialize reads only 1 roleId instead of looping readNum times")]
+	[Fact]
 	public void TeamCounter_SerializeAndDeserialize_RoundTripsMultipleRoleIds()
 	{
 		// Arrange
@@ -537,6 +537,9 @@ public sealed class PsychicTests : IDisposable
 		this.context.ResetRpcBuffers();
 		counter.Serialize(caller, true);
 
+		StringBuilder expectedBuilder = new();
+		counter.AddToStringBuilder(expectedBuilder, true);
+
 		Mock<MessageReader> readerMock = new();
 		var seq = readerMock.SetupSequence(r => r.ReadPackedInt32());
 		foreach (int v in this.context.WrittenPackedInts)
@@ -546,13 +549,42 @@ public sealed class PsychicTests : IDisposable
 
 		// Act
 		Psychic.TeamCounter restored = Psychic.TeamCounter.Deserialize(readerMock.Object, true);
-		StringBuilder builder = new();
-		restored.AddToStringBuilder(builder, true);
+		StringBuilder actualBuilder = new();
+		restored.AddToStringBuilder(actualBuilder, true);
 
 		// Assert
-		string text = builder.ToString();
-		Assert.Contains("Jester", text);
-		Assert.Contains("Impostor", text);
+		Assert.Equal(expectedBuilder.ToString(), actualBuilder.ToString());
+		readerMock.Verify(r => r.ReadPackedInt32(), Times.Exactly(this.context.WrittenPackedInts.Count));
+	}
+
+	[Fact]
+	public void TeamCounter_SerializeAndDeserialize_WithZeroRoleIds_DoesNotReadExtraValues()
+	{
+		// Arrange
+		Psychic.TeamCounter counter = new();
+		using RPCOperator.RpcCaller caller = RPCOperator.CreateCaller(RPCOperator.Command.MeetingReporterRpc);
+		this.context.ResetRpcBuffers();
+		counter.Serialize(caller, true);
+
+		StringBuilder expectedBuilder = new();
+		counter.AddToStringBuilder(expectedBuilder, true);
+
+		Mock<MessageReader> readerMock = new();
+		var seq = readerMock.SetupSequence(r => r.ReadPackedInt32());
+		foreach (int v in this.context.WrittenPackedInts)
+		{
+			seq.Returns(v);
+		}
+
+		// Act
+		Psychic.TeamCounter restored = Psychic.TeamCounter.Deserialize(readerMock.Object, true);
+		StringBuilder actualBuilder = new();
+		restored.AddToStringBuilder(actualBuilder, true);
+
+		// Assert
+		Assert.Equal([0, 0], this.context.WrittenPackedInts);
+		Assert.Equal(expectedBuilder.ToString(), actualBuilder.ToString());
+		readerMock.Verify(r => r.ReadPackedInt32(), Times.Exactly(2));
 	}
 
 	[Fact]
@@ -598,7 +630,7 @@ public sealed class PsychicTests : IDisposable
 		Assert.Contains("Liberal", text);
 	}
 
-	[Fact(Skip = "Known production bug: ExtremeRoles/Roles/Solo/Crewmate/Psychic.cs AlivePlayerCounter.Serialize writes {Neutral, Impostor, Liberal} while Deserialize reads {Impostor, Neutral} (swapped order and Liberal omitted)")]
+	[Fact]
 	public void AlivePlayerCounter_SerializeAndDeserialize_RoundTripsAllTeamsInMatchingOrder()
 	{
 		// Arrange
@@ -624,12 +656,42 @@ public sealed class PsychicTests : IDisposable
 
 		// Act
 		Psychic.AlivePlayerCounter restored = Psychic.AlivePlayerCounter.Deserialize(readerMock.Object, false);
-		string text = restored.ToString(false);
 
 		// Assert
-		Assert.Contains("Impostor", text);
-		Assert.Contains("Neutral", text);
-		Assert.Contains("Liberal", text);
+		Assert.Equal(counter.ToString(false), restored.ToString(false));
+		readerMock.Verify(r => r.ReadPackedInt32(), Times.Exactly(this.context.WrittenPackedInts.Count));
+	}
+
+	[Fact]
+	public void AlivePlayerCounter_SerializeAndDeserialize_WithRoleIds_RoundTripsCountsAndRoleIds()
+	{
+		// Arrange
+		var (_, impInfo) = RoleTestContext.CreatePlayerMock(2, "Imp", Vector3.zero, false, false);
+		var (_, neu1Info) = RoleTestContext.CreatePlayerMock(3, "Neu1", Vector3.zero, false, false);
+		var (_, neu2Info) = RoleTestContext.CreatePlayerMock(4, "Neu2", Vector3.zero, false, false);
+		this.context.SetupGameData(this.context.LocalPlayerInfoMock.Object, impInfo.Object, neu1Info.Object, neu2Info.Object);
+		ExtremeRoleManager.GameRole[2] = new SpecialImpostor();
+		ExtremeRoleManager.GameRole[3] = new Jester();
+		ExtremeRoleManager.GameRole[4] = new Jester();
+
+		Psychic.AlivePlayerCounter counter = new();
+		using RPCOperator.RpcCaller caller = RPCOperator.CreateCaller(RPCOperator.Command.MeetingReporterRpc);
+		this.context.ResetRpcBuffers();
+		counter.Serialize(caller, true);
+
+		Mock<MessageReader> readerMock = new();
+		var seq = readerMock.SetupSequence(r => r.ReadPackedInt32());
+		foreach (int v in this.context.WrittenPackedInts)
+		{
+			seq.Returns(v);
+		}
+
+		// Act
+		Psychic.AlivePlayerCounter restored = Psychic.AlivePlayerCounter.Deserialize(readerMock.Object, true);
+
+		// Assert
+		Assert.Equal(counter.ToString(true), restored.ToString(true));
+		readerMock.Verify(r => r.ReadPackedInt32(), Times.Exactly(this.context.WrittenPackedInts.Count));
 	}
 
 	private Psychic createInitializedPsychic(
