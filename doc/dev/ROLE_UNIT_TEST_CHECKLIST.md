@@ -106,7 +106,7 @@
 - [x] `Avalon`（※ `AssassinAssassinateTargetMeetingTests` のみ存在）
   - [ ] `Assassin`
   - [ ] `Marlin`
-- [ ] `Barter`
+- [x] `Barter`
 - [ ] `Buddy`
 - [ ] `Guesser`（※ 本体未実装。`Guesser*Provider` / `GuesserRoleInfo*` の補助クラス5件のみ実装済）
 - [x] `HeroAcademia`（※ `VigilanteWinCheckerTests` のみ存在）
