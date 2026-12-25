@@ -22,6 +22,7 @@ using InnerNet;
 using MonoMod.RuntimeDetour;
 using Moq;
 using UnityEngine;
+using UnityEngine.Events;
 using Xunit;
 
 namespace ExtremeRoles.UnitTest.Roles.Solo.Impostor;
@@ -500,5 +501,116 @@ public sealed class NullifierTests : IDisposable
 		behavior.UpdateTimer(5.0f, 10.0f);
 		Assert.Equal(10, (int)remainingClicksField?.GetValue(behavior)!);
 		Assert.Equal(0.0f, (float)inactiveTimerField?.GetValue(behavior)!);
+	}
+
+	[Fact]
+	public void NullifierRole_CreateAbility_IsAbilityUse_CleanUp_AndResets_CoverRemainingBranches()
+	{
+		// Arrange
+		var prevInst5 = MockObjectInstantiateHelper5.Instance;
+		var prevInst6 = MockObjectInstantiateHelper6.Instance;
+		var prevInst10 = MockObjectInstantiateHelper10.Instance;
+		var prevInst11 = MockObjectInstantiateHelper11.Instance;
+		var prevTypeHook = typeof(Il2CppInterop.Runtime.Il2CppType)
+			.GetMethod("TypeFromPointerInternal", BindingFlags.NonPublic | BindingFlags.Static)!;
+		var typeMock = new Mock<Il2CppSystem.Type>(IntPtr.Zero);
+		using var hook = new Hook(
+			prevTypeHook,
+			(Func<Func<IntPtr, string, bool, Il2CppSystem.Type>, IntPtr, string, bool, Il2CppSystem.Type>)((_, _, _, _) => typeMock.Object));
+		try
+		{
+			var mockLabelMat = new Mock<Material>(IntPtr.Zero);
+			var mockLabel = new Mock<TMPro.TextMeshPro>(IntPtr.Zero);
+			mockLabel.SetupGet(t => t.fontMaterial).Returns(mockLabelMat.Object);
+			mockLabel.SetupProperty(t => t.color);
+			mockLabel.SetupProperty(t => t.text);
+			var mockCoolGo = new Mock<GameObject>(IntPtr.Zero);
+			mockCoolGo.Setup(g => g.SetActive(It.IsAny<bool>()));
+			var mockCoolTf = new Mock<Transform>(IntPtr.Zero);
+			mockCoolTf.SetupProperty(t => t.localScale);
+			mockCoolTf.SetupProperty(t => t.localPosition);
+			var mockCool = new Mock<TMPro.TextMeshPro>(IntPtr.Zero);
+			mockCool.SetupGet(t => t.gameObject).Returns(mockCoolGo.Object);
+			mockCool.SetupGet(t => t.transform).Returns(mockCoolTf.Object);
+			mockCool.SetupProperty(t => t.text);
+			mockCool.SetupProperty(t => t.enableWordWrapping);
+			var mockParentGo = new Mock<GameObject>(IntPtr.Zero);
+			mockParentGo.Setup(g => g.GetComponent<GridArrange>()).Returns(new Mock<GridArrange>(IntPtr.Zero).Object);
+			var mockParentTf = new Mock<Transform>(IntPtr.Zero);
+			mockParentTf.SetupGet(t => t.gameObject).Returns(mockParentGo.Object);
+			mockCoolTf.SetupGet(t => t.parent).Returns(mockParentTf.Object);
+			var mockOnClick = new Mock<UnityEngine.UI.Button.ButtonClickedEvent>(IntPtr.Zero);
+			mockOnClick.SetupGet(e => e.m_PersistentCalls).Returns(new Mock<UnityEngine.Events.PersistentCallGroup>(IntPtr.Zero).Object);
+			var mockPassive = new Mock<PassiveButton>(IntPtr.Zero);
+			mockPassive.SetupGet(p => p.OnClick).Returns(mockOnClick.Object);
+			var mockRend = new Mock<SpriteRenderer>(IntPtr.Zero);
+			mockRend.SetupProperty(r => r.sprite);
+			mockRend.SetupProperty(r => r.color);
+			mockRend.SetupGet(r => r.material).Returns(mockLabelMat.Object);
+			var mockKill = new Mock<KillButton>(IntPtr.Zero);
+			mockKill.SetupGet(b => b.transform).Returns(mockCoolTf.Object);
+			mockKill.SetupGet(b => b.gameObject).Returns(mockCoolGo.Object);
+			mockKill.SetupGet(b => b.graphic).Returns(mockRend.Object);
+			mockKill.SetupGet(b => b.buttonLabelText).Returns(mockLabel.Object);
+			mockKill.SetupGet(b => b.cooldownTimerText).Returns(mockCool.Object);
+			mockKill.Setup(b => b.GetComponent<PassiveButton>()).Returns(mockPassive.Object);
+			var mockUse = new Mock<UseButton>(IntPtr.Zero);
+			mockUse.SetupGet(b => b.buttonLabelText).Returns(mockLabel.Object);
+			mockUse.SetupGet(b => b.transform).Returns(mockCoolTf.Object);
+			var mockTrans = MockSetupHelper.SetupDestroyableSingletonMock<TranslationController>();
+			mockTrans.Setup(t => t.GetString(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Il2CppSystem.Object[]>()))
+				.Returns((string id, string defaultStr, Il2CppSystem.Object[] _) => !string.IsNullOrEmpty(defaultStr) ? defaultStr : id);
+			var mockHud = MockSetupHelper.SetupDestroyableSingletonMock<HudManager>();
+			mockHud.SetupGet(h => h.KillButton).Returns(mockKill.Object);
+			mockHud.SetupGet(h => h.UseButton).Returns(mockUse.Object);
+			var inst5 = new Mock<MockObjectInstantiateHelper5>();
+			inst5.Setup(h => h.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
+				.Returns((UnityEngine.Object o, Transform _) => o);
+			MockObjectInstantiateHelper5.Instance = inst5.Object;
+			var inst10 = new Mock<MockObjectInstantiateHelper10>();
+			inst10.Setup(h => h.Invoke(It.IsAny<Il2CppSystem.Object>(), It.IsAny<Transform>()))
+				.Returns((Il2CppSystem.Object o, Transform _) => o);
+			MockObjectInstantiateHelper10.Instance = inst10.Object;
+			var prevVecOne = MockVector3get_oneHelper.Instance;
+			var vecOne = new Mock<MockVector3get_oneHelper>();
+			vecOne.Setup(h => h.Invoke()).Returns(new Vector3(1f, 1f, 1f));
+			MockVector3get_oneHelper.Instance = vecOne.Object;
+			var prevUnityAction = MockUnityActionop_ImplicitHelper.Instance;
+			var ua = new Mock<MockUnityActionop_ImplicitHelper>();
+			ua.Setup(h => h.Invoke(It.IsAny<Action>())).Returns(new UnityEngine.Events.UnityAction(IntPtr.Zero));
+			MockUnityActionop_ImplicitHelper.Instance = ua.Object;
+			try
+			{
+				var role = new NullifierRole();
+				InitializeRole(role, 0);
+
+				// Act
+				role.CreateAbility();
+				bool canUse = role.IsAbilityUse();
+				role.UseAbility();
+				role.CleanUp();
+				role.ForceCleanUp();
+				role.ResetOnMeetingStart();
+				role.ResetOnMeetingEnd(null);
+				role.RolePlayerKilledAction(this.mockLocalPlayer.Object, this.mockLocalPlayer.Object);
+				role.AllReset(this.mockLocalPlayer.Object);
+
+				// Assert
+				Assert.NotNull(role.Button);
+				Assert.True(canUse);
+			}
+			finally
+			{
+				MockUnityActionop_ImplicitHelper.Instance = prevUnityAction!;
+				MockVector3get_oneHelper.Instance = prevVecOne!;
+			}
+		}
+		finally
+		{
+			MockObjectInstantiateHelper11.Instance = prevInst11!;
+			MockObjectInstantiateHelper10.Instance = prevInst10!;
+			MockObjectInstantiateHelper6.Instance = prevInst6!;
+			MockObjectInstantiateHelper5.Instance = prevInst5!;
+		}
 	}
 }
