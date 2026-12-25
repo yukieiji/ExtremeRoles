@@ -11,7 +11,7 @@
 - [x] `Moderator`
 - [x] `Neet`
 - [x] `Opener`
-- [ ] `Photographer`
+- [x] `Photographer`
 - [ ] `Psychic`
 - [ ] `Resurrecter`
 - [ ] `Sheriff`
