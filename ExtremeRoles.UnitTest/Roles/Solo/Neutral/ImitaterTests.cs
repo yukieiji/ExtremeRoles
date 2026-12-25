@@ -493,4 +493,159 @@ public sealed class ImitaterTests
 		Assert.Null(newVanillaRole.AnotherRole);
 		Assert.False(newVanillaRole.CanHasAnotherRole);
 	}
+
+	[Fact]
+	public void AbilityFlow_CoversNullTargetResetCleanUpAndKyugenKill()
+	{
+		// Arrange
+		var role = new Imitater();
+		InitializeRole(role, 1);
+		var targetRole = new SpecialImpostor();
+		ExtremeRoleManager.GameRole[2] = targetRole;
+		var (p2, _) = RoleTestContext.CreatePlayerMock(2, "Imp", Vector3.zero, false, false);
+		ExtremeRoles.Performance.PlayerCache.AddPlayerControl(p2.Object);
+		var targetField = typeof(Imitater).GetField("tmpTargetPlayer", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+		// Act - UseAbility with null target returns false
+		bool nullUse = role.UseAbility();
+
+		// Act - UseAbility with target sets targetPlayer; CleanUp with dead/invalid resets
+		targetField.SetValue(role, p2.Object);
+		bool validUse = role.UseAbility();
+		role.CleanUp();
+		role.ResetOnMeetingStart();
+		role.ResetOnMeetingEnd(null);
+
+		// Act - IsSameTeam
+		var other = new Imitater();
+		role.SetControlId(1);
+		other.SetControlId(2);
+		bool same = role.IsSameTeam(role);
+		bool diff = role.IsSameTeam(other);
+
+		// Act - TryKilledFrom with non-extractable role returns true
+		var unknown = new UnknownTestRole();
+		ExtremeRoleManager.GameRole[3] = unknown;
+		var (p3, _) = RoleTestContext.CreatePlayerMock(3, "Unk", Vector3.zero, false, false);
+		var handler = (ImitaterAbilityHandler)role.AbilityClass!;
+		bool allowedFromUnknown = handler.TryKilledFrom(mockLocalPlayer.Object, p3.Object);
+
+		// Assert
+		Assert.False(nullUse);
+		Assert.True(validUse);
+		Assert.True(same);
+		Assert.False(diff);
+		Assert.True(allowedFromUnknown);
+	}
+
+	[Fact]
+	public void CreateAbility_IsAbilityUse_CheckAbility_AndKyugenKill_CoverRemainingBranches()
+	{
+		// Arrange
+		SetupHudManagerMock();
+		var spriteCacheField = typeof(LruCache<string, Sprite>).GetField("instance", BindingFlags.NonPublic | BindingFlags.Static)!;
+		var prevSprite = spriteCacheField.GetValue(null);
+		var prevBundles = (System.Collections.Generic.Dictionary<string, AssetBundle>)
+			typeof(ExtremeRoles.Resources.UnityObjectLoader)
+				.GetField("cachedBundle", BindingFlags.NonPublic | BindingFlags.Static)!
+				.GetValue(null)!;
+		var bundleBackup = new System.Collections.Generic.Dictionary<string, AssetBundle>(prevBundles);
+		var typeFromPointer = typeof(Il2CppInterop.Runtime.Il2CppType)
+			.GetMethod("TypeFromPointerInternal", BindingFlags.NonPublic | BindingFlags.Static)!;
+		var typeMock = new Mock<Il2CppSystem.Type>(IntPtr.Zero);
+		using var hook = new MonoMod.RuntimeDetour.Hook(
+			typeFromPointer,
+			(Func<Func<IntPtr, string, bool, Il2CppSystem.Type>, IntPtr, string, bool, Il2CppSystem.Type>)((_, _, _, _) => typeMock.Object));
+		var prevPlayersMask = MockConstantsget_PlayersOnlyMaskHelper.Instance;
+		var prevShipMask = MockConstantsget_ShipAndObjectsMaskHelper.Instance;
+		var prevAnyNonTrig = MockPhysicsHelpersAnyNonTriggersBetweenHelper.Instance;
+		var prevAllPlayers = MockPlayerControlget_AllPlayerControlsHelper.Instance;
+		var prevGameData = MockGameDataget_InstanceHelper.Instance;
+		var prevVecNorm = MockVector2get_normalizedHelper.Instance;
+		try
+		{
+			var spriteMock = new Mock<Sprite>(IntPtr.Zero);
+			var bundleMock = new Mock<AssetBundle>(IntPtr.Zero);
+			bundleMock.Setup(b => b.LoadAsset(It.IsAny<string>(), It.IsAny<Il2CppSystem.Type>())).Returns(spriteMock.Object);
+			prevBundles[ExtremeRoles.Resources.ObjectPath.GetRoleAssetPath(ExtremeRoleId.Imitater)] = bundleMock.Object;
+
+			var maskHelper = new Mock<MockConstantsget_PlayersOnlyMaskHelper>();
+			maskHelper.Setup(h => h.Invoke()).Returns(0);
+			MockConstantsget_PlayersOnlyMaskHelper.Instance = maskHelper.Object;
+			var shipMask = new Mock<MockConstantsget_ShipAndObjectsMaskHelper>();
+			shipMask.Setup(h => h.Invoke()).Returns(0);
+			MockConstantsget_ShipAndObjectsMaskHelper.Instance = shipMask.Object;
+			var nonTrig = new Mock<MockPhysicsHelpersAnyNonTriggersBetweenHelper>();
+			nonTrig.Setup(h => h.Invoke(It.IsAny<Vector2>(), It.IsAny<Vector2>(), It.IsAny<float>(), It.IsAny<int>())).Returns(false);
+			MockPhysicsHelpersAnyNonTriggersBetweenHelper.Instance = nonTrig.Object;
+			var vecNorm = new Mock<MockVector2get_normalizedHelper>();
+			vecNorm.Setup(h => h.Invoke(ref It.Ref<Vector2>.IsAny)).Returns(Vector2.zero);
+			MockVector2get_normalizedHelper.Instance = vecNorm.Object;
+
+			var role = new Imitater();
+			InitializeRole(role, 1);
+			var (p2, p2Info) = RoleTestContext.CreatePlayerMock(2, "ImpTarget", Vector3.zero, false, false);
+			var (_, localInfo) = RoleTestContext.CreatePlayerMock(1, "Imitater", Vector3.zero, false, false);
+			var localAnim = new Mock<PlayerAnimations>(IntPtr.Zero);
+			localAnim.Setup(a => a.IsPlayingAnyLadderAnimation()).Returns(false);
+			localAnim.Setup(a => a.IsPlayingEnterVentAnimation()).Returns(false);
+			var localPhys = new Mock<PlayerPhysics>(IntPtr.Zero);
+			localPhys.SetupGet(p => p.Animations).Returns(localAnim.Object);
+			mockLocalPlayer.SetupGet(p => p.MyPhysics).Returns(localPhys.Object);
+			mockLocalPlayer.SetupGet(p => p.Data).Returns(localInfo.Object);
+			mockLocalPlayer.SetupGet(p => p.CanMove).Returns(true);
+			mockLocalPlayer.SetupGet(p => p.moveable).Returns(true);
+			mockLocalPlayer.Setup(p => p.GetTruePosition()).Returns(Vector2.zero);
+			localInfo.SetupGet(d => d.Object).Returns(mockLocalPlayer.Object);
+			ExtremeRoleManager.GameRole[2] = new SpecialImpostor();
+			ExtremeRoles.Performance.PlayerCache.AddPlayerControl(mockLocalPlayer.Object);
+			ExtremeRoles.Performance.PlayerCache.AddPlayerControl(p2.Object);
+			var allList = RoleTestContext.CreateIl2CppListMock(mockLocalPlayer.Object, p2.Object);
+			var allHelper = new Mock<MockPlayerControlget_AllPlayerControlsHelper>();
+			allHelper.Setup(h => h.Invoke()).Returns(allList.Object);
+			MockPlayerControlget_AllPlayerControlsHelper.Instance = allHelper.Object;
+			var gdMock = new Mock<GameData>(IntPtr.Zero);
+			gdMock.SetupGet(g => g.AllPlayers).Returns(RoleTestContext.CreateIl2CppListMock(localInfo.Object, p2Info.Object).Object);
+			gdMock.Setup(g => g.GetPlayerById(1)).Returns(localInfo.Object);
+			gdMock.Setup(g => g.GetPlayerById(2)).Returns(p2Info.Object);
+			var gdHelper = new Mock<MockGameDataget_InstanceHelper>();
+			gdHelper.Setup(h => h.Invoke()).Returns(gdMock.Object);
+			MockGameDataget_InstanceHelper.Instance = gdHelper.Object;
+			ExtremeRoles.Module.CustomMonoBehaviour.PlayerOutLine.ClearCache();
+
+			// Act
+			role.CreateAbility();
+			bool canUse = role.IsAbilityUse();
+			bool used = role.UseAbility();
+			bool checkOk = role.CheckAbility();
+			role.CleanUp();
+			Imitater.KyugenKill(2, 1);
+			var handler = (ImitaterAbilityHandler)role.AbilityClass!;
+			mockLocalPlayer.SetupGet(p => p.PlayerId).Returns((byte)2);
+			bool selfAttackBlocked = handler.TryKilledFrom(p2.Object, mockLocalPlayer.Object);
+			mockLocalPlayer.SetupGet(p => p.PlayerId).Returns((byte)1);
+
+			// Assert
+			Assert.NotNull(role.Button);
+			Assert.True(canUse);
+			Assert.True(used);
+			Assert.True(checkOk);
+			Assert.False(selfAttackBlocked);
+		}
+		finally
+		{
+			MockVector2get_normalizedHelper.Instance = prevVecNorm!;
+			MockGameDataget_InstanceHelper.Instance = prevGameData!;
+			MockPlayerControlget_AllPlayerControlsHelper.Instance = prevAllPlayers!;
+			MockPhysicsHelpersAnyNonTriggersBetweenHelper.Instance = prevAnyNonTrig!;
+			MockConstantsget_ShipAndObjectsMaskHelper.Instance = prevShipMask!;
+			MockConstantsget_PlayersOnlyMaskHelper.Instance = prevPlayersMask!;
+			prevBundles.Clear();
+			foreach (var (k, v) in bundleBackup)
+			{
+				prevBundles[k] = v;
+			}
+			typeof(LruCache<string, Sprite>).GetField("instance", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, prevSprite);
+		}
+	}
 }
