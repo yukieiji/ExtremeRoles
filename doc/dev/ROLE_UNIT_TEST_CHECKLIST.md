@@ -47,7 +47,7 @@
 - [x] `Painter`
 - [x] `PsychoKiller`
 - [x] `Raider`（※ `CreateAbility` / `Gui` は AssetBundle 読込のため対象外）
-- [ ] `SandWorm`
+- [x] `SandWorm`
 - [ ] `Scavenger`
 - [ ] `Shooter`
 - [ ] `SlaveDriver`
