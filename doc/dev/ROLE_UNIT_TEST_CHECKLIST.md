@@ -31,7 +31,7 @@
 - [x] `Boxer`（※ `CreateAbility` は AssetBundle 読込のため対象外）
 - [x] `Carrier`
 - [x] `Commander`
-- [ ] `Cracker`
+- [x] `Cracker`
 - [ ] `Crewshroom`
 - [ ] `Evolver`
 - [x] `Faker`（※ `CreateAbility` は AssetBundle 読込のため対象外）
