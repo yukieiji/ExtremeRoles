@@ -182,4 +182,39 @@ public sealed class TeleporterTests : IDisposable
 		// Assert
 		Assert.True(canUse);
 	}
+
+	[Fact]
+	public void CreateAbility_RoleAbilityInit_IncreaseCount_AndBehaviorHelpers_CoverBranches()
+	{
+		// Arrange
+		this.context.AddCachedRoleSpriteBundle(ExtremeRoleId.Teleporter);
+		Teleporter role = new();
+		role.CreateRoleAllOption();
+		role.Initialize();
+
+		// Act - uninitialized RoleAbilityInit returns cleanly
+		role.RoleAbilityInit();
+		role.CreateAbility();
+		int beforeCount = ((ICountBehavior)role.Button!.Behavior).AbilityCount;
+		role.IncreaseAbilityCount();
+		int afterCount = ((ICountBehavior)role.Button.Behavior).AbilityCount;
+		role.IntroBeginSetUp();
+		role.ResetOnMeetingStart();
+		role.ResetOnMeetingEnd(null);
+
+		// Act - behavior extra methods
+		var behavior = new Teleporter.TeleporterAbilityBehavior("Portal", new Mock<Sprite>(IntPtr.Zero).Object, () => true, () => false);
+		behavior.Initialize(this.context.KillButtonMock.Object);
+		behavior.SetCountText("cnt_{0}");
+		behavior.SetButtonTextFormat("fmt_{0}");
+		behavior.SetAbilityCount(1);
+		bool failedUse = behavior.TryUseAbility(0f, AbilityState.Ready, out _);
+		behavior.AbilityOff();
+		behavior.ForceAbilityOff();
+
+		// Assert
+		Assert.NotNull(role.Button);
+		Assert.Equal(beforeCount + 1, afterCount);
+		Assert.False(failedUse);
+	}
 }
