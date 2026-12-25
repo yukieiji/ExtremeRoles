@@ -51,7 +51,7 @@
 - [ ] `Scavenger`
 - [x] `Shooter`
 - [x] `SlaveDriver`
-- [ ] `Slime`
+- [x] `Slime`（※ `CreateAbility` は AssetBundle 読込のため対象外）
 - [ ] `Smasher`
 - [ ] `SpecialImpostor`（対象外: 固有オプション・固有ロジックなし、`CreateSpecificOption`/`RoleSpecificInit` が空実装）
 - [ ] `Terorist`
