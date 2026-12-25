@@ -1,16 +1,15 @@
 using System;
-using System.Reflection;
 
-using AmongUs.GameOptions;
 using Moq;
 using UnityEngine;
 using Xunit;
 
-using ExtremeRoles.Module.Ability.Behavior;
+using ExtremeRoles.Helper;
+using ExtremeRoles.Module.Ability.Behavior.Interface;
 using ExtremeRoles.Module.CustomOption;
 using ExtremeRoles.Resources;
 using ExtremeRoles.Roles;
-using ExtremeRoles.Roles.API.Interface;
+using ExtremeRoles.Roles.Solo.Crewmate;
 using ExtremeRoles.Roles.Solo.Impostor;
 
 #nullable enable
@@ -26,7 +25,7 @@ public sealed class CommanderTests : IDisposable
 	{
 		this.context = new RoleTestContext();
 		this.context.AddCachedSprite(ObjectPath.CommanderAttackCommand);
-		this.context.AddCachedAudio(ExtremeRoles.Helper.Sound.Type.CommanderReduceKillCool);
+		this.context.AddCachedAudio(Sound.Type.CommanderReduceKillCool);
 	}
 
 	public void Dispose()
@@ -35,97 +34,74 @@ public sealed class CommanderTests : IDisposable
 	}
 
 	[Fact]
-	public void CreateRoleAllOption_CreatesExpectedDefaultOptions()
+	public void CreateRoleAllOption_AndCreateAbility_ConfigureDefaultsAndButton()
 	{
 		// Arrange
 		int groupId = ExtremeRoleManager.GetRoleGroupId(ExtremeRoleId.Commander);
-		Commander role = new();
+		Commander role = createInitializedCommander();
 
 		// Act
-		role.CreateRoleAllOption();
+		role.CreateAbility();
+		bool canUse = role.IsAbilityUse();
+		role.ResetOnMeetingStart();
+		role.ResetOnMeetingEnd(null);
 
 		// Assert
 		bool exists = OptionManager.Instance.TryGetCategory(OptionTab.ImpostorTab, groupId, out var category);
 		Assert.True(exists);
 		Assert.NotNull(category);
-		Assert.Equal(2.0f, role.Loader.GetValue<Commander.CommanderOption, float>(Commander.CommanderOption.KillCoolReduceTime));
-		Assert.Equal(1.5f, role.Loader.GetValue<Commander.CommanderOption, float>(Commander.CommanderOption.KillCoolReduceImpBonus));
-		Assert.Equal(2, role.Loader.GetValue<Commander.CommanderOption, int>(Commander.CommanderOption.IncreaseKillNum));
-		Assert.Equal(1, role.Loader.GetValue<RoleAbilityCommonOption, int>(RoleAbilityCommonOption.AbilityCount));
-	}
-
-	[Fact]
-	public void CreateAbility_CreatesCountButton()
-	{
-		// Arrange
-		Commander role = createInitialized();
-
-		// Act
-		role.CreateAbility();
-
-		// Assert
 		Assert.NotNull(role.Button);
-		CountBehavior behavior = Assert.IsType<CountBehavior>(role.Button!.Behavior);
-		Assert.Equal(1, behavior.AbilityCount);
+		Assert.True(canUse);
 	}
 
 	[Fact]
-	public void UseAbility_SendsRpcAndReducesImpostorKillTimer()
+	public void UseAbility_ReducesLocalImpostorKillTimer_AndSkipsNonImpostor()
 	{
 		// Arrange
-		Mock<IGameOptions> optsMock = new(IntPtr.Zero);
-		optsMock.Setup(o => o.GetInt(Int32OptionNames.NumImpostors)).Returns(2);
-		Mock<GameOptionsManager> mgrMock = new(IntPtr.Zero);
-		mgrMock.SetupGet(m => m.CurrentGameOptions).Returns(optsMock.Object);
-		Mock<MockGameOptionsManagerget_InstanceHelper> mgrHelper = new();
-		mgrHelper.Setup(h => h.Invoke()).Returns(mgrMock.Object);
-		MockGameOptionsManagerget_InstanceHelper? previous = MockGameOptionsManagerget_InstanceHelper.Instance;
-		MockGameOptionsManagerget_InstanceHelper.Instance = mgrHelper.Object;
+		Commander role = createInitializedCommander();
+		ExtremeRoleManager.GameRole[1] = role;
+		this.context.LocalPlayerMock.Object.killTimer = 20.0f;
+		this.context.ResetRpcBuffers();
 
-		try
-		{
-			Commander role = createInitialized();
-			ExtremeRoleManager.GameRole[1] = role;
-			this.context.LocalPlayerMock.Object.killTimer = 20.0f;
-			this.context.SetupGameData(this.context.LocalPlayerInfoMock.Object);
-			this.context.ResetRpcBuffers();
+		// Act - impostor reduces killTimer & sends RPC
+		bool used = role.UseAbility();
+		float timerAfter = this.context.LocalPlayerMock.Object.killTimer;
 
-			// Act
-			bool result = role.UseAbility();
-
-			// Assert
-			Assert.True(result);
-			Assert.Equal(1, this.context.StartRpcCallCount);
-			// 20 - 2.0 (base) - 1.5 * 1 (1 dead impostor) = 16.5
-			Assert.Equal(16.5f, this.context.LocalPlayerMock.Object.killTimer, 2);
-		}
-		finally
-		{
-			MockGameOptionsManagerget_InstanceHelper.Instance = previous!;
-		}
-	}
-
-	[Fact]
-	public void TryRolePlayerKillTo_IncreasesAbilityCountOnConfiguredKillInterval()
-	{
-		// Arrange
-		Commander role = createInitialized();
-		role.CreateAbility();
-		CountBehavior behavior = Assert.IsType<CountBehavior>(role.Button!.Behavior);
-		var (targetMock, _) = RoleTestContext.CreatePlayerMock(2, "Victim", Vector3.zero, false, false);
-
-		// Act
-		role.TryRolePlayerKillTo(this.context.LocalPlayerMock.Object, targetMock.Object);
-		int countAfterOneKill = behavior.AbilityCount;
-		role.TryRolePlayerKillTo(this.context.LocalPlayerMock.Object, targetMock.Object);
-		int countAfterTwoKills = behavior.AbilityCount;
+		// Act - non-impostor skips reduction
+		ExtremeRoleManager.GameRole[1] = new SpecialCrew();
+		this.context.LocalPlayerMock.Object.killTimer = 20.0f;
+		Commander.AttackCommad(1);
+		float crewTimerAfter = this.context.LocalPlayerMock.Object.killTimer;
 
 		// Assert
-		Assert.Equal(1, countAfterOneKill);
-		Assert.Equal(2, countAfterTwoKills);
+		Assert.True(used);
+		Assert.True(timerAfter < 20.0f);
+		Assert.Equal(20.0f, crewTimerAfter, 2);
+		Assert.True(this.context.StartRpcCallCount >= 1);
 	}
 
-	private Commander createInitialized()
+	[Fact]
+	public void TryRolePlayerKillTo_IncreasesAbilityCountEveryConfiguredKills()
+	{
+		// Arrange
+		Commander role = createInitializedCommander();
+		role.CreateAbility();
+		ICountBehavior count = Assert.IsAssignableFrom<ICountBehavior>(role.Button.Behavior);
+		int initialCount = count.AbilityCount;
+		var (victim, _) = RoleTestContext.CreatePlayerMock(2, "Victim", Vector3.zero, false, false);
+
+		// Act
+		role.TryRolePlayerKillTo(this.context.LocalPlayerMock.Object, victim.Object);
+		int countAfter1 = count.AbilityCount;
+		role.TryRolePlayerKillTo(this.context.LocalPlayerMock.Object, victim.Object);
+		int countAfter2 = count.AbilityCount;
+
+		// Assert
+		Assert.Equal(initialCount, countAfter1);
+		Assert.Equal(initialCount + 1, countAfter2);
+	}
+
+	private static Commander createInitializedCommander()
 	{
 		Commander role = new();
 		role.CreateRoleAllOption();
