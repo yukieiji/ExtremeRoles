@@ -97,7 +97,7 @@
 - [x] `Leader`
 - [x] `Militant`
 - [x] `Snatcher`
-- [ ] `SpecialDove`
+- [x] `SpecialDove`
 - [ ] `SpecialMilitant`
 
 ## Combination（14コンビネーション）
