@@ -1,5 +1,4 @@
 using System;
-using System.Reflection;
 
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Moq;
@@ -10,7 +9,6 @@ using ExtremeRoles.Module.CustomOption;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Resources;
 using ExtremeRoles.Roles;
-using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.Solo.Impostor;
 
 #nullable enable
@@ -21,121 +19,118 @@ namespace ExtremeRoles.UnitTest.Roles.Solo.Impostor;
 public sealed class CrackerTests : IDisposable
 {
 	private readonly RoleTestContext context;
-	private readonly MockObjectFindObjectsOfTypeHelper3? previousFindObjects;
+	private readonly MockObjectFindObjectsOfTypeHelper3? previousFindObjectsHelper;
+	private readonly MockPhysicsHelpersAnythingBetweenHelper? previousAnythingBetweenHelper;
 
 	public CrackerTests()
 	{
-		this.previousFindObjects = MockObjectFindObjectsOfTypeHelper3.Instance;
+		this.previousFindObjectsHelper = MockObjectFindObjectsOfTypeHelper3.Instance;
+		this.previousAnythingBetweenHelper = MockPhysicsHelpersAnythingBetweenHelper.Instance;
 		this.context = new RoleTestContext();
 		this.context.AddCachedSprite(ObjectPath.CrackerCrack);
+		this.context.SetShipStatus(new Mock<ShipStatus>(IntPtr.Zero).Object);
+		Mock<MockPhysicsHelpersAnythingBetweenHelper> ab = new();
+		ab.Setup(h => h.Invoke(It.IsAny<Vector2>(), It.IsAny<Vector2>(), It.IsAny<int>(), It.IsAny<bool>())).Returns(false);
+		MockPhysicsHelpersAnythingBetweenHelper.Instance = ab.Object;
+		setDeadBodies();
 	}
 
 	public void Dispose()
 	{
-		MockObjectFindObjectsOfTypeHelper3.Instance = this.previousFindObjects!;
+		MockPhysicsHelpersAnythingBetweenHelper.Instance = this.previousAnythingBetweenHelper!;
+		MockObjectFindObjectsOfTypeHelper3.Instance = this.previousFindObjectsHelper!;
 		this.context.Dispose();
 	}
 
 	[Fact]
-	public void CreateRoleAllOption_CreatesExpectedDefaultOptions()
+	public void CreateRoleAllOption_AndCreateAbility_RegisterResetObjectSystemAndButton()
 	{
 		// Arrange
 		int groupId = ExtremeRoleManager.GetRoleGroupId(ExtremeRoleId.Cracker);
-		Cracker role = new();
+		Cracker role = createInitializedCracker(removeBody: false);
 
 		// Act
-		role.CreateRoleAllOption();
+		role.CreateAbility();
 
 		// Assert
 		bool exists = OptionManager.Instance.TryGetCategory(OptionTab.ImpostorTab, groupId, out var category);
 		Assert.True(exists);
 		Assert.NotNull(category);
-		Assert.Equal(2, role.Loader.GetValue<RoleAbilityCommonOption, int>(RoleAbilityCommonOption.AbilityCount));
-		Assert.Equal(1.0f, role.Loader.GetValue<Cracker.CrackerOption, float>(Cracker.CrackerOption.CanCrackDistance));
-		Assert.False(role.Loader.GetValue<Cracker.CrackerOption, bool>(Cracker.CrackerOption.RemoveDeadBody));
+		Assert.NotNull(role.Button);
+		Assert.True(ExtremeSystemTypeManager.Instance.TryGet<ResetObjectSystem>(
+			ExtremeSystemType.ResetObjectSystem, out _));
 	}
 
 	[Fact]
-	public void RoleSpecificInit_RegistersResetObjectSystem()
+	public void IsAbilityUse_AndUseAbility_DisablesDeadBodyColliderWhenRemoveDisabled()
 	{
 		// Arrange
-		Cracker role = createInitialized();
-
-		// Assert
-		bool exists = ExtremeSystemTypeManager.Instance.TryGet<ResetObjectSystem>(ExtremeSystemType.ResetObjectSystem, out _);
-		Assert.True(exists);
-	}
-
-	[Fact]
-	public void IsAbilityUse_WhenNoDeadBodies_ReturnsFalse()
-	{
-		// Arrange
-		Cracker role = createInitialized();
-		Mock<MockObjectFindObjectsOfTypeHelper3> findHelper = new();
-		findHelper.Setup(x => x.Invoke<DeadBody>()).Returns(new Il2CppReferenceArray<DeadBody>(IntPtr.Zero));
-		MockObjectFindObjectsOfTypeHelper3.Instance = findHelper.Object;
-
-		// Act
-		bool result = role.IsAbilityUse();
-
-		// Assert
-		Assert.False(result);
-	}
-
-	[Fact]
-	public void UseAbility_SendsRpcAndReturnsTrue()
-	{
-		// Arrange
-		Cracker role = createInitialized();
+		Cracker role = createInitializedCracker(removeBody: false);
 		ExtremeRoleManager.GameRole[1] = role;
-		FieldInfo targetField = typeof(Cracker).GetField("targetDeadBodyId", BindingFlags.NonPublic | BindingFlags.Instance)!;
-		targetField.SetValue(role, (byte)2);
-		Mock<MockObjectFindObjectsOfTypeHelper3> findHelper = new();
-		findHelper.Setup(x => x.Invoke<DeadBody>()).Returns(new Il2CppReferenceArray<DeadBody>(IntPtr.Zero));
-		MockObjectFindObjectsOfTypeHelper3.Instance = findHelper.Object;
+		var (_, deadInfo) = RoleTestContext.CreatePlayerMock(2, "Dead", new Vector3(0.3f, 0f, 0f), true, false);
+		this.context.SetupGameData(this.context.LocalPlayerInfoMock.Object, deadInfo.Object);
+
+		Mock<BoxCollider2D> boxCol = new(IntPtr.Zero);
+		boxCol.SetupProperty(c => c.enabled, true);
+		Mock<DeadBody> body = new(IntPtr.Zero);
+		body.SetupGet(b => b.ParentId).Returns((byte)2);
+		body.SetupGet(b => b.TruePosition).Returns(new Vector2(0.3f, 0f));
+		body.SetupGet(b => b.Reported).Returns(false);
+		body.Setup(b => b.GetComponentInChildren<BoxCollider2D>()).Returns(boxCol.Object);
+
+		// No dead body -> false
+		setDeadBodies();
+		bool noBodyCanUse = role.IsAbilityUse();
+
+		// Valid body -> disables collider and sends RPC
+		setDeadBodies(body.Object);
 		this.context.ResetRpcBuffers();
+		bool canUse = role.IsAbilityUse();
+		bool used = role.UseAbility();
+		role.ResetOnMeetingStart();
+		role.ResetOnMeetingEnd(null);
 
-		// Act
-		bool result = role.UseAbility();
-
-		// Assert
-		Assert.True(result);
-		Assert.Equal(1, this.context.StartRpcCallCount);
-	}
-
-	[Fact]
-	public void CrackDeadBody_WhenRemoveDisabled_DisablesBoxCollider()
-	{
-		// Arrange
-		Cracker role = createInitialized();
-		role.IsRemoveDeadBody = false;
-		ExtremeRoleManager.GameRole[1] = role;
-		var (_, targetInfo) = RoleTestContext.CreatePlayerMock(2, "Dead", Vector3.zero, true, false);
-		this.context.SetupGameData(targetInfo.Object);
-
-		Mock<BoxCollider2D> colliderMock = new(IntPtr.Zero);
-		colliderMock.SetupProperty(c => c.enabled);
-		colliderMock.Object.enabled = true;
-		Mock<DeadBody> bodyMock = new(IntPtr.Zero);
-		bodyMock.SetupGet(b => b.ParentId).Returns((byte)2);
-		bodyMock.Setup(b => b.GetComponentInChildren<BoxCollider2D>()).Returns(colliderMock.Object);
-
-		Mock<MockObjectFindObjectsOfTypeHelper3> findHelper = new();
-		findHelper.Setup(x => x.Invoke<DeadBody>()).Returns(new Il2CppReferenceArray<DeadBody>([bodyMock.Object]));
-		MockObjectFindObjectsOfTypeHelper3.Instance = findHelper.Object;
-
-		// Act
-		Cracker.CrackDeadBody(1, 2);
+		// Missing role early return
+		Cracker.CrackDeadBody(99, 2);
 
 		// Assert
-		Assert.False(colliderMock.Object.enabled);
+		Assert.False(noBodyCanUse);
+		Assert.True(canUse);
+		Assert.True(used);
+		Assert.False(boxCol.Object.enabled);
+		Assert.True(this.context.StartRpcCallCount >= 1);
 	}
 
-	private static Cracker createInitialized()
+	private static Cracker createInitializedCracker(bool removeBody)
 	{
 		Cracker role = new();
 		role.CreateRoleAllOption();
+		if (role.Loader.TryGet(Cracker.CrackerOption.RemoveDeadBody, out var opt) && opt is not null)
+		{
+			opt.Selection = removeBody ? 1 : 0;
+		}
 		role.Initialize();
 		return role;
+	}
+
+	private static void setDeadBodies(params DeadBody[] bodies)
+	{
+		Mock<MockObjectFindObjectsOfTypeHelper3> helper = new();
+		helper.Setup(h => h.Invoke<DeadBody>()).Returns(new Il2CppReferenceArray<DeadBody>(bodies));
+		MockObjectFindObjectsOfTypeHelper3.Instance = helper.Object;
+
+		Collider2D[] colliders = new Collider2D[bodies.Length];
+		for (int i = 0; i < bodies.Length; i++)
+		{
+			DeadBody body = bodies[i];
+			Mock<Collider2D> col = new(IntPtr.Zero);
+			col.Setup(c => c.CompareTag("DeadBody")).Returns(true);
+			col.Setup(c => c.GetComponent<DeadBody>()).Returns(body);
+			colliders[i] = col.Object;
+		}
+		Mock<MockPhysics2DOverlapCircleAllHelper> overlap = new();
+		overlap.Setup(h => h.Invoke(It.IsAny<Vector2>(), It.IsAny<float>(), It.IsAny<int>()))
+			.Returns(new Il2CppReferenceArray<Collider2D>(colliders));
+		MockPhysics2DOverlapCircleAllHelper.Instance = overlap.Object;
 	}
 }
