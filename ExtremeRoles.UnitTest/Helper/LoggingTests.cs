@@ -61,12 +61,32 @@ public sealed class LoggingTests
     }
 
     [Fact]
-    public void SanitizeLogContent_IgnoresNullOrEmptyInputs()
+    public void SanitizeLogContent_IgnoresNullOrEmptyOrSeparatorOnlyInputs()
     {
         string log = "Plain log message without paths";
 
-        string result = Logging.SanitizeLogContent(log, "", null, "", "   ");
+        string result = Logging.SanitizeLogContent(log, "", null, "", "\\\\/");
 
         Assert.Equal(log, result);
+    }
+
+    [Fact]
+    public void SanitizeLogContent_ReplacesUncPathWithMixedSeparators()
+    {
+        string log = @"Read \\server\share\logs/output.txt";
+
+        string result = Logging.SanitizeLogContent(log, "", @"\\server\share", null, null);
+
+        Assert.Equal(@"Read <AmongUs>\logs/output.txt", result);
+    }
+
+    [Fact]
+    public void SanitizeLogContent_ReplacesRootedUnixPath()
+    {
+        string log = "Read /opt/amongus/BepInEx/LogOutput.log";
+
+        string result = Logging.SanitizeLogContent(log, "", "/opt/amongus", null, null);
+
+        Assert.Equal("Read <AmongUs>/BepInEx/LogOutput.log", result);
     }
 }
