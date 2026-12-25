@@ -367,7 +367,7 @@ public sealed class Eater : SingleRoleBase, IRoleAutoBuildAbility, IRoleMurderPl
         this.killEatCoolTimePenalty = (cate.GetValue<EaterOption, int>(
            EaterOption.KillEatCoolTimePenalty) / 100.0f) + 1.0f;
         this.killEatActiveCoolTimeReduceRate = 1.0f - cate.GetValue<EaterOption, int>(
-           EaterOption.KillEatCoolTimePenalty) / 100.0f;
+           EaterOption.KillEatActiveCoolTimeReduceRate) / 100.0f;
         this.isResetCoolTimeWhenMeeting = cate.GetValue<EaterOption, bool>(
            EaterOption.IsResetCoolTimeWhenMeeting);
         this.isShowArrow = cate.GetValue<EaterOption, bool>(
@@ -379,18 +379,40 @@ public sealed class Eater : SingleRoleBase, IRoleAutoBuildAbility, IRoleMurderPl
         this.deadBodyArrow = new Dictionary<byte, Arrow>();
         this.isActivated = false;
 		this.IsWin = false;
-
-        if (this.Button?.Behavior is ICountBehavior behaviour)
-        {
-            int abilityNum = cate.GetValue<RoleAbilityCommonOption, int>(
-                RoleAbilityCommonOption.AbilityCount);
-            int halfPlayerNum = GameData.Instance.PlayerCount / 2;
-
-            behaviour.SetButtonTextFormat("eaterWinNum");
-            behaviour.SetAbilityCount(
-                 abilityNum > halfPlayerNum ? halfPlayerNum : abilityNum);
-        }
     }
+
+	public void RoleAbilityInit()
+	{
+		if (this.Button == null)
+		{
+			return;
+		}
+
+		var cate = this.Loader;
+		this.Button.Behavior.SetCoolTime(
+			cate.GetValue<RoleAbilityCommonOption, float>(RoleAbilityCommonOption.AbilityCoolTime));
+
+		if (this.Button.Behavior is IActivatingBehavior activatingBehavior &&
+			cate.TryGetValue(
+				RoleAbilityCommonOption.AbilityActiveTime,
+				out float activeTime))
+		{
+			activatingBehavior.ActiveTime = activeTime;
+		}
+
+		if (this.Button.Behavior is ICountBehavior countBehavior &&
+			cate.TryGetValue(
+				RoleAbilityCommonOption.AbilityCount,
+				out int abilityNum))
+		{
+			int halfPlayerNum = GameData.Instance.PlayerCount / 2;
+			countBehavior.SetButtonTextFormat("eaterWinNum");
+			countBehavior.SetAbilityCount(
+				abilityNum > halfPlayerNum ? halfPlayerNum : abilityNum);
+		}
+
+		this.Button.OnMeetingEnd();
+	}
 
     private IEnumerator cleanDeadBodyOps(byte targetPlayerId)
     {

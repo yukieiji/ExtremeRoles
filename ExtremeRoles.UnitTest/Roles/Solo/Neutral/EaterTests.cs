@@ -82,7 +82,7 @@ public sealed class EaterTests : IDisposable
 		Assert.Equal(5, role.Loader.GetValue<RoleAbilityCommonOption, int>(RoleAbilityCommonOption.AbilityCount));
 	}
 
-	[Fact(Skip = "Known production bug: ExtremeRoles/Roles/Solo/Neutral/Eater.cs:383-391 AbilityCount cap set in RoleSpecificInit is overwritten by RoleAbilityInit()")]
+	[Fact]
 	public void Initialize_CapsAbilityCountToHalfPlayerCount()
 	{
 		// Arrange
@@ -104,7 +104,7 @@ public sealed class EaterTests : IDisposable
 		Assert.Equal(2, countBehavior.AbilityCount);
 	}
 
-	[Fact(Skip = "Known production bug: ExtremeRoles/Roles/Solo/Neutral/Eater.cs:369-370 killEatActiveCoolTimeReduceRate reads EaterOption.KillEatCoolTimePenalty instead of EaterOption.KillEatActiveCoolTimeReduceRate")]
+	[Fact]
 	public void ResetOnMeetingEnd_WhenNotActivated_AppliesConfiguredKillEatActiveCoolTimeReduceRate()
 	{
 		// Arrange
