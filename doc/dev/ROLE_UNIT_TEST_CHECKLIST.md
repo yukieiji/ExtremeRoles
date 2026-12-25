@@ -37,7 +37,7 @@
 - [x] `Faker`（※ `CreateAbility` は AssetBundle 読込のため対象外）
 - [x] `Glitch`（※ `CreateAbility` は AssetBundle 読込のため対象外）
 - [x] `Hijacker`（※ `CreateAbility` は AssetBundle 読込のため対象外）
-- [ ] `Hypnotist`
+- [x] `Hypnotist`
   - [ ] `Doll`
 - [x] `LastWolf`
 - [x] `Legislator`
