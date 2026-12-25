@@ -11,10 +11,14 @@ namespace ExtremeRoles.UnitTest.Module.GameResult;
 
 
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
-public class LiberalMoneyHistoryTests
+public sealed class LiberalMoneyHistoryTests : IDisposable
 {
+    private static readonly System.Reflection.FieldInfo historyField = typeof(LiberalMoneyHistory)
+        .GetField("history", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+
     public LiberalMoneyHistoryTests()
     {
+        clearHistory();
         MockSetupHelper.SetupUnityCommonMocks();
         MockSetupHelper.SetupPaletteHelpers();
         var mockTranslation = MockSetupHelper.SetupDestroyableSingletonMock<TranslationController>();
@@ -23,6 +27,19 @@ public class LiberalMoneyHistoryTests
             It.IsAny<string>(),
             It.IsAny<Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Il2CppSystem.Object>>()))
             .Returns((string id, string defaultStr, Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Il2CppSystem.Object> parts) => defaultStr ?? id);
+    }
+
+    public void Dispose()
+    {
+        clearHistory();
+    }
+
+    private static void clearHistory()
+    {
+        if (historyField.GetValue(null) is Queue<LiberalMoneyHistory.MoneyHistory> queue)
+        {
+            queue.Clear();
+        }
     }
 
     [Fact]

@@ -308,9 +308,10 @@ public sealed class GuesserTests : IDisposable
 		// Arrange
 		GuesserRole role = createInitializedGuesser(1, 1);
 		ExtremeRoleManager.GameRole[2] = new Heretic();
-		typeof(BodyGuard)
-			.GetField("<IsBlockMeetingKill>k__BackingField", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
-			.SetValue(null, true);
+		var blockField = typeof(BodyGuard)
+			.GetField("<IsBlockMeetingKill>k__BackingField", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+		bool prevBlockMeetingKill = (bool)blockField.GetValue(null)!;
+		blockField.SetValue(null, true);
 		Mock<Hazel.MessageReader> readerMock = new(IntPtr.Zero);
 		readerMock.SetupSequence(r => r.ReadByte())
 			.Returns((byte)BodyGuard.BodyGuardRpcOps.FeatShield)
@@ -337,6 +338,7 @@ public sealed class GuesserTests : IDisposable
 		}
 		finally
 		{
+			blockField.SetValue(null, prevBlockMeetingKill);
 			ExtremeRoles.Roles.Solo.Crewmate.BodyGuard.ResetAllShild();
 		}
 	}

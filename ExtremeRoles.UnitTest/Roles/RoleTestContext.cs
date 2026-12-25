@@ -53,6 +53,12 @@ internal sealed class RoleTestContext : IDisposable
 	private static readonly FieldInfo shipStateField = typeof(ExtremeRolesPlugin)
 		.GetField("<ShipState>k__BackingField", BindingFlags.NonPublic | BindingFlags.Static)!;
 
+	private static readonly FieldInfo gameModeInstanceField = typeof(ExtremeRoles.GameMode.ExtremeGameModeManager)
+		.GetField("<Instance>k__BackingField", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+	private static readonly FieldInfo bodyGuardBlockMeetingKillField = typeof(ExtremeRoles.Roles.Solo.Crewmate.BodyGuard)
+		.GetField("<IsBlockMeetingKill>k__BackingField", BindingFlags.NonPublic | BindingFlags.Static)!;
+
 	private static readonly FieldInfo arrowTemplateField = typeof(Arrow)
 		.GetField("arrow", BindingFlags.NonPublic | BindingFlags.Static)!;
 
@@ -109,6 +115,8 @@ internal sealed class RoleTestContext : IDisposable
 	private readonly TextMeshPro? previousPrefabText;
 	private readonly List<KeyValuePair<byte, SingleRoleBase>> previousGameRoles;
 	private readonly List<PlayerControl> previousPlayerCache;
+	private readonly object? previousGameModeManager;
+	private readonly bool previousBodyGuardBlockMeetingKill;
 	private readonly List<(IOption option, int selection)> savedOptionSelections = [];
 
 	public Mock<AmongUsClient> ClientMock { get; }
@@ -183,6 +191,13 @@ internal sealed class RoleTestContext : IDisposable
 
 		this.previousGameRoles = [.. ExtremeRoleManager.GameRole];
 		this.previousPlayerCache = [.. PlayerCache.AllPlayerControl];
+		this.previousGameModeManager = gameModeInstanceField.GetValue(null);
+		this.previousBodyGuardBlockMeetingKill = (bool)bodyGuardBlockMeetingKillField.GetValue(null)!;
+
+		gameModeInstanceField.SetValue(null, null);
+		ExtremeRoles.GameMode.ExtremeGameModeManager.Create(GameModes.Normal);
+		ExtremeRoles.Roles.Solo.Crewmate.BodyGuard.ResetAllShild();
+		bodyGuardBlockMeetingKillField.SetValue(null, true);
 
 		ExtremeRoleManager.GameRole.Clear();
 		PlayerOutLine.ClearCache();
@@ -307,6 +322,9 @@ internal sealed class RoleTestContext : IDisposable
 
 		ExtremeRoleManager.GameRole.Clear();
 		PlayerOutLine.ClearCache();
+		ExtremeRoles.Roles.Solo.Crewmate.BodyGuard.ResetAllShild();
+		bodyGuardBlockMeetingKillField.SetValue(null, this.previousBodyGuardBlockMeetingKill);
+		gameModeInstanceField.SetValue(null, this.previousGameModeManager);
 		foreach (var (key, value) in this.previousGameRoles)
 		{
 			ExtremeRoleManager.GameRole[key] = value;

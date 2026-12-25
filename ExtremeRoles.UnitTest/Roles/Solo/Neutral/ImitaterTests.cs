@@ -29,10 +29,14 @@ using ExtremeRoles.Roles.Solo.Neutral;
 namespace ExtremeRoles.UnitTest.Roles.Solo.Neutral;
 
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
-public sealed class ImitaterTests
+public sealed class ImitaterTests : IDisposable
 {
+	private static readonly FieldInfo gameModeInstanceField = typeof(ExtremeRoles.GameMode.ExtremeGameModeManager)
+		.GetField("<Instance>k__BackingField", BindingFlags.NonPublic | BindingFlags.Static)!;
+
 	private readonly Mock<AmongUsClient> mockClient;
 	private readonly Mock<PlayerControl> mockLocalPlayer;
+	private readonly object? previousGameModeManager;
 
 	public ImitaterTests()
 	{
@@ -76,10 +80,9 @@ public sealed class ImitaterTests
 
 		ExtremeRoleManager.GameRole.Clear();
 
-		if (ExtremeRoles.GameMode.ExtremeGameModeManager.Instance == null)
-		{
-			ExtremeRoles.GameMode.ExtremeGameModeManager.Create(GameModes.Normal);
-		}
+		this.previousGameModeManager = gameModeInstanceField.GetValue(null);
+		gameModeInstanceField.SetValue(null, null);
+		ExtremeRoles.GameMode.ExtremeGameModeManager.Create(GameModes.Normal);
 
 		if (ExtremeRolesPlugin.ShipState == null)
 		{
@@ -97,6 +100,11 @@ public sealed class ImitaterTests
 		var mockShipHelper = new Mock<MockShipStatusget_InstanceHelper>();
 		mockShipHelper.Setup(h => h.Invoke()).Returns(mockShipStatus.Object);
 		MockShipStatusget_InstanceHelper.Instance = mockShipHelper.Object;
+	}
+
+	public void Dispose()
+	{
+		gameModeInstanceField.SetValue(null, this.previousGameModeManager);
 	}
 
 	private static void SetupLobbyBehaviourMock()
