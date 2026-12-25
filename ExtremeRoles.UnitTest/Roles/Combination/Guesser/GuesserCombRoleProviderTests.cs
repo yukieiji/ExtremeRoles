@@ -142,4 +142,48 @@ public class GuesserCombRoleProviderTests
 		Assert.Equal(ExtremeRoleId.Sidekick, container.Result[1].AnothorId);
 		Assert.Equal(ExtremeRoleType.Neutral, container.Result[1].Team);
 	}
+
+	[Fact]
+	public void AddExRCombRoles_AndProcessCombRoleManager_CoverAllDispatchBranches()
+	{
+		// Arrange
+		using var context = new RoleTestContext();
+		var container = new GuesserRoleInfoContainer();
+		container.AddSeparatedRoleId(ExtremeRoleType.Crewmate, ExtremeRoleId.Sheriff);
+		container.AddSeparatedRoleId(ExtremeRoleType.Impostor, ExtremeRoleId.Assassin);
+		var assignState = new GuesserNormalRoleAssignState();
+
+		// Act - flexible multiAssign
+		GuesserCombRoleProvider.ProcessCombRoleManager(
+			container,
+			(byte)CombinationRoleType.Lover,
+			new LoverManager(),
+			multiAssign: true,
+			assignState);
+
+		// Act - fixed multiAssign (InvestigatorOffice)
+		GuesserCombRoleProvider.ProcessCombRoleManager(
+			container,
+			(byte)CombinationRoleType.InvestigatorOffice,
+			new InvestigatorOfficeManager(),
+			multiAssign: true,
+			assignState);
+
+		// Act - Traitor always single assign
+		GuesserCombRoleProvider.ProcessCombRoleManager(
+			container,
+			(byte)CombinationRoleType.Traitor,
+			new TraitorManager(),
+			multiAssign: true,
+			assignState);
+
+		// Act - AddExRCombRoles scans ExtremeRoleManager.CombRole
+		ExtremeRoleManager.CreateCombinationRoleOptions();
+		var provider = new GuesserCombRoleProvider();
+		var scanContainer = new GuesserRoleInfoContainer();
+		provider.AddExRCombRoles(scanContainer, assignState);
+
+		// Assert
+		Assert.NotEmpty(container.Result);
+	}
 }
