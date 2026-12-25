@@ -83,7 +83,7 @@
   - [ ] `Pawn`
 - [x] `TaskMaster`
 - [x] `TotoCalcio`
-- [ ] `Tucker`
+- [x] `Tucker`
   - [ ] `Chimera`
 - [x] `Umbrer`
 - [x] `Yandere`（※ `YandereWinCheckerTests` のみ存在）
