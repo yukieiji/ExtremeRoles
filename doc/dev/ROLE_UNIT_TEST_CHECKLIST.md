@@ -39,7 +39,7 @@
 - [x] `Hijacker`（※ `CreateAbility` は AssetBundle 読込のため対象外）
 - [ ] `Hypnotist`
   - [ ] `Doll`
-- [ ] `LastWolf`
+- [x] `LastWolf`
 - [ ] `Legislator`
 - [ ] `Magician`
 - [ ] `Mery`
