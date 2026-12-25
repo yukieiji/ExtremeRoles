@@ -130,7 +130,7 @@
 ## Host / GhostRoles / ラッパー
 
 - [x] `Xion`（Solo - Host）
-- [ ] `VanillaRoleWrapper`
+- [x] `VanillaRoleWrapper`
 - [ ] `VanillaGhostRoleWrapper`
 
 > 単独の GhostRoles 8役職（`Faunus`, `Poltergeist`, `Shutter`, `Doppelganger`, `Igniter`, `SaboEvil`, `Ventgeist`, `Foras`）はすべて実装済。
