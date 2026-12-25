@@ -19,7 +19,7 @@
 - [x] `Summoner`（※ `CreateAbility` / `marking` / `summon` は AssetBundle 読込のため対象外）
 - [x] `Supervisor`（※ `UseAbility` はモック環境の `MapOptions.set_Mode` 未実装のため Skip）
 - [x] `Survivor`
-- [ ] `Teleporter`
+- [x] `Teleporter`（※ `CreateAbility` / `SetPortal` は AssetBundle / MonoBehaviour 依存のため対象外）
 - [x] `Watchdog`
 - [x] `Whisper`
 
