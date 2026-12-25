@@ -42,7 +42,7 @@
 - [x] `LastWolf`
 - [x] `Legislator`
 - [x] `Magician`
-- [ ] `Mery`
+- [x] `Mery`（※ `CreateAbility` / `Camp` は AssetBundle 読込のため対象外）
 - [x] `OverLoader`
 - [x] `Painter`
 - [x] `PsychoKiller`
