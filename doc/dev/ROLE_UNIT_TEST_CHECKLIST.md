@@ -85,7 +85,7 @@
 - [x] `TotoCalcio`
 - [ ] `Tucker`
   - [ ] `Chimera`
-- [ ] `Umbrer`
+- [x] `Umbrer`
 - [ ] `Yandere`（※ `YandereWinCheckerTests` のみ存在）
   - [ ] `Intimate`
   - [ ] `Surrogator`
