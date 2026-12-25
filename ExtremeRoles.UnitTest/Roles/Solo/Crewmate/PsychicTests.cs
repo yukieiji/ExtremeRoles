@@ -588,7 +588,7 @@ public sealed class PsychicTests : IDisposable
 	}
 
 	[Fact]
-	public void AlivePlayerCounter_Serialize_WithoutRoleIds_WritesNeutralImpostorLiberalOrder()
+	public void AlivePlayerCounter_Serialize_WithoutRoleIds_WritesImpostorNeutralLiberalOrder()
 	{
 		// Arrange
 		var (_, impInfo) = RoleTestContext.CreatePlayerMock(2, "Imp", Vector3.zero, false, false);
@@ -606,8 +606,8 @@ public sealed class PsychicTests : IDisposable
 		// Act
 		counter.Serialize(caller, false);
 
-		// Assert (dictionary order: Neutral=2, Impostor=1, Liberal=0)
-		Assert.Equal([2, 1, 0], this.context.WrittenPackedInts);
+		// Assert (dictionary order: Impostor=1, Neutral=2, Liberal=0)
+		Assert.Equal([1, 2, 0], this.context.WrittenPackedInts);
 	}
 
 	[Fact]
