@@ -1795,4 +1795,56 @@ Turn invisible for a period of time with the "Invisible" ability.</value>
   <data name="InvisibleAbilityCount" xml:space="preserve">
     <value>"Invisibility" : Ability Count</value>
   </data>
+  <data name="CatPilgrim" xml:space="preserve">
+    <value>Cat Pilgrim</value>
+  </data>
+  <data name="CatPilgrimIntroDescription" xml:space="preserve">
+    <value>Even if struck down, haunt back and strike once more!</value>
+  </data>
+  <data name="CatPilgrimShortDescription" xml:space="preserve">
+    <value>Crewmate who can briefly haunt back after being killed to retaliate</value>
+  </data>
+  <data name="CatPilgrimFullDescription" xml:space="preserve">
+    <value>A Crewmate who can come back once after being killed to retaliate.
+This role cannot be assigned a Ghost Role.
+Awakens at a set task progress, and unlocks haunting revival at higher task progress.
+When killed after unlocking, leaves no body and revives at spawn after a delay.
+While haunting, movement speed increases and you can kill anyone (limited uses).
+When reviving, all killers' kill cooldowns and all roles' ability cooldowns are reset to ready.
+After the duration expires or a meeting starts (including while waiting), you die permanently with no body.
+*Does not revive if Servant and the Queen is dead.</value>
+  </data>
+  <data name="CatPilgrimAwakeTaskGage" xml:space="preserve">
+    <value>Cat Pilgrim: Task progress to awaken</value>
+  </data>
+  <data name="CatPilgrimAbilityAwakeTaskGage" xml:space="preserve">
+    <value>Cat Pilgrim: Task progress to unlock haunting revival</value>
+  </data>
+  <data name="CatPilgrimReviveDelayTime" xml:space="preserve">
+    <value>Cat Pilgrim: Delay before haunting revival</value>
+  </data>
+  <data name="CatPilgrimActiveTime" xml:space="preserve">
+    <value>Cat Pilgrim: Haunting duration</value>
+  </data>
+  <data name="CatPilgrimMoveSpeed" xml:space="preserve">
+    <value>Cat Pilgrim: Movement speed multiplier while haunting</value>
+  </data>
+  <data name="CatPilgrimKillCount" xml:space="preserve">
+    <value>Cat Pilgrim: Kill count after haunting revival</value>
+  </data>
+  <data name="CatPilgrimKillRange" xml:space="preserve">
+    <value>Cat Pilgrim: Kill range after haunting revival</value>
+  </data>
+  <data name="CatPilgrimReviveHasOtherVision" xml:space="preserve">
+    <value>Cat Pilgrim: Custom vision while haunting</value>
+  </data>
+  <data name="CatPilgrimReviveVision" xml:space="preserve">
+    <value>Cat Pilgrim: Vision multiplier while haunting</value>
+  </data>
+  <data name="CatPilgrimReviveApplyEnvironmentVisionEffect" xml:space="preserve">
+    <value>Cat Pilgrim: Affected by lights while haunting</value>
+  </data>
+  <data name="catPilgrimHauntTimer" xml:space="preserve">
+    <value>Vanishing in {0}s</value>
+  </data>
 </root>

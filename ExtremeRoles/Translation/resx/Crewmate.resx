@@ -1919,4 +1919,56 @@ Mira HQの場合はドアログ、それ以外はセキュリティカメラに�
   <data name="InvisibleAbilityCount" xml:space="preserve">
     <value>「透明化」の使用回数</value>
   </data>
+  <data name="CatPilgrim" xml:space="preserve">
+    <value>キャットピルグリム</value>
+  </data>
+  <data name="CatPilgrimIntroDescription" xml:space="preserve">
+    <value>猫連れの行者よ、倒れても化けて出て一矢報いろ</value>
+  </data>
+  <data name="CatPilgrimShortDescription" xml:space="preserve">
+    <value>キルされても少しの間だけ化けて出て仕返しできるクルー</value>
+  </data>
+  <data name="CatPilgrimFullDescription" xml:space="preserve">
+    <value>キルされても1度だけ化けて出て仕返しができるクルー
+この役職は幽霊役職にアサインされることはない
+一定タスク進捗率で覚醒し、さらにタスクを進めると能力覚醒する
+能力覚醒後にキルされると死体は出ず、一定時間後にスポーン地点へ化けて出る
+化けて出ている間は移動速度が上がり、誰にでもキルができる（回数制限あり）
+化けて出た瞬間、全キル持ちのキルクールと全役職の能力ボタンのクールが即座に回復する
+一定時間経過または会議開始（復活待ち中を含む）で死体を残さず完全に死亡する
+※サーヴァントかつクイーンが死亡している場合は復活しない</value>
+  </data>
+  <data name="CatPilgrimAwakeTaskGage" xml:space="preserve">
+    <value>キャットピルグリムに覚醒するタスク進捗率</value>
+  </data>
+  <data name="CatPilgrimAbilityAwakeTaskGage" xml:space="preserve">
+    <value>「化け復活」が覚醒するタスク進捗率</value>
+  </data>
+  <data name="CatPilgrimReviveDelayTime" xml:space="preserve">
+    <value>キルされてから化けて出るまでの秒数</value>
+  </data>
+  <data name="CatPilgrimActiveTime" xml:space="preserve">
+    <value>化けて出ていられる秒数</value>
+  </data>
+  <data name="CatPilgrimMoveSpeed" xml:space="preserve">
+    <value>化けて出ている間の移動速度倍率</value>
+  </data>
+  <data name="CatPilgrimKillCount" xml:space="preserve">
+    <value>化けて出た後のキル可能回数</value>
+  </data>
+  <data name="CatPilgrimKillRange" xml:space="preserve">
+    <value>化けて出た後のキル範囲</value>
+  </data>
+  <data name="CatPilgrimReviveHasOtherVision" xml:space="preserve">
+    <value>化けて出た後の別視界</value>
+  </data>
+  <data name="CatPilgrimReviveVision" xml:space="preserve">
+    <value>化けて出た後の視界倍率</value>
+  </data>
+  <data name="CatPilgrimReviveApplyEnvironmentVisionEffect" xml:space="preserve">
+    <value>化けて出た後に停電効果を受ける</value>
+  </data>
+  <data name="catPilgrimHauntTimer" xml:space="preserve">
+    <value>消滅まであと {0} 秒</value>
+  </data>
 </root>

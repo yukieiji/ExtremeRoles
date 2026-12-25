@@ -1580,4 +1580,56 @@ C.E.O不能票出自己</value>
   <data name="inspectSystem" xml:space="preserve">
     <value>正在進行中・・・</value>
   </data>
+  <data name="CatPilgrim" xml:space="preserve">
+    <value>貓行者</value>
+  </data>
+  <data name="CatPilgrimIntroDescription" xml:space="preserve">
+    <value>攜貓的行者啊，即便倒下也要化作貓靈反擊</value>
+  </data>
+  <data name="CatPilgrimShortDescription" xml:space="preserve">
+    <value>被擊殺後可短暫化靈復活並反擊的船員</value>
+  </data>
+  <data name="CatPilgrimFullDescription" xml:space="preserve">
+    <value>被擊殺後僅一次可以短暫化靈復活並反擊的船員
+此職業不會被分配幽靈職業
+任務進度達到一定值時覺醒，繼續完成任務後能力覺醒
+能力覺醒後被擊殺不會留下屍體，一定時間後在出生點化靈復活
+化靈期間移動速度提升，且可以擊殺任何人（有次數限制）
+復活瞬間，所有擁有擊殺能力職業的擊殺冷卻與所有職業的技能冷卻都會立即就緒
+時間結束或會議開始（包含等待復活期間）時會無屍體徹底死亡
+※若為僕從且女王已死亡則不會復活</value>
+  </data>
+  <data name="CatPilgrimAwakeTaskGage" xml:space="preserve">
+    <value>貓行者：覺醒所需任務進度</value>
+  </data>
+  <data name="CatPilgrimAbilityAwakeTaskGage" xml:space="preserve">
+    <value>貓行者：解鎖化靈復活所需任務進度</value>
+  </data>
+  <data name="CatPilgrimReviveDelayTime" xml:space="preserve">
+    <value>貓行者：被擊殺後到化靈復活的秒數</value>
+  </data>
+  <data name="CatPilgrimActiveTime" xml:space="preserve">
+    <value>貓行者：化靈存在持續秒數</value>
+  </data>
+  <data name="CatPilgrimMoveSpeed" xml:space="preserve">
+    <value>貓行者：化靈期間移動速度倍率</value>
+  </data>
+  <data name="CatPilgrimKillCount" xml:space="preserve">
+    <value>貓行者：化靈復活後的擊殺次數</value>
+  </data>
+  <data name="CatPilgrimKillRange" xml:space="preserve">
+    <value>貓行者：化靈復活後的擊殺距離</value>
+  </data>
+  <data name="CatPilgrimReviveHasOtherVision" xml:space="preserve">
+    <value>貓行者：化靈復活後使用獨立視野</value>
+  </data>
+  <data name="CatPilgrimReviveVision" xml:space="preserve">
+    <value>貓行者：化靈復活後的視野倍率</value>
+  </data>
+  <data name="CatPilgrimReviveApplyEnvironmentVisionEffect" xml:space="preserve">
+    <value>貓行者：化靈復活後受停電影響</value>
+  </data>
+  <data name="catPilgrimHauntTimer" xml:space="preserve">
+    <value>距離消散還有 {0} 秒</value>
+  </data>
 </root>

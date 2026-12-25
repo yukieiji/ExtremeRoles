@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -7,15 +7,25 @@ using System.Text.RegularExpressions;
 
 using UnityEngine;
 
-
-
-
 namespace ExtremeRoles.Helper;
+
+#nullable enable
 
 public static class Logging
 {
     private static int ckpt = 0;
-	private const string replaceStr = "***.***.***.***";
+	private const string replaceIpStr = "***.***.***.***";
+	private const string replaceAmongUsPathStr = "<AmongUs>";
+	private const string replacePersistentDataPathStr = "<PersistentDataPath>";
+	private const string replaceUserProfilePathStr = "<UserProfile>";
+
+	private static readonly Regex ipv4Regex = new Regex(
+		@"[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}",
+		RegexOptions.Compiled);
+
+	private static readonly Regex windowsUserPathRegex = new Regex(
+		@"([A-Za-z]:[\\/]+Users[\\/]+)([^\\/\r\n:""'<>|]+)",
+		RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
 	public static void CheckPointDebugLog()
     {
@@ -48,8 +58,12 @@ public static class Logging
     public static void BackupCurrentLog()
     {
         string logBackupPath = getLogBackupPath();
+		if (string.IsNullOrEmpty(logBackupPath))
+		{
+			return;
+		}
 
-        if (Directory.Exists(logBackupPath))
+		if (Directory.Exists(logBackupPath))
         {
             string[] logFile = Directory
                 //logのバックアップディレクトリ内の全ファイルを取得
@@ -76,12 +90,11 @@ public static class Logging
             logBackupPath, @$"\ExtremeRolesBackupLog {getTimeStmp()}.log");
 
         File.Copy(getLogPath(), movedLog);
-        replaceLogCustomServerIp(movedLog);
+        sanitizeLogFile(movedLog);
     }
 
     public static void Dump()
     {
-
         string dumpFilePath = string.Concat(
             Environment.GetFolderPath(
                 Environment.SpecialFolder.DesktopDirectory), @"\",
@@ -91,7 +104,7 @@ public static class Logging
             Path.GetDirectoryName(Application.dataPath), @"\BepInEx/tmp.log");
 
         File.Copy(getLogPath(), tmpLogFile, true);
-        replaceLogCustomServerIp(tmpLogFile);
+        sanitizeLogFile(tmpLogFile);
 
         using (var dumpedZipFile = ZipFile.Open(
             dumpFilePath, ZipArchiveMode.Update))
@@ -100,6 +113,10 @@ public static class Logging
                 tmpLogFile, $"ExtremeRolesDumpedLog {getTimeStmp()}.log");
 
             string logBackupPath = getLogBackupPath();
+			if (string.IsNullOrEmpty(logBackupPath))
+			{
+				return;
+			}
 
             if (Directory.Exists(logBackupPath))
             {
@@ -131,34 +148,97 @@ public static class Logging
         ckpt = 0;
     }
 
-    private static void replaceLogCustomServerIp(string targetFileName)
+    internal static string SanitizeLogContent(
+        string logStr,
+        string configIp,
+        string? amongUsDir,
+        string? persistentDataPath,
+        string? userProfilePath)
     {
-        string losStr;
-        using (StreamReader prevLog = new StreamReader(targetFileName))
+        if (configIp.StartsWith("http", StringComparison.OrdinalIgnoreCase))
         {
-            losStr = prevLog.ReadToEnd();
+            logStr = ipv4Regex.Replace(logStr, replaceIpStr);
+        }
+        else if (!string.IsNullOrEmpty(configIp))
+        {
+            logStr = logStr.Replace(configIp, replaceIpStr);
         }
 
-		string configIp = ClientOption.Instance.Ip.Value;
+        logStr = replacePath(logStr, amongUsDir, replaceAmongUsPathStr);
+        logStr = replacePath(logStr, persistentDataPath, replacePersistentDataPathStr);
+        logStr = replacePath(logStr, userProfilePath, replaceUserProfilePathStr);
+        logStr = windowsUserPathRegex.Replace(logStr, "$1<User>");
 
-		if (configIp.StartsWith("http"))
-		{
-			losStr = Regex.Replace(losStr, @"[0-9]{1,3}.[0-9]{1,3}.[0-9]{1,3}.[0-9]{1,3}", replaceStr);
-		}
-		else
-		{
-			losStr = losStr.Replace(configIp, replaceStr);
-		}
+        return logStr;
+    }
 
-		using StreamWriter newLog = new StreamWriter(targetFileName, true, Encoding.UTF8);
-        newLog.Write(losStr);
+    private static void sanitizeLogFile(string targetFileName)
+    {
+        string logStr;
+        using (StreamReader prevLog = new StreamReader(targetFileName))
+        {
+            logStr = prevLog.ReadToEnd();
+        }
+
+        string configIp = ClientOption.Instance.Ip.Value;
+        string? amongUsDir = Path.GetDirectoryName(Application.dataPath);
+        string? persistentDataPath = Application.persistentDataPath;
+        string? userProfilePath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+        logStr = SanitizeLogContent(
+            logStr,
+            configIp,
+            amongUsDir,
+            persistentDataPath,
+            userProfilePath);
+
+        using StreamWriter newLog = new StreamWriter(targetFileName, false, Encoding.UTF8);
+        newLog.Write(logStr);
+    }
+
+    private static string replacePath(string input, string? targetPath, string replacement)
+    {
+        if (string.IsNullOrEmpty(targetPath))
+        {
+            return input;
+        }
+
+        string trimmed = targetPath.TrimEnd('\\', '/');
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return input;
+        }
+
+        string[] segments = trimmed.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Length == 0)
+        {
+            return input;
+        }
+
+        string pattern = string.Join(@"[\\/]+", segments.Select(Regex.Escape));
+        if (trimmed.StartsWith("\\\\", StringComparison.Ordinal))
+        {
+            pattern = $@"[\\/]{{2,}}{pattern}";
+        }
+        else if (trimmed.StartsWith("/", StringComparison.Ordinal))
+        {
+            pattern = $@"[\\/]+{pattern}";
+        }
+
+        return Regex.Replace(input, pattern, replacement, RegexOptions.IgnoreCase);
     }
 
     private static string getTimeStmp() => DateTime.Now.ToString("yyyy-MM-ddTHH-mm-ss");
 
-    private static string getLogPath() => Path.Combine(
-        Path.GetDirectoryName(Application.dataPath), "BepInEx", "LogOutput.log");
+    private static string getLogPath()
+	{
+		string? path = Path.GetDirectoryName(Application.dataPath);
+		return string.IsNullOrEmpty(path) ? "" : Path.Combine(path, "BepInEx", "LogOutput.log");
+	}
 
-    private static string getLogBackupPath() => Path.Combine(
-		Path.GetDirectoryName(Application.dataPath), "BepInEx","BackupLog");
+    private static string getLogBackupPath()
+	{
+		string? path = Path.GetDirectoryName(Application.dataPath);
+		return string.IsNullOrEmpty(path) ? "" : Path.Combine(path, "BepInEx", "BackupLog");
+	}
 }
