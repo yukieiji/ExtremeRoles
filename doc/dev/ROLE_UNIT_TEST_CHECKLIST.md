@@ -73,7 +73,7 @@
   - [ ] `Shepherd`
   - [ ] `Furry`
 - [x] `Jester`
-- [ ] `Madmate`
+- [x] `Madmate`
 - [x] `Miner`
 - [ ] `Missionary`
 - [ ] `Monika`（※ `MonikaAliveWinCheckerTests` / `MonikaLoveTargetMeetingTests` のみ存在）
