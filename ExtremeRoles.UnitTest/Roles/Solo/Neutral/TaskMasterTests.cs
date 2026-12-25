@@ -1,11 +1,10 @@
 using System;
-using System.Reflection;
 
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Moq;
 using Xunit;
 
 using ExtremeRoles.Module.CustomOption;
-using ExtremeRoles.Module.ExtremeShipStatus;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.Solo.Neutral;
@@ -17,23 +16,17 @@ namespace ExtremeRoles.UnitTest.Roles.Solo.Neutral;
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
 public sealed class TaskMasterTests : IDisposable
 {
-	private static readonly FieldInfo shipStateField = typeof(ExtremeRolesPlugin)
-		.GetField("<ShipState>k__BackingField", BindingFlags.NonPublic | BindingFlags.Static)!;
-
 	private readonly RoleTestContext context;
-	private readonly object? previousShipState;
 
 	public TaskMasterTests()
 	{
-		this.previousShipState = shipStateField.GetValue(null);
-		shipStateField.SetValue(null, new ExtremeShipStatus());
 		this.context = new RoleTestContext();
+		this.context.EnsureShipState();
 		this.context.SetProgressState(GameProgressSystem.Progress.Task);
 	}
 
 	public void Dispose()
 	{
-		shipStateField.SetValue(null, this.previousShipState);
 		this.context.Dispose();
 	}
 
@@ -58,41 +51,68 @@ public sealed class TaskMasterTests : IDisposable
 	}
 
 	[Fact]
-	public void Update_WhenAllTasksCompleteAndNoAdditionalTasks_SetsIsWinTrue()
+	public void IntroEndSetUp_AndUpdate_ReplacesCompletedTaskThenWins()
 	{
 		// Arrange
 		TaskMaster role = new();
 		role.CreateRoleAllOption();
+		this.context.SetOptionSelection(role.Loader, TaskMaster.TaskMasterOption.AddCommonTaskNum, 1);
+		this.context.SetOptionSelection(role.Loader, TaskMaster.TaskMasterOption.AddLongTaskNum, 0);
+		this.context.SetOptionSelection(role.Loader, TaskMaster.TaskMasterOption.AddNormalTaskNum, 0);
 		role.Initialize();
-		PlayerControl player = RoleTestContext.CreatePlayerWithTasks(1, 2, 2, false, false);
-		this.context.SetupGameData(player.Data);
 
-		// Act
+		Mock<NormalPlayerTask> commonTask = new(IntPtr.Zero);
+		commonTask.SetupGet(t => t.Index).Returns(7);
+		Mock<ShipStatus> ship = new(IntPtr.Zero);
+		ship.SetupGet(s => s.CommonTasks).Returns(new Il2CppReferenceArray<NormalPlayerTask>([commonTask.Object]));
+		ship.SetupGet(s => s.LongTasks).Returns(new Il2CppReferenceArray<NormalPlayerTask>([commonTask.Object]));
+		ship.SetupGet(s => s.ShortTasks).Returns(new Il2CppReferenceArray<NormalPlayerTask>([commonTask.Object]));
+		this.context.SetShipStatus(ship.Object);
+
+		PlayerControl player = RoleTestContext.CreatePlayerWithTasks(1, 1, 1, false, false);
+		this.context.SetupGameData(player.Data);
+		this.context.ResetRpcBuffers();
+
+		// Act - populate addTask, first update replaces task, second update wins
+		role.IntroBeginSetUp();
+		role.IntroEndSetUp();
+		role.Update(player);
+		bool winAfterReplace = role.IsWin;
+		int rpcAfterReplace = this.context.StartRpcCallCount;
 		role.Update(player);
 
 		// Assert
+		Assert.False(winAfterReplace);
+		Assert.True(rpcAfterReplace >= 1);
 		Assert.True(role.IsWin);
 	}
 
 	[Fact]
-	public void Update_WhenTasksIncomplete_DoesNotWin()
+	public void Update_WhenNotTaskPhaseOrDeadOrTasksIncomplete_DoesNotWin()
 	{
 		// Arrange
 		TaskMaster role = new();
 		role.CreateRoleAllOption();
 		role.Initialize();
-		PlayerControl player = RoleTestContext.CreatePlayerWithTasks(1, 1, 2, false, false);
-		this.context.SetupGameData(player.Data);
+		PlayerControl aliveIncomplete = RoleTestContext.CreatePlayerWithTasks(1, 1, 2, false, false);
+		PlayerControl deadComplete = RoleTestContext.CreatePlayerWithTasks(1, 2, 2, true, false);
 
 		// Act
-		role.Update(player);
+		this.context.SetupGameData(aliveIncomplete.Data);
+		role.Update(aliveIncomplete);
+		this.context.SetupGameData(deadComplete.Data);
+		role.Update(deadComplete);
+		this.context.SetProgressState(GameProgressSystem.Progress.None);
+		PlayerControl aliveComplete = RoleTestContext.CreatePlayerWithTasks(1, 2, 2, false, false);
+		this.context.SetupGameData(aliveComplete.Data);
+		role.Update(aliveComplete);
 
 		// Assert
 		Assert.False(role.IsWin);
 	}
 
 	[Fact]
-	public void ExiledAction_WhenNotWon_DisablesHasTaskAndClearsTasks()
+	public void ExiledAction_AndRolePlayerKilledAction_ClearTasksWhenNotWon()
 	{
 		// Arrange
 		TaskMaster role = new();
@@ -100,12 +120,35 @@ public sealed class TaskMasterTests : IDisposable
 		role.Initialize();
 		role.HasTask = true;
 		this.context.LocalPlayerMock.Setup(p => p.ClearTasks());
+		var (killer, _) = RoleTestContext.CreatePlayerMock(2, "Killer", UnityEngine.Vector3.zero, false, false);
 
 		// Act
 		role.ExiledAction(this.context.LocalPlayerMock.Object);
+		bool hasTaskAfterExile = role.HasTask;
+		role.HasTask = true;
+		role.RolePlayerKilledAction(this.context.LocalPlayerMock.Object, killer.Object);
 
 		// Assert
+		Assert.False(hasTaskAfterExile);
 		Assert.False(role.HasTask);
-		this.context.LocalPlayerMock.Verify(p => p.ClearTasks(), Times.Once);
+		this.context.LocalPlayerMock.Verify(p => p.ClearTasks(), Times.Exactly(2));
+	}
+
+	[Fact]
+	public void IsSameTeam_UsesNeutralSameTeam()
+	{
+		// Arrange
+		TaskMaster self = new();
+		self.CreateRoleAllOption();
+		self.Initialize();
+		self.SetControlId(1);
+		TaskMaster other = new();
+		other.CreateRoleAllOption();
+		other.Initialize();
+		other.SetControlId(2);
+
+		// Act & Assert
+		Assert.True(self.IsSameTeam(self));
+		Assert.False(self.IsSameTeam(other));
 	}
 }
