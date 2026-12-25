@@ -74,7 +74,7 @@
   - [ ] `Furry`
 - [x] `Jester`
 - [ ] `Madmate`
-- [ ] `Miner`
+- [x] `Miner`
 - [ ] `Missionary`
 - [ ] `Monika`（※ `MonikaAliveWinCheckerTests` / `MonikaLoveTargetMeetingTests` のみ存在）
 - [ ] `Queen`
