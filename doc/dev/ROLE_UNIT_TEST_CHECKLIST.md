@@ -48,7 +48,7 @@
 - [x] `PsychoKiller`
 - [x] `Raider`（※ `CreateAbility` / `Gui` は AssetBundle 読込のため対象外）
 - [x] `SandWorm`
-- [ ] `Scavenger`
+- [x] `Scavenger`（※ `CreateAbility` / 武器各クラスは AssetBundle 読込のため対象外）
 - [x] `Shooter`
 - [x] `SlaveDriver`
 - [x] `Slime`（※ `CreateAbility` は AssetBundle 読込のため対象外）
