@@ -19,20 +19,28 @@ public sealed class WhisperTests : IDisposable
 {
 	private readonly RoleTestContext context;
 	private readonly MockMinigameget_InstanceHelper? previousMinigameHelper;
+	private readonly MockMathfAtan2Helper? previousAtan2Helper;
 
 	public WhisperTests()
 	{
 		this.previousMinigameHelper = MockMinigameget_InstanceHelper.Instance;
+		this.previousAtan2Helper = MockMathfAtan2Helper.Instance;
 		this.context = new RoleTestContext();
 		this.context.SetProgressState(GameProgressSystem.Progress.Task);
 
 		Mock<MockMinigameget_InstanceHelper> minigameHelper = new();
 		minigameHelper.Setup(h => h.Invoke()).Returns((Minigame)null!);
 		MockMinigameget_InstanceHelper.Instance = minigameHelper.Object;
+
+		Mock<MockMathfAtan2Helper> atan2Helper = new();
+		atan2Helper.Setup(h => h.Invoke(It.IsAny<float>(), It.IsAny<float>()))
+			.Returns((float y, float x) => MathF.Atan2(y, x));
+		MockMathfAtan2Helper.Instance = atan2Helper.Object;
 	}
 
 	public void Dispose()
 	{
+		MockMathfAtan2Helper.Instance = this.previousAtan2Helper!;
 		MockMinigameget_InstanceHelper.Instance = this.previousMinigameHelper!;
 		this.context.Dispose();
 	}
@@ -170,6 +178,48 @@ public sealed class WhisperTests : IDisposable
 
 		// Assert
 		Assert.Null(ex);
+	}
+
+	private delegate void Vec2NormalizeOrig(ref Vector2 self);
+	private delegate void Vec2NormalizeHook(Vec2NormalizeOrig orig, ref Vector2 self);
+
+	[Fact]
+	public void HookMurderPlayer_CoversAllFourDirections_AndUpdateBlockedWhenCannotMove()
+	{
+		// Arrange
+		var normMethod = typeof(Vector2).GetMethod(nameof(Vector2.Normalize), Type.EmptyTypes)!;
+		using var normHook = new MonoMod.RuntimeDetour.Hook(
+			normMethod,
+			new Vec2NormalizeHook((Vec2NormalizeOrig _, ref Vector2 self) =>
+			{
+				float len = MathF.Sqrt((self.x * self.x) + (self.y * self.y));
+				if (len > 1e-5f)
+				{
+					self = new Vector2(self.x / len, self.y / len);
+				}
+			}));
+		Whisper role = createInitializedWhisper(false, 0);
+		FieldInfo isAbilityOnField = typeof(Whisper).GetField("isAbilityOn", BindingFlags.NonPublic | BindingFlags.Instance)!;
+		isAbilityOnField.SetValue(role, true);
+		this.context.LocalPlayerMock.Setup(p => p.GetTruePosition()).Returns(Vector2.zero);
+		var (source, _) = RoleTestContext.CreatePlayerMock(2, "Imp", Vector3.zero, false, false);
+		var (right, _) = RoleTestContext.CreatePlayerMock(3, "R", new Vector3(3f, 0f, 0f), false, false);
+		var (up, _) = RoleTestContext.CreatePlayerMock(4, "U", new Vector3(0f, 3f, 0f), false, false);
+		var (down, _) = RoleTestContext.CreatePlayerMock(5, "D", new Vector3(0f, -3f, 0f), false, false);
+		var (left, _) = RoleTestContext.CreatePlayerMock(6, "L", new Vector3(-3f, 0f, 0f), false, false);
+
+		// Act
+		role.HookMurderPlayer(source.Object, right.Object);
+		role.HookMurderPlayer(source.Object, up.Object);
+		role.HookMurderPlayer(source.Object, down.Object);
+		role.HookMurderPlayer(source.Object, left.Object);
+		this.context.LocalPlayerMock.SetupGet(p => p.CanMove).Returns(false);
+		role.Update(this.context.LocalPlayerMock.Object);
+		role.ResetOnMeetingEnd(null);
+
+		// Assert
+		Assert.False((bool)isAbilityOnField.GetValue(role)!);
+		Assert.NotEmpty(this.context.PopUpBodyMock.Object.text);
 	}
 
 	private Whisper createInitializedWhisper(bool enableAwakeAbility, int abilityTaskGageSelection)
