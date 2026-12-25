@@ -68,7 +68,7 @@
 - [x] `Hatter`（※ `HatterWinCheckerTests` のみ存在）
 - [x] `Heretic`
 - [x] `IronMate`
-- [ ] `Jackal`
+- [x] `Jackal`
   - [ ] `Sidekick`
   - [ ] `Shepherd`
   - [ ] `Furry`
