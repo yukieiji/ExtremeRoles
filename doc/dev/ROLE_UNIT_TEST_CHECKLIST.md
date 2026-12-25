@@ -21,7 +21,7 @@
 - [x] `Survivor`
 - [ ] `Teleporter`
 - [x] `Watchdog`
-- [ ] `Whisper`
+- [x] `Whisper`
 
 ## Solo - Impostor（32役職 + 派生1）
 
