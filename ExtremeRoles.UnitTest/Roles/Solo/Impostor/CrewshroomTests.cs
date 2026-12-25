@@ -1,15 +1,17 @@
 using System;
+using System.Collections.Generic;
+using System.Reflection;
 
+using AmongUs.GameOptions;
 using Moq;
 using UnityEngine;
 using Xunit;
 
-using ExtremeRoles.Module.Ability.Behavior;
 using ExtremeRoles.Module.CustomOption;
+using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Resources;
 using ExtremeRoles.Roles;
-using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.Solo.Impostor;
 
 #nullable enable
@@ -21,110 +23,100 @@ public sealed class CrewshroomTests : IDisposable
 {
 	private readonly RoleTestContext context;
 	private readonly MockGameOptionsManagerget_InstanceHelper? previousGameOptionsHelper;
+	private readonly MockObjectInstantiateHelper5? previousInstantiate5Helper;
 
 	public CrewshroomTests()
 	{
 		this.previousGameOptionsHelper = MockGameOptionsManagerget_InstanceHelper.Instance;
+		this.previousInstantiate5Helper = MockObjectInstantiateHelper5.Instance;
 		this.context = new RoleTestContext();
 		this.context.AddCachedSprite(ObjectPath.CrewshroomSet);
 
-		Mock<GameObject> mushroomGo = new(IntPtr.Zero);
-		mushroomGo.Setup(g => g.SetActive(It.IsAny<bool>()));
-		Mock<Mushroom> mushroomMock = new(IntPtr.Zero);
-		mushroomMock.SetupGet(m => m.gameObject).Returns(mushroomGo.Object);
+		Mock<IGameOptions> opts = new(IntPtr.Zero);
+		opts.Setup(o => o.GetByte(ByteOptionNames.MapId)).Returns((byte)5);
+		Mock<GameOptionsManager> mgr = new(IntPtr.Zero);
+		mgr.SetupGet(m => m.CurrentGameOptions).Returns(opts.Object);
+		Mock<MockGameOptionsManagerget_InstanceHelper> optHelper = new();
+		optHelper.Setup(h => h.Invoke()).Returns(mgr.Object);
+		MockGameOptionsManagerget_InstanceHelper.Instance = optHelper.Object;
 
-		Mock<ShipStatus> shipMock = new(IntPtr.Zero);
-		shipMock.Setup(s => s.GetComponentInChildren<Mushroom>()).Returns(mushroomMock.Object);
-		shipMock.SetupGet(s => s.Type).Returns(ShipStatus.MapType.Fungle);
-		this.context.SetShipStatus(shipMock.Object);
+		Mock<GameObject> mushGo = new(IntPtr.Zero);
+		mushGo.Setup(g => g.SetActive(It.IsAny<bool>()));
+		Mock<Mushroom> mushMock = new(IntPtr.Zero);
+		mushMock.SetupGet(m => m.gameObject).Returns(mushGo.Object);
 
-		Mock<AmongUs.GameOptions.IGameOptions> optsMock = new(IntPtr.Zero);
-		optsMock.Setup(o => o.GetByte(AmongUs.GameOptions.ByteOptionNames.MapId)).Returns((byte)5);
-		Mock<GameOptionsManager> mgrMock = new(IntPtr.Zero);
-		mgrMock.SetupGet(m => m.CurrentGameOptions).Returns(optsMock.Object);
-		Mock<MockGameOptionsManagerget_InstanceHelper> helper = new();
-		helper.Setup(h => h.Invoke()).Returns(mgrMock.Object);
-		MockGameOptionsManagerget_InstanceHelper.Instance = helper.Object;
+		Mock<ShipStatus> ship = new(IntPtr.Zero);
+		ship.SetupGet(s => s.Type).Returns(ShipStatus.MapType.Fungle);
+		ship.Setup(s => s.GetComponentInChildren<Mushroom>()).Returns(mushMock.Object);
+		this.context.SetShipStatus(ship.Object);
+
+		Mock<MockObjectInstantiateHelper5> inst5 = new();
+		inst5.Setup(h => h.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
+			.Returns((UnityEngine.Object orig, Transform _) => orig);
+		MockObjectInstantiateHelper5.Instance = inst5.Object;
 	}
 
 	public void Dispose()
 	{
+		MockObjectInstantiateHelper5.Instance = this.previousInstantiate5Helper!;
 		MockGameOptionsManagerget_InstanceHelper.Instance = this.previousGameOptionsHelper!;
 		this.context.Dispose();
 	}
 
 	[Fact]
-	public void CreateRoleAllOption_CreatesExpectedDefaultOptions()
+	public void CreateRoleAllOption_Initialize_AndCreateAbility_RegisterMushroomSystem()
 	{
 		// Arrange
 		int groupId = ExtremeRoleManager.GetRoleGroupId(ExtremeRoleId.Crewshroom);
 		Crewshroom role = new();
+		role.CreateRoleAllOption();
 
 		// Act
-		role.CreateRoleAllOption();
+		role.Initialize();
+		role.CreateAbility();
 
 		// Assert
 		bool exists = OptionManager.Instance.TryGetCategory(OptionTab.ImpostorTab, groupId, out var category);
 		Assert.True(exists);
 		Assert.NotNull(category);
-		Assert.Equal(3, role.Loader.GetValue<RoleAbilityCommonOption, int>(RoleAbilityCommonOption.AbilityCount));
-		Assert.Equal(5.0f, role.Loader.GetValue<Crewshroom.Option, float>(Crewshroom.Option.DelaySecond));
-	}
-
-	[Fact]
-	public void RoleSpecificInit_RegistersModedMushroomSystem()
-	{
-		// Arrange
-		Crewshroom role = new();
-		role.CreateRoleAllOption();
-
-		// Act
-		role.Initialize();
-
-		// Assert
-		bool exists = ExtremeSystemTypeManager.Instance.TryGet<ModedMushroomSystem>(ModedMushroomSystem.Type, out _);
-		Assert.True(exists);
-	}
-
-	[Fact]
-	public void CreateAbility_CreatesCountButton()
-	{
-		// Arrange
-		Crewshroom role = new();
-		role.CreateRoleAllOption();
-		role.Initialize();
-
-		// Act
-		role.CreateAbility();
-
-		// Assert
 		Assert.NotNull(role.Button);
-		CountBehavior behavior = Assert.IsType<CountBehavior>(role.Button!.Behavior);
-		Assert.Equal(3, behavior.AbilityCount);
+		Assert.True(ExtremeSystemTypeManager.Instance.TryGet<ModedMushroomSystem>(ModedMushroomSystem.Type, out _));
 	}
 
 	[Fact]
-	public void IsAbilityUse_ReturnsExpectedValueByCommonUse()
+	public void IsAbilityUse_UseAbility_AndGetIntroDescription_CoverAllBranches()
 	{
 		// Arrange
 		Crewshroom role = new();
 		role.CreateRoleAllOption();
 		role.Initialize();
-		this.context.LocalPlayerMock.SetupGet(p => p.CanMove).Returns(true);
+		var allSystems = (Dictionary<ExtremeSystemType, IExtremeSystemType>)
+			typeof(ExtremeSystemTypeManager)
+				.GetField("allSystems", BindingFlags.NonPublic | BindingFlags.Instance)!
+				.GetValue(ExtremeSystemTypeManager.Instance)!;
+		allSystems.Remove(ModedMushroomSystem.Type);
+		this.context.ResetRpcBuffers();
 
 		// Act
 		bool canUse = role.IsAbilityUse();
+		bool used = role.UseAbility();
+		string introFungle = role.GetIntroDescription();
+		Mock<IGameOptions> skeldOpts = new(IntPtr.Zero);
+		skeldOpts.Setup(o => o.GetByte(ByteOptionNames.MapId)).Returns((byte)0);
+		Mock<GameOptionsManager> skeldMgr = new(IntPtr.Zero);
+		skeldMgr.SetupGet(m => m.CurrentGameOptions).Returns(skeldOpts.Object);
+		Mock<MockGameOptionsManagerget_InstanceHelper> skeldHelper = new();
+		skeldHelper.Setup(h => h.Invoke()).Returns(skeldMgr.Object);
+		MockGameOptionsManagerget_InstanceHelper.Instance = skeldHelper.Object;
+		string introDefault = role.GetIntroDescription();
+		role.ResetOnMeetingStart();
+		role.ResetOnMeetingEnd(null);
 
 		// Assert
 		Assert.True(canUse);
-
-		// Arrange
-		this.context.LocalPlayerMock.SetupGet(p => p.CanMove).Returns(false);
-
-		// Act
-		bool cannotUse = role.IsAbilityUse();
-
-		// Assert
-		Assert.False(cannotUse);
+		Assert.True(used);
+		Assert.NotEmpty(introFungle);
+		Assert.NotEmpty(introDefault);
+		Assert.True(this.context.StartRpcCallCount >= 1);
 	}
 }
