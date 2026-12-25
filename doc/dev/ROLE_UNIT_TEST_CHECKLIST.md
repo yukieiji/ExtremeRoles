@@ -10,7 +10,7 @@
 - [x] `Forestaller`
 - [x] `Moderator`
 - [x] `Neet`
-- [ ] `Opener`
+- [x] `Opener`
 - [ ] `Photographer`
 - [ ] `Psychic`
 - [ ] `Resurrecter`
