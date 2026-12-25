@@ -73,6 +73,7 @@ internal sealed class RoleTestContext : IDisposable
 	private readonly MockPhysics2DOverlapCircleAllHelper? previousOverlapCircleAllHelper;
 	private readonly MockRandomget_valueHelper? previousRandomValueHelper;
 	private readonly MockCameraget_mainHelper? previousCameraMainHelper;
+	private readonly Dictionary<Sound.Type, AudioClip> previousCachedAudio;
 	private readonly IExtremeSystemTypeManager? previousSystemManager;
 	private readonly object? previousCachedArrange;
 	private readonly object? previousSpriteCache;
@@ -136,6 +137,7 @@ internal sealed class RoleTestContext : IDisposable
 		this.previousOverlapCircleAllHelper = MockPhysics2DOverlapCircleAllHelper.Instance;
 		this.previousRandomValueHelper = MockRandomget_valueHelper.Instance;
 		this.previousCameraMainHelper = MockCameraget_mainHelper.Instance;
+		this.previousCachedAudio = new Dictionary<Sound.Type, AudioClip>((Dictionary<Sound.Type, AudioClip>)cachedAudioField.GetValue(null)!);
 		this.previousSystemManager = systemManagerInstanceField.GetValue(null) as IExtremeSystemTypeManager;
 		this.previousCachedArrange = cachedArrangeField.GetValue(null);
 		this.previousSpriteCache = spriteCacheField.GetValue(null);
@@ -298,6 +300,12 @@ internal sealed class RoleTestContext : IDisposable
 		MockPhysics2DOverlapCircleAllHelper.Instance = this.previousOverlapCircleAllHelper!;
 		MockRandomget_valueHelper.Instance = this.previousRandomValueHelper!;
 		MockCameraget_mainHelper.Instance = this.previousCameraMainHelper!;
+		Dictionary<Sound.Type, AudioClip> audioDict = (Dictionary<Sound.Type, AudioClip>)cachedAudioField.GetValue(null)!;
+		audioDict.Clear();
+		foreach (var (k, v) in this.previousCachedAudio)
+		{
+			audioDict[k] = v;
+		}
 	}
 
 	public void SetLobbyMode(bool isLobby)

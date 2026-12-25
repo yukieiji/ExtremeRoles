@@ -19,15 +19,18 @@ namespace ExtremeRoles.UnitTest.Roles.Solo.Impostor;
 public sealed class ShooterTests : IDisposable
 {
 	private readonly RoleTestContext context;
+	private readonly MockGameOptionsManagerget_InstanceHelper? previousGameOptionsHelper;
 
 	public ShooterTests()
 	{
+		this.previousGameOptionsHelper = MockGameOptionsManagerget_InstanceHelper.Instance;
 		this.context = new RoleTestContext();
 		setNumImpostors(2);
 	}
 
 	public void Dispose()
 	{
+		MockGameOptionsManagerget_InstanceHelper.Instance = this.previousGameOptionsHelper!;
 		this.context.Dispose();
 	}
 

@@ -18,15 +18,18 @@ namespace ExtremeRoles.UnitTest.Roles.Solo.Impostor;
 public sealed class OverLoaderTests : IDisposable
 {
 	private readonly RoleTestContext context;
+	private readonly MockGameOptionsManagerget_InstanceHelper? previousGameOptionsHelper;
 
 	public OverLoaderTests()
 	{
+		this.previousGameOptionsHelper = MockGameOptionsManagerget_InstanceHelper.Instance;
 		this.context = new RoleTestContext();
 		setGameOptions(2, 1);
 	}
 
 	public void Dispose()
 	{
+		MockGameOptionsManagerget_InstanceHelper.Instance = this.previousGameOptionsHelper!;
 		this.context.Dispose();
 	}
 

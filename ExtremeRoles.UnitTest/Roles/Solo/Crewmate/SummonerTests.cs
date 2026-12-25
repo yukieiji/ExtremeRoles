@@ -121,15 +121,15 @@ public sealed class SummonerTests : IDisposable
 		// Arrange
 		Mock<CustomNetworkTransform> roleNetTransform = new(IntPtr.Zero);
 		Mock<CustomNetworkTransform> targetNetTransform = new(IntPtr.Zero);
-		var (rolePlayerMock, roleInfoMock) = RoleTestContext.CreatePlayerMock(1, "Summoner", Vector3.zero, false, false);
-		var (targetMock, targetInfoMock) = RoleTestContext.CreatePlayerMock(2, "Target", Vector3.zero, false, false);
+		var (rolePlayerMock, roleInfoMock) = RoleTestContext.CreatePlayerMock(10, "Summoner", Vector3.zero, false, false);
+		var (targetMock, targetInfoMock) = RoleTestContext.CreatePlayerMock(11, "Target", Vector3.zero, false, false);
 		rolePlayerMock.SetupGet(p => p.NetTransform).Returns(roleNetTransform.Object);
 		targetMock.SetupGet(p => p.NetTransform).Returns(targetNetTransform.Object);
 		ExtremeRoles.Performance.PlayerCache.AddPlayerControl(rolePlayerMock.Object);
 		ExtremeRoles.Performance.PlayerCache.AddPlayerControl(targetMock.Object);
 
 		// Act
-		Summoner.RpcOps(1, 2, 3.0f, 4.0f, false);
+		Summoner.RpcOps(10, 11, 3.0f, 4.0f, false);
 
 		// Assert
 		roleNetTransform.Verify(t => t.SnapTo(It.IsAny<Vector2>()), Times.Once);
@@ -141,8 +141,8 @@ public sealed class SummonerTests : IDisposable
 	{
 		// Arrange
 		Mock<CustomNetworkTransform> roleNetTransform = new(IntPtr.Zero);
-		var (rolePlayerMock, _) = RoleTestContext.CreatePlayerMock(1, "Summoner", Vector3.zero, false, false);
-		var (_, targetInfoMock) = RoleTestContext.CreatePlayerMock(2, "Dead", Vector3.zero, true, false);
+		var (rolePlayerMock, _) = RoleTestContext.CreatePlayerMock(10, "Summoner", Vector3.zero, false, false);
+		var (_, targetInfoMock) = RoleTestContext.CreatePlayerMock(11, "Dead", Vector3.zero, true, false);
 		rolePlayerMock.SetupGet(p => p.NetTransform).Returns(roleNetTransform.Object);
 		ExtremeRoles.Performance.PlayerCache.AddPlayerControl(rolePlayerMock.Object);
 		this.context.SetupGameData(targetInfoMock.Object);
@@ -150,7 +150,7 @@ public sealed class SummonerTests : IDisposable
 		Mock<Transform> bodyTransform = new(IntPtr.Zero);
 		bodyTransform.SetupProperty(t => t.position);
 		Mock<DeadBody> bodyMock = new(IntPtr.Zero);
-		bodyMock.SetupGet(b => b.ParentId).Returns((byte)2);
+		bodyMock.SetupGet(b => b.ParentId).Returns((byte)11);
 		bodyMock.SetupGet(b => b.transform).Returns(bodyTransform.Object);
 
 		Mock<MockObjectFindObjectsOfTypeHelper3> findHelper = new();
@@ -158,7 +158,7 @@ public sealed class SummonerTests : IDisposable
 		MockObjectFindObjectsOfTypeHelper3.Instance = findHelper.Object;
 
 		// Act
-		Summoner.RpcOps(1, 2, 5.0f, 6.0f, true);
+		Summoner.RpcOps(10, 11, 5.0f, 6.0f, true);
 
 		// Assert
 		Assert.Equal(5.0f, bodyTransform.Object.position.x, 3);

@@ -20,14 +20,17 @@ namespace ExtremeRoles.UnitTest.Roles.Solo.Impostor;
 public sealed class LastWolfTests : IDisposable
 {
 	private readonly RoleTestContext context;
+	private readonly MockGameOptionsManagerget_InstanceHelper? previousGameOptionsHelper;
 
 	public LastWolfTests()
 	{
+		this.previousGameOptionsHelper = MockGameOptionsManagerget_InstanceHelper.Instance;
 		this.context = new RoleTestContext();
 	}
 
 	public void Dispose()
 	{
+		MockGameOptionsManagerget_InstanceHelper.Instance = this.previousGameOptionsHelper!;
 		this.context.Dispose();
 	}
 

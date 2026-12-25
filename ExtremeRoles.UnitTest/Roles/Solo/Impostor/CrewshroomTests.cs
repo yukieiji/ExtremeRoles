@@ -20,9 +20,11 @@ namespace ExtremeRoles.UnitTest.Roles.Solo.Impostor;
 public sealed class CrewshroomTests : IDisposable
 {
 	private readonly RoleTestContext context;
+	private readonly MockGameOptionsManagerget_InstanceHelper? previousGameOptionsHelper;
 
 	public CrewshroomTests()
 	{
+		this.previousGameOptionsHelper = MockGameOptionsManagerget_InstanceHelper.Instance;
 		this.context = new RoleTestContext();
 		this.context.AddCachedSprite(ObjectPath.CrewshroomSet);
 
@@ -47,6 +49,7 @@ public sealed class CrewshroomTests : IDisposable
 
 	public void Dispose()
 	{
+		MockGameOptionsManagerget_InstanceHelper.Instance = this.previousGameOptionsHelper!;
 		this.context.Dispose();
 	}
 
