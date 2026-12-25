@@ -20,7 +20,7 @@
 - [x] `Supervisor`（※ `UseAbility` はモック環境の `MapOptions.set_Mode` 未実装のため Skip）
 - [x] `Survivor`
 - [ ] `Teleporter`
-- [ ] `Watchdog`
+- [x] `Watchdog`
 - [ ] `Whisper`
 
 ## Solo - Impostor（32役職 + 派生1）
