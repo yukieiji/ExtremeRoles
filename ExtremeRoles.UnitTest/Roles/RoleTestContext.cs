@@ -16,6 +16,7 @@ using UnityEngine.Events;
 using ExtremeRoles.Extension.Manager;
 using ExtremeRoles.Helper;
 using ExtremeRoles.Module;
+using ExtremeRoles.Module.CustomMonoBehaviour;
 using ExtremeRoles.Module.CustomOption;
 using ExtremeRoles.Module.CustomOption.Interfaces;
 using ExtremeRoles.Module.Interface;
@@ -88,9 +89,11 @@ internal sealed class RoleTestContext : IDisposable
 	private readonly MockVector3get_oneHelper? previousVector3OneHelper;
 	private readonly MockVector2get_normalizedHelper? previousVector2NormalizedHelper;
 	private readonly MockConstantsget_PlayersOnlyMaskHelper? previousPlayersOnlyMaskHelper;
+	private readonly MockConstantsget_ShipAndObjectsMaskHelper? previousShipAndObjectsMaskHelper;
 	private readonly MockConstantsget_UsablesHelper? previousUsablesHelper;
 	private readonly MockConstantsShouldPlaySfxHelper? previousShouldPlaySfxHelper;
 	private readonly MockPhysics2DOverlapCircleAllHelper? previousOverlapCircleAllHelper;
+	private readonly MockPhysicsHelpersAnyNonTriggersBetweenHelper? previousAnyNonTriggersBetweenHelper;
 	private readonly MockRandomget_valueHelper? previousRandomValueHelper;
 	private readonly MockCameraget_mainHelper? previousCameraMainHelper;
 	private readonly Dictionary<Sound.Type, AudioClip> previousCachedAudio;
@@ -160,9 +163,11 @@ internal sealed class RoleTestContext : IDisposable
 		this.previousVector3OneHelper = MockVector3get_oneHelper.Instance;
 		this.previousVector2NormalizedHelper = MockVector2get_normalizedHelper.Instance;
 		this.previousPlayersOnlyMaskHelper = MockConstantsget_PlayersOnlyMaskHelper.Instance;
+		this.previousShipAndObjectsMaskHelper = MockConstantsget_ShipAndObjectsMaskHelper.Instance;
 		this.previousUsablesHelper = MockConstantsget_UsablesHelper.Instance;
 		this.previousShouldPlaySfxHelper = MockConstantsShouldPlaySfxHelper.Instance;
 		this.previousOverlapCircleAllHelper = MockPhysics2DOverlapCircleAllHelper.Instance;
+		this.previousAnyNonTriggersBetweenHelper = MockPhysicsHelpersAnyNonTriggersBetweenHelper.Instance;
 		this.previousRandomValueHelper = MockRandomget_valueHelper.Instance;
 		this.previousCameraMainHelper = MockCameraget_mainHelper.Instance;
 		this.previousCachedAudio = new Dictionary<Sound.Type, AudioClip>((Dictionary<Sound.Type, AudioClip>)cachedAudioField.GetValue(null)!);
@@ -180,6 +185,7 @@ internal sealed class RoleTestContext : IDisposable
 		this.previousPlayerCache = [.. PlayerCache.AllPlayerControl];
 
 		ExtremeRoleManager.GameRole.Clear();
+		PlayerOutLine.ClearCache();
 		List<PlayerControl> cacheList = (List<PlayerControl>)playerCacheField.GetValue(null)!;
 		cacheList.Clear();
 		spriteCacheField.SetValue(null, null);
@@ -200,6 +206,10 @@ internal sealed class RoleTestContext : IDisposable
 		mockPlayersMask.Setup(x => x.Invoke()).Returns(0);
 		MockConstantsget_PlayersOnlyMaskHelper.Instance = mockPlayersMask.Object;
 
+		Mock<MockConstantsget_ShipAndObjectsMaskHelper> mockShipMask = new();
+		mockShipMask.Setup(x => x.Invoke()).Returns(0);
+		MockConstantsget_ShipAndObjectsMaskHelper.Instance = mockShipMask.Object;
+
 		Mock<MockConstantsget_UsablesHelper> mockUsables = new();
 		mockUsables.Setup(x => x.Invoke()).Returns(0);
 		MockConstantsget_UsablesHelper.Instance = mockUsables.Object;
@@ -213,6 +223,12 @@ internal sealed class RoleTestContext : IDisposable
 			.Setup(x => x.Invoke(It.IsAny<Vector2>(), It.IsAny<float>(), It.IsAny<int>()))
 			.Returns(new Il2CppReferenceArray<Collider2D>(IntPtr.Zero));
 		MockPhysics2DOverlapCircleAllHelper.Instance = mockOverlap.Object;
+
+		Mock<MockPhysicsHelpersAnyNonTriggersBetweenHelper> mockAnyNonTrig = new();
+		mockAnyNonTrig
+			.Setup(x => x.Invoke(It.IsAny<Vector2>(), It.IsAny<Vector2>(), It.IsAny<float>(), It.IsAny<int>()))
+			.Returns(false);
+		MockPhysicsHelpersAnyNonTriggersBetweenHelper.Instance = mockAnyNonTrig.Object;
 
 		Mock<MockRandomget_valueHelper> mockRandomVal = new();
 		mockRandomVal.Setup(x => x.Invoke()).Returns(0.5f);
@@ -290,6 +306,7 @@ internal sealed class RoleTestContext : IDisposable
 		this.savedOptionSelections.Clear();
 
 		ExtremeRoleManager.GameRole.Clear();
+		PlayerOutLine.ClearCache();
 		foreach (var (key, value) in this.previousGameRoles)
 		{
 			ExtremeRoleManager.GameRole[key] = value;
@@ -331,9 +348,11 @@ internal sealed class RoleTestContext : IDisposable
 		MockVector3get_oneHelper.Instance = this.previousVector3OneHelper!;
 		MockVector2get_normalizedHelper.Instance = this.previousVector2NormalizedHelper!;
 		MockConstantsget_PlayersOnlyMaskHelper.Instance = this.previousPlayersOnlyMaskHelper!;
+		MockConstantsget_ShipAndObjectsMaskHelper.Instance = this.previousShipAndObjectsMaskHelper!;
 		MockConstantsget_UsablesHelper.Instance = this.previousUsablesHelper!;
 		MockConstantsShouldPlaySfxHelper.Instance = this.previousShouldPlaySfxHelper!;
 		MockPhysics2DOverlapCircleAllHelper.Instance = this.previousOverlapCircleAllHelper!;
+		MockPhysicsHelpersAnyNonTriggersBetweenHelper.Instance = this.previousAnyNonTriggersBetweenHelper!;
 		MockRandomget_valueHelper.Instance = this.previousRandomValueHelper!;
 		MockCameraget_mainHelper.Instance = this.previousCameraMainHelper!;
 		Dictionary<Sound.Type, AudioClip> audioDict = (Dictionary<Sound.Type, AudioClip>)cachedAudioField.GetValue(null)!;
@@ -617,6 +636,15 @@ internal sealed class RoleTestContext : IDisposable
 		playerMock.SetupGet(p => p.Data).Returns(infoMock.Object);
 		playerMock.SetupGet(p => p.transform).Returns(transformMock.Object);
 		playerMock.Setup(p => p.GetTruePosition()).Returns(new Vector2(position.x, position.y));
+		Mock<GameObject> goMock = new(IntPtr.Zero);
+		PlayerOutLine outLine = new(IntPtr.Zero);
+		goMock.Setup(g => g.TryGetComponent<PlayerOutLine>(out It.Ref<PlayerOutLine>.IsAny))
+			.Returns((out PlayerOutLine comp) =>
+			{
+				comp = outLine;
+				return true;
+			});
+		playerMock.SetupGet(p => p.gameObject).Returns(goMock.Object);
 
 		return (playerMock, infoMock);
 	}
