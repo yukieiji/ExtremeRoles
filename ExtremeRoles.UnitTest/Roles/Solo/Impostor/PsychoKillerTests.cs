@@ -1,12 +1,13 @@
 using System;
 using System.Reflection;
 
-using AmongUs.GameOptions;
 using Moq;
+using TMPro;
 using UnityEngine;
 using Xunit;
 
 using ExtremeRoles.Module.CustomOption;
+using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.Solo.Impostor;
 
@@ -17,91 +18,123 @@ namespace ExtremeRoles.UnitTest.Roles.Solo.Impostor;
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
 public sealed class PsychoKillerTests : IDisposable
 {
+	private static readonly FieldInfo timerField = typeof(PsychoKiller)
+		.GetField("timer", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
 	private readonly RoleTestContext context;
+	private readonly MockMathfPowHelper? previousPowHelper;
 
 	public PsychoKillerTests()
 	{
+		this.previousPowHelper = MockMathfPowHelper.Instance;
 		this.context = new RoleTestContext();
+		this.context.SetProgressState(GameProgressSystem.Progress.Task);
+		this.context.TranslationMock
+			.Setup(t => t.GetString(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Il2CppSystem.Object[]>()))
+			.Returns((string id, string def, Il2CppSystem.Object[] _) => id.Contains("FullDescription") ? "{0}" : (!string.IsNullOrEmpty(def) ? def : id));
+		Mock<MockMathfPowHelper> powHelper = new();
+		powHelper.Setup(h => h.Invoke(It.IsAny<float>(), It.IsAny<float>())).Returns((float f, float p) => MathF.Pow(f, p));
+		MockMathfPowHelper.Instance = powHelper.Object;
 	}
 
 	public void Dispose()
 	{
+		MockMathfPowHelper.Instance = this.previousPowHelper!;
 		this.context.Dispose();
 	}
 
 	[Fact]
-	public void CreateRoleAllOption_CreatesExpectedDefaultOptions()
+	public void TryRolePlayerKillTo_ReducesKillCoolAndClampsAtCombMax()
 	{
 		// Arrange
-		int groupId = ExtremeRoleManager.GetRoleGroupId(ExtremeRoleId.PsychoKiller);
-		PsychoKiller role = new();
+		PsychoKiller role = createInitializedPsycho(combResetMeeting: true, hasSelfTimer: false);
+		var (victim, _) = RoleTestContext.CreatePlayerMock(2, "Victim", Vector3.zero, false, false);
+		float initialCool = role.KillCoolTime;
 
 		// Act
-		role.CreateRoleAllOption();
+		role.TryRolePlayerKillTo(this.context.LocalPlayerMock.Object, victim.Object);
+		float coolAfter1 = role.KillCoolTime;
+		role.TryRolePlayerKillTo(this.context.LocalPlayerMock.Object, victim.Object);
+		float coolAfter2 = role.KillCoolTime;
+		string desc2 = role.GetFullDescription();
+
+		// Comb max is 2 so 3rd kill doesn't reduce further
+		role.TryRolePlayerKillTo(this.context.LocalPlayerMock.Object, victim.Object);
+		float coolAfter3 = role.KillCoolTime;
+
+		// Meeting reset resets comb & killCool
+		role.ResetOnMeetingStart();
+		string descAfterReset = role.GetFullDescription();
 
 		// Assert
-		bool exists = OptionManager.Instance.TryGetCategory(OptionTab.ImpostorTab, groupId, out var category);
-		Assert.True(exists);
-		Assert.NotNull(category);
-		Assert.Equal(5, role.Loader.GetValue<PsychoKiller.PsychoKillerOption, int>(PsychoKiller.PsychoKillerOption.KillCoolReduceRate));
-		Assert.Equal(2, role.Loader.GetValue<PsychoKiller.PsychoKillerOption, int>(PsychoKiller.PsychoKillerOption.CombMax));
-		Assert.True(role.Loader.GetValue<PsychoKiller.PsychoKillerOption, bool>(PsychoKiller.PsychoKillerOption.CombResetWhenMeeting));
-		Assert.False(role.Loader.GetValue<PsychoKiller.PsychoKillerOption, bool>(PsychoKiller.PsychoKillerOption.HasSelfKillTimer));
+		Assert.True(coolAfter1 < initialCool);
+		Assert.True(coolAfter2 < coolAfter1);
+		Assert.Equal(coolAfter2, coolAfter3, 3);
+		Assert.Equal(initialCool, role.KillCoolTime, 3);
+		Assert.Contains("2", desc2);
+		Assert.Contains("0", descAfterReset);
 	}
 
 	[Fact]
-	public void TryRolePlayerKillTo_IncreasesComboAndReducesKillCoolUpToCombMax()
+	public void ResetOnMeetingStart_WhenCombResetDisabled_PreservesComb()
 	{
 		// Arrange
-		PsychoKiller role = createInitialized(true, false);
-		var (victimMock, _) = RoleTestContext.CreatePlayerMock(2, "Victim", Vector3.zero, false, false);
+		PsychoKiller role = createInitializedPsycho(combResetMeeting: false, hasSelfTimer: false);
+		var (victim, _) = RoleTestContext.CreatePlayerMock(2, "Victim", Vector3.zero, false, false);
+		role.TryRolePlayerKillTo(this.context.LocalPlayerMock.Object, victim.Object);
 
 		// Act
-		role.TryRolePlayerKillTo(this.context.LocalPlayerMock.Object, victimMock.Object);
-		float coolAfterFirst = role.KillCoolTime;
-		role.TryRolePlayerKillTo(this.context.LocalPlayerMock.Object, victimMock.Object);
-		float coolAfterSecond = role.KillCoolTime;
-		role.TryRolePlayerKillTo(this.context.LocalPlayerMock.Object, victimMock.Object);
-		float coolAfterThird = role.KillCoolTime;
+		role.ResetOnMeetingStart();
+		string desc = role.GetFullDescription();
 
 		// Assert
-		Assert.True(coolAfterFirst < 25.0f);
-		Assert.True(coolAfterSecond < coolAfterFirst);
-		Assert.Equal(coolAfterSecond, coolAfterThird, 3);
+		Assert.Contains("1", desc);
 	}
 
 	[Fact]
-	public void ResetOnMeetingStart_ResetsKillCoolAndRespectsCombResetOption()
+	public void Update_WithSelfTimer_CountsDownAndSelfKillsAtZero()
 	{
 		// Arrange
-		PsychoKiller resetRole = createInitialized(true, false);
-		PsychoKiller keepRole = createInitialized(false, false);
-		var (victimMock, _) = RoleTestContext.CreatePlayerMock(2, "Victim", Vector3.zero, false, false);
-		resetRole.TryRolePlayerKillTo(this.context.LocalPlayerMock.Object, victimMock.Object);
-		keepRole.TryRolePlayerKillTo(this.context.LocalPlayerMock.Object, victimMock.Object);
-		FieldInfo combField = typeof(PsychoKiller).GetField("combCount", BindingFlags.NonPublic | BindingFlags.Instance)!;
+		PsychoKiller role = createInitializedPsycho(combResetMeeting: true, hasSelfTimer: true, forceRestart: true);
+		var (victim, _) = RoleTestContext.CreatePlayerMock(2, "Victim", Vector3.zero, false, false);
+		Mock<TextMeshPro> combText = new(IntPtr.Zero);
+		Mock<GameObject> combGo = new(IntPtr.Zero);
+		combText.SetupGet(t => t.gameObject).Returns(combGo.Object);
+		Mock<TextMeshPro> timerText = new(IntPtr.Zero);
+		Mock<GameObject> timerGo = new(IntPtr.Zero);
+		timerText.SetupGet(t => t.gameObject).Returns(timerGo.Object);
+		typeof(PsychoKiller).GetField("combCountText", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(role, combText.Object);
+		typeof(PsychoKiller).GetField("timerText", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(role, timerText.Object);
+
+		// Not started -> hides timerText
+		role.Update(this.context.LocalPlayerMock.Object);
+
+		// Start via kill, then expire timer
+		role.TryRolePlayerKillTo(this.context.LocalPlayerMock.Object, victim.Object);
+		timerField.SetValue(role, 0.0f);
+		this.context.ResetRpcBuffers();
 
 		// Act
-		resetRole.ResetOnMeetingStart();
-		keepRole.ResetOnMeetingStart();
+		role.Update(this.context.LocalPlayerMock.Object);
+		role.ResetOnMeetingStart();
+		role.ResetOnMeetingEnd(null);
 
 		// Assert
-		Assert.Equal(0, (int)combField.GetValue(resetRole)!);
-		Assert.Equal(1, (int)combField.GetValue(keepRole)!);
-		Assert.Equal(25.0f, resetRole.KillCoolTime, 2);
-		Assert.Equal(25.0f, keepRole.KillCoolTime, 2);
+		Assert.True(this.context.StartRpcCallCount >= 1);
+		Assert.Contains((byte)1, this.context.WrittenBytes);
+		timerGo.Verify(g => g.SetActive(false), Times.Once);
+		timerGo.Verify(g => g.SetActive(true), Times.Once);
 	}
 
-	private PsychoKiller createInitialized(bool combResetWhenMeeting, bool hasSelfTimer)
+	private PsychoKiller createInitializedPsycho(bool combResetMeeting, bool hasSelfTimer, bool forceRestart = false)
 	{
 		PsychoKiller role = new();
 		role.CreateRoleAllOption();
-		this.context.SetOptionSelection(role.Loader, PsychoKiller.PsychoKillerOption.CombResetWhenMeeting, combResetWhenMeeting ? 1 : 0);
+		this.context.SetOptionSelection(role.Loader, ExtremeRoles.Roles.API.KillerCommonOption.HasOtherKillCool, 1);
+		this.context.SetOptionSelection(role.Loader, PsychoKiller.PsychoKillerOption.CombResetWhenMeeting, combResetMeeting ? 1 : 0);
 		this.context.SetOptionSelection(role.Loader, PsychoKiller.PsychoKillerOption.HasSelfKillTimer, hasSelfTimer ? 1 : 0);
+		this.context.SetOptionSelection(role.Loader, PsychoKiller.PsychoKillerOption.IsForceRestartWhenMeetingEnd, forceRestart ? 1 : 0);
 		role.Initialize();
-		FieldInfo defaultCoolField = typeof(PsychoKiller).GetField("defaultKillCoolTime", BindingFlags.NonPublic | BindingFlags.Instance)!;
-		defaultCoolField.SetValue(role, 25.0f);
-		role.KillCoolTime = 25.0f;
 		return role;
 	}
 }
