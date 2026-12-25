@@ -522,4 +522,73 @@ public sealed class FemmeFataleTests
 
 		Assert.Equal(crewRole, ExtremeRoleManager.GameRole[2]);
 	}
+
+	[Fact]
+	public void FemmeFatale_HandleRpc_SpecialVoteAndAddCandidate_AndCoverDead()
+	{
+		// Arrange
+		var femme = CreateInitializedFemme(1);
+		SetupLivingPlayer(2);
+		femme.AddJosePlayer(2);
+		femme.AddJoseCandidate(3);
+		femme.RemoveJoseCandidate(3);
+		femme.RemoveJosePlayer(2);
+
+		var addCandReaderMock = new Mock<MessageReader>();
+		addCandReaderMock.SetupSequence(r => r.ReadByte())
+			.Returns((byte)FemmeFataleRole.RpcOps.AddCandidate)
+			.Returns((byte)1)
+			.Returns((byte)2);
+		var addCandReader = addCandReaderMock.Object;
+
+		var voteReaderMock = new Mock<MessageReader>();
+		voteReaderMock.SetupSequence(r => r.ReadByte())
+			.Returns((byte)FemmeFataleRole.RpcOps.SpecialVote)
+			.Returns((byte)1)
+			.Returns((byte)3);
+		var voteReader = voteReaderMock.Object;
+
+		// Act
+		FemmeFataleRole.HandleRpc(ref addCandReader);
+		FemmeFataleRole.HandleRpc(ref voteReader);
+
+		// Assert
+		var votes = new List<ExtremeRoles.Module.Meeting.VoteInfo>(
+			femme.GetModdedVoteInfo(new VoteInfoCollector(), mockLocalPlayer.Object.Data ?? new Mock<NetworkedPlayerInfo>(IntPtr.Zero).Object));
+		Assert.Single(votes);
+		Assert.Equal(3, votes[0].TargetId);
+	}
+
+	[Fact]
+	public void FemmeFatale_EdgeBranches_ResetAllAndAbilityNullTargetAndSameTeam()
+	{
+		// Arrange
+		var self = CreateInitializedFemme(1);
+		self.SetControlId(1);
+		var other = CreateInitializedFemme(2);
+		other.SetControlId(2);
+		var uninit = new FemmeFataleRole();
+		var dummyArea = new Mock<PlayerVoteArea>(IntPtr.Zero).Object;
+
+		// Act
+		bool nullTargetUse = self.UseAbility();
+		bool uninitBlocked = uninit.IsBlockMeetingButtonAbility(dummyArea);
+		var uninitVotes = new List<ExtremeRoles.Module.Meeting.VoteInfo>(
+			uninit.GetModdedVoteInfo(new VoteInfoCollector(), new Mock<NetworkedPlayerInfo>(IntPtr.Zero).Object));
+		uninit.CreateAbilityAction(dummyArea)();
+		self.ResetOnMeetingStart();
+		self.ExiledAction(mockLocalPlayer.Object);
+		self.RolePlayerKilledAction(mockLocalPlayer.Object, CreateMockPlayerControl(3));
+		self.AllReset(mockLocalPlayer.Object);
+		self.Update(mockLocalPlayer.Object);
+		int order = self.Order;
+
+		// Assert
+		Assert.False(nullTargetUse);
+		Assert.True(uninitBlocked);
+		Assert.Empty(uninitVotes);
+		Assert.True(self.IsSameTeam(self));
+		Assert.False(self.IsSameTeam(other));
+		Assert.Equal((int)IRoleVoteModifier.ModOrder.FemmeFataleSpecialVote, order);
+	}
 }
