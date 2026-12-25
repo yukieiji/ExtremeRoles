@@ -1,14 +1,14 @@
 using System;
-using System.Reflection;
+using System.Collections.Generic;
 
 using Moq;
 using UnityEngine;
 using Xunit;
 
-using ExtremeRoles.Module.CustomOption;
-using ExtremeRoles.Module.ExtremeShipStatus;
+using ExtremeRoles.Module;
+using ExtremeRoles.Performance;
+using ExtremeRoles.Resources;
 using ExtremeRoles.Roles;
-using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.Solo.Crewmate;
 using ExtremeRoles.Roles.Solo.Impostor;
 using ExtremeRoles.Roles.Solo.Neutral;
@@ -20,98 +20,156 @@ namespace ExtremeRoles.UnitTest.Roles.Solo.Neutral;
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
 public sealed class AliceTests : IDisposable
 {
-	private static readonly FieldInfo shipStateField = typeof(ExtremeRolesPlugin)
-		.GetField("<ShipState>k__BackingField", BindingFlags.NonPublic | BindingFlags.Static)!;
-
 	private readonly RoleTestContext context;
-	private readonly object? previousShipState;
 
 	public AliceTests()
 	{
-		this.previousShipState = shipStateField.GetValue(null);
-		shipStateField.SetValue(null, new ExtremeShipStatus());
+		ExtremeRoles.GameMode.ExtremeGameModeManager.Create(AmongUs.GameOptions.GameModes.Normal);
 		this.context = new RoleTestContext();
+		this.context.AddCachedSprite(ObjectPath.AliceShipBroken);
+		this.context.EnsureShipState();
 	}
 
 	public void Dispose()
 	{
-		shipStateField.SetValue(null, this.previousShipState);
 		this.context.Dispose();
 	}
 
 	[Fact]
-	public void CreateRoleAllOption_CreatesExpectedDefaultOptions()
+	public void CreateRoleAllOption_AndInitialize_ConfigureAliceProperties()
 	{
 		// Arrange
-		int groupId = ExtremeRoleManager.GetRoleGroupId(ExtremeRoleId.Alice);
 		Alice role = new();
+		role.CreateRoleAllOption();
+		this.context.SetOptionSelection(role.Loader, Alice.AliceOption.CanUseSabotage, 1);
+		this.context.SetOptionSelection(role.Loader, Alice.AliceOption.WinTaskRate, 5);
+		this.context.SetOptionSelection(role.Loader, Alice.AliceOption.WinKillNum, 2);
 
 		// Act
-		role.CreateRoleAllOption();
+		role.Initialize();
 
 		// Assert
-		bool exists = OptionManager.Instance.TryGetCategory(OptionTab.NeutralTab, groupId, out var category);
-		Assert.True(exists);
-		Assert.NotNull(category);
-		Assert.True(role.Loader.GetValue<Alice.AliceOption, bool>(Alice.AliceOption.CanUseSabotage));
-		Assert.Equal(2, role.Loader.GetValue<RoleAbilityCommonOption, int>(RoleAbilityCommonOption.AbilityCount));
-		Assert.Equal(1, role.Loader.GetValue<Alice.AliceOption, int>(Alice.AliceOption.RevartLongTaskNum));
-		Assert.Equal(1, role.Loader.GetValue<Alice.AliceOption, int>(Alice.AliceOption.RevartCommonTaskNum));
-		Assert.Equal(1, role.Loader.GetValue<Alice.AliceOption, int>(Alice.AliceOption.RevartNormalTaskNum));
+		Assert.True(role.UseSabotage);
+		Assert.True(role.HasTask);
+		Assert.Equal(ExtremeRoleId.Alice, role.Core.Id);
 	}
 
 	[Fact]
-	public void RolePlayerKilledAction_WhenKilledByImpostorAndConditionsMet_SetsIsWinTrue()
+	public void CreateAbility_CreatesCountButton()
 	{
 		// Arrange
-		Alice role = new();
-		role.CreateRoleAllOption();
-		role.Initialize();
-		Mock<NetworkedPlayerInfo.TaskInfo> taskMock = new(IntPtr.Zero);
-		taskMock.SetupGet(t => t.Complete).Returns(true);
-		this.context.LocalPlayerInfoMock.SetupGet(d => d.Tasks)
-			.Returns(RoleTestContext.CreateIl2CppListMock(taskMock.Object).Object);
-		var (killerMock, _) = RoleTestContext.CreatePlayerMock(2, "Imp", Vector3.zero, false, false);
+		Alice role = createInitializedAlice(0, 0);
+
+		// Act
+		role.CreateAbility();
+
+		// Assert
+		Assert.NotNull(role.Button);
+	}
+
+	[Fact]
+	public void RolePlayerKilledAction_ByImpostor_WinsOnlyWhenKillAndTaskThresholdsMet()
+	{
+		// Arrange
+		Alice role = createInitializedAlice(50, 1);
+		var (impKiller, _) = RoleTestContext.CreatePlayerMock(2, "Imp", Vector3.zero, false, false);
+		var (crewKiller, _) = RoleTestContext.CreatePlayerMock(3, "Crew", Vector3.zero, false, false);
 		ExtremeRoleManager.GameRole[2] = new SpecialImpostor();
+		ExtremeRoleManager.GameRole[3] = new SpecialCrew();
+		setupSingleTask(this.context.LocalPlayerInfoMock, true);
+
+		// Act (crew killer ignored)
+		role.RolePlayerKilledAction(this.context.LocalPlayerMock.Object, crewKiller.Object);
+		bool winByCrew = role.IsWin;
+
+		// Act (impostor killer before kill count met)
+		role.RolePlayerKilledAction(this.context.LocalPlayerMock.Object, impKiller.Object);
+		bool winBeforeKillCount = role.IsWin;
+
+		// Act (after kill count met)
+		role.OnStartKill();
+		role.OnEndKill();
+		role.RolePlayerKilledAction(this.context.LocalPlayerMock.Object, impKiller.Object);
+		bool winAfterKillCount = role.IsWin;
+
+		// Assert
+		Assert.False(winByCrew);
+		Assert.False(winBeforeKillCount);
+		Assert.True(winAfterKillCount);
+	}
+
+	[Fact]
+	public void UseAbility_AndShipBroken_SendRpcAndReplaceCompletedTask()
+	{
+		// Arrange
+		Alice role = createInitializedAlice(0, 0);
+		ExtremeRoleManager.GameRole[1] = role;
+		var (crewPlayer, crewInfo) = RoleTestContext.CreatePlayerMock(2, "Crew", Vector3.zero, false, false);
+		setupSingleTask(crewInfo, true);
+		ExtremeRoleManager.GameRole[2] = new SpecialCrew();
+		PlayerCache.AddPlayerControl(crewPlayer.Object);
+		Mock<ShipStatus> ship = new(IntPtr.Zero);
+		Mock<NormalPlayerTask> longTask = new(IntPtr.Zero);
+		longTask.SetupGet(t => t.Index).Returns(1);
+		Mock<NormalPlayerTask> commonTask = new(IntPtr.Zero);
+		commonTask.SetupGet(t => t.Index).Returns(2);
+		Mock<NormalPlayerTask> shortTask = new(IntPtr.Zero);
+		shortTask.SetupGet(t => t.Index).Returns(3);
+		ship.SetupGet(s => s.LongTasks).Returns(new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<NormalPlayerTask>([longTask.Object]));
+		ship.SetupGet(s => s.CommonTasks).Returns(new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<NormalPlayerTask>([commonTask.Object]));
+		ship.SetupGet(s => s.ShortTasks).Returns(new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<NormalPlayerTask>([shortTask.Object]));
+		this.context.SetShipStatus(ship.Object);
 		this.context.ResetRpcBuffers();
 
 		// Act
-		role.RolePlayerKilledAction(this.context.LocalPlayerMock.Object, killerMock.Object);
+		Alice.ShipBroken(99, 2, [1]);
+		Alice.ShipBroken(1, 99, [1]);
+		bool used = role.UseAbility();
 
 		// Assert
-		Assert.True(role.IsWin);
+		Assert.True(used);
+		Assert.True(this.context.StartRpcCallCount >= 1);
+		crewInfo.Verify(i => i.MarkDirty(), Times.Once);
 	}
 
 	[Fact]
-	public void RolePlayerKilledAction_WhenKilledByCrewmate_DoesNotWin()
+	public void IsSameTeam_AndMeetingHooks_UseNeutralSameTeam()
 	{
 		// Arrange
-		Alice role = new();
-		role.CreateRoleAllOption();
-		role.Initialize();
-		var (killerMock, _) = RoleTestContext.CreatePlayerMock(2, "Crew", Vector3.zero, false, false);
-		ExtremeRoleManager.GameRole[2] = new SpecialCrew();
+		Alice self = createInitializedAlice(0, 0);
+		Alice other = createInitializedAlice(0, 0);
+		other.SetControlId(99);
+		self.SetControlId(1);
 
 		// Act
-		role.RolePlayerKilledAction(this.context.LocalPlayerMock.Object, killerMock.Object);
+		bool same = self.IsSameTeam(self);
+		bool diff = self.IsSameTeam(other);
+		self.ResetOnMeetingStart();
+		self.ResetOnMeetingEnd(null);
 
 		// Assert
-		Assert.False(role.IsWin);
+		Assert.True(same);
+		Assert.False(diff);
 	}
 
-	[Fact]
-	public void OnEndKill_IncrementsKillCount()
+	private Alice createInitializedAlice(int winTaskRatePercent, int winKillNum)
 	{
-		// Arrange
 		Alice role = new();
 		role.CreateRoleAllOption();
+		this.context.SetOptionSelection(role.Loader, Alice.AliceOption.WinTaskRate, winTaskRatePercent / 10);
+		this.context.SetOptionSelection(role.Loader, Alice.AliceOption.WinKillNum, winKillNum);
 		role.Initialize();
-		FieldInfo killCountField = typeof(Alice).GetField("killCount", BindingFlags.NonPublic | BindingFlags.Instance)!;
+		return role;
+	}
 
-		// Act
-		role.OnEndKill();
-
-		// Assert
-		Assert.Equal(1, (int)killCountField.GetValue(role)!);
+	private static void setupSingleTask(Mock<NetworkedPlayerInfo> infoMock, bool completed)
+	{
+		Mock<NetworkedPlayerInfo.TaskInfo> task = new(IntPtr.Zero);
+		task.SetupGet(t => t.Complete).Returns(completed);
+		task.SetupGet(t => t.Id).Returns((uint)10);
+		Mock<Il2CppSystem.Collections.Generic.List<NetworkedPlayerInfo.TaskInfo>> list =
+			RoleTestContext.CreateIl2CppListMock(task.Object);
+		list.SetupSet(l => l[0] = It.IsAny<NetworkedPlayerInfo.TaskInfo>());
+		infoMock.SetupGet(i => i.Tasks).Returns(list.Object);
 	}
 }
