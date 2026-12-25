@@ -41,7 +41,7 @@
   - [ ] `Doll`
 - [x] `LastWolf`
 - [x] `Legislator`
-- [ ] `Magician`
+- [x] `Magician`
 - [ ] `Mery`
 - [ ] `OverLoader`
 - [ ] `Painter`
