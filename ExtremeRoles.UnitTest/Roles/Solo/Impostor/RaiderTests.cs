@@ -92,4 +92,38 @@ public sealed class RaiderTests : IDisposable
 		// Assert
 		Assert.True(canUse);
 	}
+
+	[Fact]
+	public void CreateAbility_RoleAbilityInit_Update_AndResets_CoverBranches()
+	{
+		// Arrange
+		this.context.AddCachedRoleSpriteBundle(ExtremeRoleId.Raider);
+		Raider limitRole = new();
+		limitRole.CreateRoleAllOption();
+		limitRole.Initialize();
+
+		Raider normalRole = new();
+		normalRole.CreateRoleAllOption();
+		this.context.SetOptionSelection(normalRole.Loader, Raider.Option.IsOpenLimit, 0);
+		this.context.SetOptionSelection(normalRole.Loader, Raider.Option.IsHidePlayerOnOpen, 0);
+		normalRole.Initialize();
+
+		// Act
+		limitRole.CreateAbility();
+		limitRole.RoleAbilityInit();
+		normalRole.CreateAbility();
+		normalRole.RoleAbilityInit();
+		limitRole.Update(this.context.LocalPlayerMock.Object);
+		limitRole.RolePlayerKilledAction(this.context.LocalPlayerMock.Object, this.context.LocalPlayerMock.Object);
+		var (other, _) = RoleTestContext.CreatePlayerMock(2, "Other", UnityEngine.Vector3.zero, false, false);
+		limitRole.RolePlayerKilledAction(other.Object, this.context.LocalPlayerMock.Object);
+		limitRole.ResetOnMeetingStart();
+		limitRole.ResetOnMeetingEnd(null);
+		Raider noButton = new();
+		noButton.RoleAbilityInit();
+
+		// Assert
+		Assert.NotNull(limitRole.Button);
+		Assert.NotNull(normalRole.Button);
+	}
 }
