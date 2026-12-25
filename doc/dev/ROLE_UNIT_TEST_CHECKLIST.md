@@ -40,7 +40,7 @@
 - [ ] `Hypnotist`
   - [ ] `Doll`
 - [x] `LastWolf`
-- [ ] `Legislator`
+- [x] `Legislator`
 - [ ] `Magician`
 - [ ] `Mery`
 - [ ] `OverLoader`
