@@ -32,6 +32,9 @@ public sealed class UmbrerTests : IDisposable
 	private static readonly FieldInfo containerField = typeof(Umbrer)
 		.GetField("container", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
+	private static readonly FieldInfo timerField = typeof(Umbrer)
+		.GetField("timer", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
 	private readonly RoleTestContext context;
 
 	public UmbrerTests()
@@ -249,7 +252,7 @@ public sealed class UmbrerTests : IDisposable
 		Assert.False(isInStage(role, "FinalStage", 2));
 	}
 
-	[Fact(Skip = "Known production bug: ExtremeRoles/Roles/Solo/Neutral/Umbrer.cs:89 iterates this.firstStage instead of cont so dead FinalStage players are not removed")]
+	[Fact]
 	public void Update_WhenFinalStagePlayerDiesWithoutFirstStageEntry_RemovesFromFinalStage()
 	{
 		// Arrange
@@ -261,6 +264,8 @@ public sealed class UmbrerTests : IDisposable
 		object container = containerField.GetValue(role)!;
 		HashSet<byte> finalStage = (HashSet<byte>)container.GetType().GetProperty("FinalStage")!.GetValue(container)!;
 		finalStage.Add(2);
+		Dictionary<byte, float> timer = (Dictionary<byte, float>)timerField.GetValue(role)!;
+		timer[2] = 10.0f;
 
 		// Act
 		role.Update(this.context.LocalPlayerMock.Object);

@@ -86,7 +86,7 @@ public sealed class Umbrer : SingleRoleBase, IRoleAutoBuildAbility, IRoleSpecial
         {
             List<byte> remove = new List<byte>();
 
-            foreach (byte playerId in this.firstStage)
+            foreach (byte playerId in cont)
             {
 
                 NetworkedPlayerInfo player = GameData.Instance.GetPlayerById(playerId);
@@ -382,10 +382,11 @@ public sealed class Umbrer : SingleRoleBase, IRoleAutoBuildAbility, IRoleSpecial
         {
             if (playerInfo.IsAlive() &&
                 !playerInfo.Object.inVent &&
-                (playerInfo.PlayerId != sourcePlayerId || playerInfo.PlayerId != rolePlayerId))
+                playerInfo.PlayerId != sourcePlayerId && 
+				playerInfo.PlayerId != rolePlayerId)
             {
                 PlayerControl @object = playerInfo.Object;
-                if (@object)
+                if (@object != null)
                 {
                     Vector2 vector = @object.GetTruePosition() - pos;
                     float magnitude = vector.magnitude;

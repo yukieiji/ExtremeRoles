@@ -102,7 +102,7 @@
 - [x] `Alice` — `95.0% / 80.4%`
 - [x] `Artist` — `84.6% / 67.9%`
 - [x] `DeepOne` — `100.0% / 91.7%`（`Handler` `87.0% / 50.0%`）
-- [x] `Eater` — `92.5% / 74.4%`（※ `RoleAbilityInit` が `AbilityCount` 上書きする既知バグあり）
+- [x] `Eater` — `92.5% / 74.4%`
 - [x] `FemmeFatale` — `87.7% / 54.7%`（`KillBlockHandler` `91.5% / 75.0%`, `KillCoolBoostHandler` `100.0% / 100.0%`）
 - [x] `Hatter` — `91.6% / 76.7%`
 - [x] `Heretic` — `92.1% / 71.2%`（`KillModeActive` `100.0% / 100.0%`）
@@ -218,7 +218,7 @@
    - `TeamCounter.Deserialize`（79〜89 行目付近）が `readNum` 分ループせず 1 roleId のみ読込。
    - `AlivePlayerCounter` は `Serialize`（111〜116, 161〜166 行目付近）が `{ Neutral, Impostor, Liberal }` 順で書くのに対し、`Deserialize`（169〜178 行目付近）が `{ Impostor, Neutral }` 順で読み込む。
    - 影響: 同期データ復元時に `Impostor` と `Neutral` のカウントが入れ替わり、`Liberal` 陣営と複数 roleId が欠落する。
-3. **`Eater.RoleSpecificInit`**（[Eater.cs](../../ExtremeRoles/Roles/Solo/Neutral/Eater.cs)）
+3. ~~**`Eater.RoleSpecificInit`**（[Eater.cs](../../ExtremeRoles/Roles/Solo/Neutral/Eater.cs)）~~（修正済）
    - `RoleSpecificInit()` 内で `AbilityCount` を `halfPlayerNum` に制限しているが、直後に呼ばれる `RoleAbilityInit()` がオプション値で上書きする。
    - さらに 369〜370 行目付近で `this.killEatActiveCoolTimeReduceRate` が `EaterOption.KillEatActiveCoolTimeReduceRate` ではなく `EaterOption.KillEatCoolTimePenalty` を参照している。
    - 影響: プレイヤー人数に応じた能力回数上限が反映されない。またキル後アクティブクール短縮率が誤ったオプション値で計算される。
@@ -240,7 +240,7 @@
 9. ~~**`DeepOne.ModifiedVote` / `GetModdedVoteInfo`**（[DeepOne.cs](../../ExtremeRoles/Roles/Solo/Neutral/DeepOne.cs) 212〜235 行目付近）~~（修正済）
    - `if (this.status is null || this.status.IsBlockExile || ...)` と条件が反転している（`IsBlockExile` はカエル 2 匹以上で `true`）。
    - 影響: 追放防御が有効なときに早期 return し、無効なときに追放票を削除・相殺する。
-10. **`Umbrer.removeToHashSet`**（[Umbrer.cs](../../ExtremeRoles/Roles/Solo/Neutral/Umbrer.cs) 85〜105 行目付近）
+10. ~~**`Umbrer.removeToHashSet`**（[Umbrer.cs](../../ExtremeRoles/Roles/Solo/Neutral/Umbrer.cs) 85〜105 行目付近）~~（修正済）
     - 引数 `ref HashSet<byte> cont` ではなく常に `this.firstStage` を走査している。
     - 影響: `finalStage` の死亡・切断プレイヤーが掃除されない。
 11. ~~**`Magician.UseAbility`**（[Magician.cs](../../ExtremeRoles/Roles/Solo/Impostor/Magician.cs) 111〜116 行目付近）~~（修正済）
