@@ -410,4 +410,36 @@ public sealed class DarkpointerTests
 		// Assert
 		Assert.False(result);
 	}
+
+	[Fact]
+	public void DarkpointerRole_CreateAbility_UseAbility_CleanUp_AndResets_CoverRemainingBranches()
+	{
+		using var context = new RoleTestContext();
+		context.AddCachedRoleSpriteBundle(ExtremeRoleId.Darkpointer);
+		var role = new DarkpointerRole();
+		InitializeRole(role, 1);
+		// Remove local system handler so RPC executes without spawning GameObject inside DarkCircle
+		var allSystems = (Dictionary<ExtremeSystemType, ExtremeRoles.Module.Interface.IExtremeSystemType>)
+			typeof(ExtremeSystemTypeManager)
+				.GetField("allSystems", BindingFlags.NonPublic | BindingFlags.Instance)!
+				.GetValue(ExtremeSystemTypeManager.Instance)!;
+		allSystems.Remove(ExtremeSystemType.DarkpointerDarkness);
+
+		// Act
+		role.CreateAbility();
+		bool check = role.IsAbilityCheck();
+		context.ResetRpcBuffers();
+		bool used = role.UseAbility();
+		role.CleanUp();
+		role.ResetOnMeetingStart();
+		role.ResetOnMeetingEnd(null);
+		role.RolePlayerKilledAction(context.LocalPlayerMock.Object, context.LocalPlayerMock.Object);
+		role.AllReset(context.LocalPlayerMock.Object);
+
+		// Assert
+		Assert.NotNull(role.Button);
+		Assert.True(check);
+		Assert.True(used);
+		Assert.NotEmpty(context.LastSentSystemBytes);
+	}
 }
