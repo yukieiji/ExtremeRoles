@@ -188,4 +188,46 @@ public sealed class YoYoTests
         behavior.Update(AbilityState.Ready); // consume isUpdate flag
         Assert.Equal(AbilityState.None, behavior.Update(AbilityState.Ready));
     }
+
+    [Fact]
+    public void CreateAbility_RoleAbilityInit_AndBehaviorEdgeCases_CoverBranches()
+    {
+        using var context = new RoleTestContext();
+        context.AddCachedRoleSpriteBundle(ExtremeRoleId.YoYo);
+        var role = new YoYo();
+        role.CreateRoleAllOption();
+        role.Initialize();
+
+        // Act - uninitialized RoleAbilityInit is safe
+        role.RoleAbilityInit();
+        role.CreateAbility();
+        bool canUse = role.IsAbilityUse();
+        role.SetMark(new Vector2(1f, 2f), isCreateMarker: false);
+        role.SetMark(new Vector2(3f, 4f), isCreateMarker: false);
+        role.ClearMark();
+        role.ResetOnMeetingEnd(null);
+
+        // Act - behavior edge cases
+        var behavior = new YoYo.YoYoAbilityBehavior("YoYo", null!, () => true, () => false);
+        behavior.SetCountText("cnt_{0}");
+        behavior.SetButtonTextFormat("fmt_{0}");
+        behavior.SetAbilityCount(1);
+        bool blockedByTimer = behavior.TryUseAbility(1f, AbilityState.Ready, out _);
+        bool blockedByState = behavior.TryUseAbility(0f, AbilityState.CoolDown, out _);
+        bool blockedByFalse = behavior.TryUseAbility(0f, AbilityState.Ready, out _);
+        bool isUsePos = behavior.IsUse();
+        behavior.AbilityOff();
+        behavior.ForceAbilityOff();
+        behavior.SetAbilityCount(0);
+        bool isUseZero = behavior.IsUse();
+
+        // Assert
+        Assert.NotNull(role.Button);
+        Assert.True(canUse);
+        Assert.False(blockedByTimer);
+        Assert.False(blockedByState);
+        Assert.False(blockedByFalse);
+        Assert.True(isUsePos);
+        Assert.False(isUseZero);
+    }
 }
