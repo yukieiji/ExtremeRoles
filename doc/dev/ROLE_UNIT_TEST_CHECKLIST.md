@@ -43,7 +43,7 @@
 - [x] `Legislator`
 - [x] `Magician`
 - [ ] `Mery`
-- [ ] `OverLoader`
+- [x] `OverLoader`
 - [ ] `Painter`
 - [ ] `PsychoKiller`
 - [ ] `Raider`
