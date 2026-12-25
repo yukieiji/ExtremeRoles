@@ -4,8 +4,10 @@ using System.Reflection;
 
 using AmongUs.GameOptions;
 using Hazel;
+using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using InnerNet;
+using MonoMod.RuntimeDetour;
 using Moq;
 using TMPro;
 using UnityEngine;
@@ -19,6 +21,7 @@ using ExtremeRoles.Module.CustomOption.Interfaces;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Performance;
+using ExtremeRoles.Resources;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
 
@@ -43,7 +46,23 @@ internal sealed class RoleTestContext : IDisposable
 	private static readonly FieldInfo cachedAudioField = typeof(Sound)
 		.GetField("cachedAudio", BindingFlags.NonPublic | BindingFlags.Static)!;
 
+	private static readonly FieldInfo cachedBundleField = typeof(UnityObjectLoader)
+		.GetField("cachedBundle", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+	private static readonly FieldInfo shipStateField = typeof(ExtremeRolesPlugin)
+		.GetField("<ShipState>k__BackingField", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+	private static readonly FieldInfo arrowTemplateField = typeof(Arrow)
+		.GetField("arrow", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+	private static readonly MethodInfo typeFromPointerMethod = typeof(Il2CppType)
+		.GetMethod("TypeFromPointerInternal", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+	private delegate Il2CppSystem.Type TypeFromPointerInternalOrig(IntPtr classPointer, string typeName, bool throwOnFailure);
+	private delegate Il2CppSystem.Type TypeFromPointerInternalHook(TypeFromPointerInternalOrig orig, IntPtr classPointer, string typeName, bool throwOnFailure);
+
 	private readonly MockPlayerControlget_LocalPlayerHelper? previousLocalPlayerHelper;
+	private readonly MockPlayerControlget_AllPlayerControlsHelper? previousAllPlayerControlsHelper;
 	private readonly MockAmongUsClientget_InstanceHelper? previousClientHelper;
 	private readonly MockLobbyBehaviourget_InstanceHelper? previousLobbyHelper;
 	private readonly MockGameDataget_InstanceHelper? previousGameDataHelper;
@@ -69,11 +88,18 @@ internal sealed class RoleTestContext : IDisposable
 	private readonly MockVector3get_oneHelper? previousVector3OneHelper;
 	private readonly MockVector2get_normalizedHelper? previousVector2NormalizedHelper;
 	private readonly MockConstantsget_PlayersOnlyMaskHelper? previousPlayersOnlyMaskHelper;
+	private readonly MockConstantsget_UsablesHelper? previousUsablesHelper;
 	private readonly MockConstantsShouldPlaySfxHelper? previousShouldPlaySfxHelper;
 	private readonly MockPhysics2DOverlapCircleAllHelper? previousOverlapCircleAllHelper;
 	private readonly MockRandomget_valueHelper? previousRandomValueHelper;
 	private readonly MockCameraget_mainHelper? previousCameraMainHelper;
 	private readonly Dictionary<Sound.Type, AudioClip> previousCachedAudio;
+	private readonly Dictionary<string, AssetBundle> previousCachedBundles;
+	private readonly object? previousShipState;
+	private ArrowBehaviour? previousArrowTemplate;
+	private bool arrowTemplateModified;
+	private readonly Dictionary<string, Dictionary<string, UnityEngine.Object>> bundleAssetMaps = [];
+	private Hook? typeFromPointerHook;
 	private readonly IExtremeSystemTypeManager? previousSystemManager;
 	private readonly object? previousCachedArrange;
 	private readonly object? previousSpriteCache;
@@ -108,6 +134,7 @@ internal sealed class RoleTestContext : IDisposable
 	public RoleTestContext()
 	{
 		this.previousLocalPlayerHelper = MockPlayerControlget_LocalPlayerHelper.Instance;
+		this.previousAllPlayerControlsHelper = MockPlayerControlget_AllPlayerControlsHelper.Instance;
 		this.previousClientHelper = MockAmongUsClientget_InstanceHelper.Instance;
 		this.previousLobbyHelper = MockLobbyBehaviourget_InstanceHelper.Instance;
 		this.previousGameDataHelper = MockGameDataget_InstanceHelper.Instance;
@@ -133,11 +160,14 @@ internal sealed class RoleTestContext : IDisposable
 		this.previousVector3OneHelper = MockVector3get_oneHelper.Instance;
 		this.previousVector2NormalizedHelper = MockVector2get_normalizedHelper.Instance;
 		this.previousPlayersOnlyMaskHelper = MockConstantsget_PlayersOnlyMaskHelper.Instance;
+		this.previousUsablesHelper = MockConstantsget_UsablesHelper.Instance;
 		this.previousShouldPlaySfxHelper = MockConstantsShouldPlaySfxHelper.Instance;
 		this.previousOverlapCircleAllHelper = MockPhysics2DOverlapCircleAllHelper.Instance;
 		this.previousRandomValueHelper = MockRandomget_valueHelper.Instance;
 		this.previousCameraMainHelper = MockCameraget_mainHelper.Instance;
 		this.previousCachedAudio = new Dictionary<Sound.Type, AudioClip>((Dictionary<Sound.Type, AudioClip>)cachedAudioField.GetValue(null)!);
+		this.previousCachedBundles = new Dictionary<string, AssetBundle>((Dictionary<string, AssetBundle>)cachedBundleField.GetValue(null)!);
+		this.previousShipState = shipStateField.GetValue(null);
 		this.previousSystemManager = systemManagerInstanceField.GetValue(null) as IExtremeSystemTypeManager;
 		this.previousCachedArrange = cachedArrangeField.GetValue(null);
 		this.previousSpriteCache = spriteCacheField.GetValue(null);
@@ -169,6 +199,10 @@ internal sealed class RoleTestContext : IDisposable
 		Mock<MockConstantsget_PlayersOnlyMaskHelper> mockPlayersMask = new();
 		mockPlayersMask.Setup(x => x.Invoke()).Returns(0);
 		MockConstantsget_PlayersOnlyMaskHelper.Instance = mockPlayersMask.Object;
+
+		Mock<MockConstantsget_UsablesHelper> mockUsables = new();
+		mockUsables.Setup(x => x.Invoke()).Returns(0);
+		MockConstantsget_UsablesHelper.Instance = mockUsables.Object;
 
 		Mock<MockConstantsShouldPlaySfxHelper> mockShouldPlaySfx = new();
 		mockShouldPlaySfx.Setup(x => x.Invoke()).Returns(false);
@@ -271,6 +305,7 @@ internal sealed class RoleTestContext : IDisposable
 		Prefab.Text = this.previousPrefabText;
 
 		MockPlayerControlget_LocalPlayerHelper.Instance = this.previousLocalPlayerHelper!;
+		MockPlayerControlget_AllPlayerControlsHelper.Instance = this.previousAllPlayerControlsHelper!;
 		MockAmongUsClientget_InstanceHelper.Instance = this.previousClientHelper!;
 		MockLobbyBehaviourget_InstanceHelper.Instance = this.previousLobbyHelper!;
 		MockGameDataget_InstanceHelper.Instance = this.previousGameDataHelper!;
@@ -296,6 +331,7 @@ internal sealed class RoleTestContext : IDisposable
 		MockVector3get_oneHelper.Instance = this.previousVector3OneHelper!;
 		MockVector2get_normalizedHelper.Instance = this.previousVector2NormalizedHelper!;
 		MockConstantsget_PlayersOnlyMaskHelper.Instance = this.previousPlayersOnlyMaskHelper!;
+		MockConstantsget_UsablesHelper.Instance = this.previousUsablesHelper!;
 		MockConstantsShouldPlaySfxHelper.Instance = this.previousShouldPlaySfxHelper!;
 		MockPhysics2DOverlapCircleAllHelper.Instance = this.previousOverlapCircleAllHelper!;
 		MockRandomget_valueHelper.Instance = this.previousRandomValueHelper!;
@@ -305,6 +341,22 @@ internal sealed class RoleTestContext : IDisposable
 		foreach (var (k, v) in this.previousCachedAudio)
 		{
 			audioDict[k] = v;
+		}
+
+		Dictionary<string, AssetBundle> bundleDict = (Dictionary<string, AssetBundle>)cachedBundleField.GetValue(null)!;
+		bundleDict.Clear();
+		foreach (var (k, v) in this.previousCachedBundles)
+		{
+			bundleDict[k] = v;
+		}
+
+		this.typeFromPointerHook?.Dispose();
+		this.typeFromPointerHook = null;
+
+		shipStateField.SetValue(null, this.previousShipState);
+		if (this.arrowTemplateModified)
+		{
+			arrowTemplateField.SetValue(null, this.previousArrowTemplate);
 		}
 	}
 
@@ -370,6 +422,65 @@ internal sealed class RoleTestContext : IDisposable
 		return clipMock;
 	}
 
+	public Mock<AssetBundle> AddCachedAssetBundle(string bundleName, UnityEngine.Object defaultAsset)
+	{
+		ensureTypeFromPointerHook();
+		Mock<AssetBundle> bundleMock = new(IntPtr.Zero);
+		bundleMock
+			.Setup(b => b.LoadAsset(It.IsAny<string>(), It.IsAny<Il2CppSystem.Type>()))
+			.Returns(defaultAsset);
+		Dictionary<string, AssetBundle> dict = (Dictionary<string, AssetBundle>)cachedBundleField.GetValue(null)!;
+		dict[bundleName] = bundleMock.Object;
+		return bundleMock;
+	}
+
+	public Mock<Sprite> AddCachedRoleSpriteBundle<W>(W id) where W : Enum
+	{
+		Mock<Sprite> spriteMock = new(IntPtr.Zero);
+		AddCachedAssetBundle(ObjectPath.GetRoleAssetPath(id), spriteMock.Object);
+		return spriteMock;
+	}
+
+	public void AddCachedBundleAsset(string bundleName, string objName, UnityEngine.Object asset)
+	{
+		ensureTypeFromPointerHook();
+		if (!this.bundleAssetMaps.TryGetValue(bundleName, out Dictionary<string, UnityEngine.Object>? map))
+		{
+			map = [];
+			this.bundleAssetMaps[bundleName] = map;
+			Mock<AssetBundle> bundleMock = new(IntPtr.Zero);
+			bundleMock
+				.Setup(b => b.LoadAsset(It.IsAny<string>(), It.IsAny<Il2CppSystem.Type>()))
+				.Returns((string name, Il2CppSystem.Type _) =>
+				{
+					if (map.TryGetValue(name, out UnityEngine.Object? found))
+					{
+						return found;
+					}
+					return new Mock<Sprite>(IntPtr.Zero).Object;
+				});
+			Dictionary<string, AssetBundle> dict = (Dictionary<string, AssetBundle>)cachedBundleField.GetValue(null)!;
+			dict[bundleName] = bundleMock.Object;
+		}
+		map[objName] = asset;
+	}
+
+	private void ensureTypeFromPointerHook()
+	{
+		if (this.typeFromPointerHook is not null)
+		{
+			return;
+		}
+
+		Mock<Il2CppSystem.Type> typeMock = new(IntPtr.Zero);
+		this.typeFromPointerHook = new Hook(
+			typeFromPointerMethod,
+			new TypeFromPointerInternalHook((orig, classPointer, typeName, throwOnFailure) =>
+			{
+				return typeMock.Object;
+			}));
+	}
+
 	public void SetOptionSelection<T>(IOptionLoader loader, T optionKey, int selection) where T : struct, Enum
 	{
 		if (loader.TryGet(optionKey, out IOption? option) && option is not null)
@@ -377,6 +488,43 @@ internal sealed class RoleTestContext : IDisposable
 			this.savedOptionSelections.Add((option, option.Selection));
 			option.Selection = selection;
 		}
+	}
+
+	public Mock<ArrowBehaviour> SetupArrowTemplate()
+	{
+		if (!this.arrowTemplateModified)
+		{
+			this.previousArrowTemplate = arrowTemplateField.GetValue(null) as ArrowBehaviour;
+			this.arrowTemplateModified = true;
+		}
+		Mock<GameObject> goMock = new(IntPtr.Zero);
+		goMock.Setup(g => g.SetActive(It.IsAny<bool>()));
+		Mock<Transform> transMock = new(IntPtr.Zero);
+		goMock.SetupGet(g => g.transform).Returns(transMock.Object);
+		Mock<SpriteRenderer> imageMock = new(IntPtr.Zero);
+		imageMock.SetupProperty(s => s.color);
+		Mock<ArrowBehaviour> arrowMock = new(IntPtr.Zero);
+		arrowMock.SetupGet(a => a.gameObject).Returns(goMock.Object);
+		arrowMock.SetupGet(a => a.image).Returns(imageMock.Object);
+		arrowMock.SetupProperty(a => a.MaxScale);
+		arrowMock.SetupProperty(a => a.target);
+		arrowTemplateField.SetValue(null, arrowMock.Object);
+		return arrowMock;
+	}
+
+	public ExtremeRoles.Module.ExtremeShipStatus.ExtremeShipStatus EnsureShipState()
+	{
+		ExtremeRoles.Module.ExtremeShipStatus.ExtremeShipStatus state = new();
+		shipStateField.SetValue(null, state);
+		return state;
+	}
+
+	public void SetAllPlayerControls(params PlayerControl[] players)
+	{
+		Mock<Il2CppSystem.Collections.Generic.List<PlayerControl>> listMock = CreateIl2CppListMock(players);
+		Mock<MockPlayerControlget_AllPlayerControlsHelper> helper = new();
+		helper.Setup(h => h.Invoke()).Returns(listMock.Object);
+		MockPlayerControlget_AllPlayerControlsHelper.Instance = helper.Object;
 	}
 
 	public Mock<GameData> SetupGameData(params NetworkedPlayerInfo[] players)
@@ -740,6 +888,9 @@ internal sealed class RoleTestContext : IDisposable
 		mockInstantiate7
 			.Setup(x => x.Invoke(It.IsAny<Material>()))
 			.Returns(mockCrewMaterial.Object);
+		mockInstantiate7
+			.Setup(x => x.Invoke(It.IsAny<ArrowBehaviour>()))
+			.Returns((ArrowBehaviour a) => a);
 		MockObjectInstantiateHelper7.Instance = mockInstantiate7.Object;
 
 		Mock<MockObjectInstantiateHelper10> mockInstantiate10 = new();
