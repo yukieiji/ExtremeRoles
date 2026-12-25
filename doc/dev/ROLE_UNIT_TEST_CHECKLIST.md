@@ -49,7 +49,7 @@
 - [x] `Raider`（※ `CreateAbility` / `Gui` は AssetBundle 読込のため対象外）
 - [x] `SandWorm`
 - [ ] `Scavenger`
-- [ ] `Shooter`
+- [x] `Shooter`
 - [ ] `SlaveDriver`
 - [ ] `Slime`
 - [ ] `Smasher`
