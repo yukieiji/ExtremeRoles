@@ -58,7 +58,7 @@
 - [x] `Thief`（※ `CreateAbility` / `AddEffect` は AssetBundle・VideoClip 読込のため対象外）
 - [x] `TimeBreaker`（※ `CreateAbility` は AssetBundle 読込のため対象外）
 - [x] `UnderWarper`
-- [ ] `Zombie`
+- [x] `Zombie`（※ `CreateAbility` / `setMagicCircle` は AssetBundle・VideoClip 読込のため対象外）
 
 ## Solo - Neutral（19グループ / 派生含む28役職）
 
