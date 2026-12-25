@@ -75,7 +75,7 @@
 - [x] `Jester`
 - [x] `Madmate`
 - [x] `Miner`
-- [ ] `Missionary`
+- [x] `Missionary`
 - [ ] `Monika`（※ `MonikaAliveWinCheckerTests` / `MonikaLoveTargetMeetingTests` のみ存在）
 - [ ] `Queen`
   - [ ] `Servant`
