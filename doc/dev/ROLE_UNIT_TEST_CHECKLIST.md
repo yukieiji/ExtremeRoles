@@ -56,7 +56,7 @@
 - [ ] `SpecialImpostor`（対象外: 固有オプション・固有ロジックなし、`CreateSpecificOption`/`RoleSpecificInit` が空実装）
 - [ ] `Terorist`
 - [x] `Thief`（※ `CreateAbility` / `AddEffect` は AssetBundle・VideoClip 読込のため対象外）
-- [ ] `TimeBreaker`
+- [x] `TimeBreaker`（※ `CreateAbility` は AssetBundle 読込のため対象外）
 - [ ] `UnderWarper`
 - [ ] `Zombie`
 
