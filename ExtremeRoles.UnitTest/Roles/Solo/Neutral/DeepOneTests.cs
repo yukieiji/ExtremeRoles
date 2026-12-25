@@ -464,6 +464,7 @@ public sealed class DeepOneTests
 		}
 
 		// Act - IsAbilityUse & Order & empty voteResult & OnemanMeeting
+		this.mockLocalPlayer.SetupGet(p => p.CanMove).Returns(false);
 		bool canUse = deepOne.IsAbilityUse();
 		int order = deepOne.Order;
 		var voteTarget = new Dictionary<byte, byte>();
