@@ -27,7 +27,7 @@
 
 - [x] `AssaultMaster`
 - [x] `Bomber`
-- [ ] `BountyHunter`
+- [x] `BountyHunter`
 - [ ] `Boxer`
 - [ ] `Carrier`
 - [ ] `Commander`
