@@ -113,7 +113,7 @@
   - [ ] `Hero`
   - [ ] `Villain`
   - [ ] `Vigilante`
-- [ ] `InvestigatorOffice`
+- [x] `InvestigatorOffice`
   - [ ] `Investigator`
   - [ ] `Assistant`
   - [ ] `InvestigatorApprentice`
