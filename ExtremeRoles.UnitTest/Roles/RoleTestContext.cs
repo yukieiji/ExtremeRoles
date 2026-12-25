@@ -12,6 +12,7 @@ using UnityEngine;
 using UnityEngine.Events;
 
 using ExtremeRoles.Extension.Manager;
+using ExtremeRoles.Helper;
 using ExtremeRoles.Module;
 using ExtremeRoles.Module.CustomOption;
 using ExtremeRoles.Module.CustomOption.Interfaces;
@@ -39,6 +40,9 @@ internal sealed class RoleTestContext : IDisposable
 	private static readonly FieldInfo playerCacheField = typeof(PlayerCache)
 		.GetField("allPlayerControlCache", BindingFlags.NonPublic | BindingFlags.Static)!;
 
+	private static readonly FieldInfo cachedAudioField = typeof(Sound)
+		.GetField("cachedAudio", BindingFlags.NonPublic | BindingFlags.Static)!;
+
 	private readonly MockPlayerControlget_LocalPlayerHelper? previousLocalPlayerHelper;
 	private readonly MockAmongUsClientget_InstanceHelper? previousClientHelper;
 	private readonly MockLobbyBehaviourget_InstanceHelper? previousLobbyHelper;
@@ -63,6 +67,11 @@ internal sealed class RoleTestContext : IDisposable
 	private readonly Il2CppSystem.MockActionop_ImplicitHelper<float>? previousActionFloatImplicitHelper;
 	private readonly MockEffectsLerpHelper? previousEffectsLerpHelper;
 	private readonly MockVector3get_oneHelper? previousVector3OneHelper;
+	private readonly MockVector2get_normalizedHelper? previousVector2NormalizedHelper;
+	private readonly MockConstantsget_PlayersOnlyMaskHelper? previousPlayersOnlyMaskHelper;
+	private readonly MockConstantsShouldPlaySfxHelper? previousShouldPlaySfxHelper;
+	private readonly MockPhysics2DOverlapCircleAllHelper? previousOverlapCircleAllHelper;
+	private readonly MockRandomget_valueHelper? previousRandomValueHelper;
 	private readonly MockCameraget_mainHelper? previousCameraMainHelper;
 	private readonly IExtremeSystemTypeManager? previousSystemManager;
 	private readonly object? previousCachedArrange;
@@ -121,6 +130,11 @@ internal sealed class RoleTestContext : IDisposable
 		this.previousActionFloatImplicitHelper = Il2CppSystem.MockActionop_ImplicitHelper<float>.Instance;
 		this.previousEffectsLerpHelper = MockEffectsLerpHelper.Instance;
 		this.previousVector3OneHelper = MockVector3get_oneHelper.Instance;
+		this.previousVector2NormalizedHelper = MockVector2get_normalizedHelper.Instance;
+		this.previousPlayersOnlyMaskHelper = MockConstantsget_PlayersOnlyMaskHelper.Instance;
+		this.previousShouldPlaySfxHelper = MockConstantsShouldPlaySfxHelper.Instance;
+		this.previousOverlapCircleAllHelper = MockPhysics2DOverlapCircleAllHelper.Instance;
+		this.previousRandomValueHelper = MockRandomget_valueHelper.Instance;
 		this.previousCameraMainHelper = MockCameraget_mainHelper.Instance;
 		this.previousSystemManager = systemManagerInstanceField.GetValue(null) as IExtremeSystemTypeManager;
 		this.previousCachedArrange = cachedArrangeField.GetValue(null);
@@ -141,6 +155,32 @@ internal sealed class RoleTestContext : IDisposable
 		Mock<MockVector3get_oneHelper> mockOne = new();
 		mockOne.Setup(x => x.Invoke()).Returns(new Vector3(1f, 1f, 1f));
 		MockVector3get_oneHelper.Instance = mockOne.Object;
+
+		Mock<MockVector2get_normalizedHelper> mockNorm = new();
+		mockNorm.Setup(x => x.Invoke(ref It.Ref<Vector2>.IsAny)).Returns((ref Vector2 v) =>
+		{
+			float len = MathF.Sqrt((v.x * v.x) + (v.y * v.y));
+			return len > 1e-5f ? new Vector2(v.x / len, v.y / len) : new Vector2(0f, 0f);
+		});
+		MockVector2get_normalizedHelper.Instance = mockNorm.Object;
+
+		Mock<MockConstantsget_PlayersOnlyMaskHelper> mockPlayersMask = new();
+		mockPlayersMask.Setup(x => x.Invoke()).Returns(0);
+		MockConstantsget_PlayersOnlyMaskHelper.Instance = mockPlayersMask.Object;
+
+		Mock<MockConstantsShouldPlaySfxHelper> mockShouldPlaySfx = new();
+		mockShouldPlaySfx.Setup(x => x.Invoke()).Returns(false);
+		MockConstantsShouldPlaySfxHelper.Instance = mockShouldPlaySfx.Object;
+
+		Mock<MockPhysics2DOverlapCircleAllHelper> mockOverlap = new();
+		mockOverlap
+			.Setup(x => x.Invoke(It.IsAny<Vector2>(), It.IsAny<float>(), It.IsAny<int>()))
+			.Returns(new Il2CppReferenceArray<Collider2D>(IntPtr.Zero));
+		MockPhysics2DOverlapCircleAllHelper.Instance = mockOverlap.Object;
+
+		Mock<MockRandomget_valueHelper> mockRandomVal = new();
+		mockRandomVal.Setup(x => x.Invoke()).Returns(0.5f);
+		MockRandomget_valueHelper.Instance = mockRandomVal.Object;
 
 		ExtremeRolesPlugin plugin = MockSetupHelper.SetupMockExtremeRolePlugin();
 		MockSetupHelper.SetupMockConfig(plugin);
@@ -168,6 +208,7 @@ internal sealed class RoleTestContext : IDisposable
 		this.LocalPlayerMock.SetupGet(p => p.NetId).Returns((uint)10);
 		this.LocalPlayerMock.SetupGet(p => p.CanMove).Returns(true);
 		this.LocalPlayerMock.SetupGet(p => p.moveable).Returns(true);
+		this.LocalPlayerMock.SetupProperty(p => p.killTimer);
 		this.LocalPlayerMock.SetupGet(p => p.Data).Returns(this.LocalPlayerInfoMock.Object);
 		this.LocalPlayerMock.SetupGet(p => p.transform).Returns(this.LocalPlayerTransformMock.Object);
 		this.LocalPlayerMock.Setup(p => p.GetTruePosition()).Returns(new Vector2(0f, 0f));
@@ -251,6 +292,11 @@ internal sealed class RoleTestContext : IDisposable
 		Il2CppSystem.MockActionop_ImplicitHelper<float>.Instance = this.previousActionFloatImplicitHelper!;
 		MockEffectsLerpHelper.Instance = this.previousEffectsLerpHelper!;
 		MockVector3get_oneHelper.Instance = this.previousVector3OneHelper!;
+		MockVector2get_normalizedHelper.Instance = this.previousVector2NormalizedHelper!;
+		MockConstantsget_PlayersOnlyMaskHelper.Instance = this.previousPlayersOnlyMaskHelper!;
+		MockConstantsShouldPlaySfxHelper.Instance = this.previousShouldPlaySfxHelper!;
+		MockPhysics2DOverlapCircleAllHelper.Instance = this.previousOverlapCircleAllHelper!;
+		MockRandomget_valueHelper.Instance = this.previousRandomValueHelper!;
 		MockCameraget_mainHelper.Instance = this.previousCameraMainHelper!;
 	}
 
@@ -306,6 +352,14 @@ internal sealed class RoleTestContext : IDisposable
 		Mock<Sprite> spriteMock = new(IntPtr.Zero);
 		LruCache<string, Sprite>.Add($"{path}{pixelsPerUnit}", spriteMock.Object);
 		return spriteMock;
+	}
+
+	public Mock<AudioClip> AddCachedAudio(Sound.Type type)
+	{
+		Dictionary<Sound.Type, AudioClip> dict = (Dictionary<Sound.Type, AudioClip>)cachedAudioField.GetValue(null)!;
+		Mock<AudioClip> clipMock = new(IntPtr.Zero);
+		dict[type] = clipMock.Object;
+		return clipMock;
 	}
 
 	public void SetOptionSelection<T>(IOptionLoader loader, T optionKey, int selection) where T : struct, Enum
