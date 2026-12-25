@@ -45,7 +45,7 @@
 - [ ] `Mery`
 - [x] `OverLoader`
 - [ ] `Painter`
-- [ ] `PsychoKiller`
+- [x] `PsychoKiller`
 - [ ] `Raider`
 - [ ] `SandWorm`
 - [ ] `Scavenger`
