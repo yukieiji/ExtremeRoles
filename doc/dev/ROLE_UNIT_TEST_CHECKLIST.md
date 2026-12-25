@@ -32,7 +32,7 @@
 - [x] `Carrier`
 - [x] `Commander`
 - [x] `Cracker`
-- [ ] `Crewshroom`
+- [x] `Crewshroom`
 - [ ] `Evolver`
 - [x] `Faker`（※ `CreateAbility` は AssetBundle 読込のため対象外）
 - [x] `Glitch`（※ `CreateAbility` は AssetBundle 読込のため対象外）
