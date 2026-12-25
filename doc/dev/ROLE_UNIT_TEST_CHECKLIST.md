@@ -53,7 +53,7 @@
 - [ ] `SlaveDriver`
 - [ ] `Slime`
 - [ ] `Smasher`
-- [ ] `SpecialImpostor`
+- [ ] `SpecialImpostor`（対象外: 固有オプション・固有ロジックなし、`CreateSpecificOption`/`RoleSpecificInit` が空実装）
 - [ ] `Terorist`
 - [ ] `Thief`
 - [ ] `TimeBreaker`
