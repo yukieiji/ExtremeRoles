@@ -84,7 +84,7 @@
 - [x] `TaskMaster`
 - [x] `TotoCalcio`
 - [x] `Tucker`
-  - [ ] `Chimera`（未実装: `TuckerTests` は親 `TuckerRole` のみ検証、`ChimeraRole` / `ChimeraStatus` 単体テスト未追加）
+  - [x] `Chimera`
 - [x] `Umbrer`
 - [x] `Yandere`（※ `YandereWinCheckerTests` のみ存在）
   - [x] `Intimate`（※ `YandereTests` にて `IntimateStatus` 生成確認済）
