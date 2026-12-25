@@ -280,6 +280,7 @@ public sealed class ImitaterTests
 		// Arrange
 		var role = new Imitater();
 		InitializeRole(role, 1);
+		role.Button = CreateDummyButton();
 
 		var mockRolePlayer = new Mock<PlayerControl>(IntPtr.Zero);
 		mockRolePlayer.SetupGet(p => p.PlayerId).Returns((byte)1);
@@ -310,6 +311,7 @@ public sealed class ImitaterTests
 		// Arrange
 		var role = new Imitater();
 		InitializeRole(role, 1);
+		role.Button = CreateDummyButton();
 
 		// Act
 		bool canUse = role.CheckAbility();
@@ -500,6 +502,7 @@ public sealed class ImitaterTests
 		// Arrange
 		var role = new Imitater();
 		InitializeRole(role, 1);
+		role.Button = CreateDummyButton();
 		var targetRole = new SpecialImpostor();
 		ExtremeRoleManager.GameRole[2] = targetRole;
 		var (p2, _) = RoleTestContext.CreatePlayerMock(2, "Imp", Vector3.zero, false, false);
