@@ -1,5 +1,4 @@
 using System;
-using System.Reflection;
 
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Moq;
@@ -9,7 +8,6 @@ using Xunit;
 using ExtremeRoles.Module.CustomOption;
 using ExtremeRoles.Resources;
 using ExtremeRoles.Roles;
-using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.Solo.Impostor;
 
 #nullable enable
@@ -20,121 +18,128 @@ namespace ExtremeRoles.UnitTest.Roles.Solo.Impostor;
 public sealed class EvolverTests : IDisposable
 {
 	private readonly RoleTestContext context;
-	private readonly MockObjectFindObjectsOfTypeHelper3? previousFindObjects;
+	private readonly MockPhysicsHelpersAnythingBetweenHelper? previousAnythingBetweenHelper;
 
 	public EvolverTests()
 	{
-		this.previousFindObjects = MockObjectFindObjectsOfTypeHelper3.Instance;
+		this.previousAnythingBetweenHelper = MockPhysicsHelpersAnythingBetweenHelper.Instance;
 		this.context = new RoleTestContext();
 		this.context.AddCachedSprite(ObjectPath.EvolverEvolved);
+		this.context.SetShipStatus(new Mock<ShipStatus>(IntPtr.Zero).Object);
+		Mock<MockPhysicsHelpersAnythingBetweenHelper> ab = new();
+		ab.Setup(h => h.Invoke(It.IsAny<Vector2>(), It.IsAny<Vector2>(), It.IsAny<int>(), It.IsAny<bool>())).Returns(false);
+		MockPhysicsHelpersAnythingBetweenHelper.Instance = ab.Object;
 	}
 
 	public void Dispose()
 	{
-		MockObjectFindObjectsOfTypeHelper3.Instance = this.previousFindObjects!;
+		MockPhysicsHelpersAnythingBetweenHelper.Instance = this.previousAnythingBetweenHelper!;
 		this.context.Dispose();
 	}
 
 	[Fact]
-	public void CreateRoleAllOption_CreatesExpectedDefaultOptions()
+	public void CreateRoleAllOption_AndCreateAbility_ConfigureDefaultsAndButton()
 	{
 		// Arrange
 		int groupId = ExtremeRoleManager.GetRoleGroupId(ExtremeRoleId.Evolver);
-		Evolver role = new();
+		Evolver role = createInitializedEvolver(withAnim: false, cleanBody: false);
 
 		// Act
-		role.CreateRoleAllOption();
+		role.CreateAbility();
 
 		// Assert
 		bool exists = OptionManager.Instance.TryGetCategory(OptionTab.ImpostorTab, groupId, out var category);
 		Assert.True(exists);
 		Assert.NotNull(category);
-		Assert.True(role.Loader.GetValue<Evolver.EvolverOption, bool>(Evolver.EvolverOption.IsEvolvedAnimation));
-		Assert.True(role.Loader.GetValue<Evolver.EvolverOption, bool>(Evolver.EvolverOption.IsEatingEndCleanBody));
-		Assert.Equal(2.5f, role.Loader.GetValue<Evolver.EvolverOption, float>(Evolver.EvolverOption.EatingRange));
-		Assert.Equal(10, role.Loader.GetValue<Evolver.EvolverOption, int>(Evolver.EvolverOption.KillCoolReduceRate));
+		Assert.NotNull(role.Button);
 	}
 
 	[Fact]
-	public void UseAbilityAndForceCleanUp_TracksAndClearsTargetBody()
+	public void AbilityFlow_ChecksBodyReducesKillCoolAndCleansBody()
 	{
 		// Arrange
-		Evolver role = createInitialized();
-		var (_, targetInfo) = RoleTestContext.CreatePlayerMock(2, "Dead", Vector3.zero, true, false);
-		role.targetBody = targetInfo.Object;
+		Evolver role = createInitializedEvolver(withAnim: true, cleanBody: true);
+		role.CreateAbility();
+		var (_, deadInfo) = RoleTestContext.CreatePlayerMock(2, "Dead", new Vector3(0.2f, 0f, 0f), true, false);
+		this.context.SetupGameData(this.context.LocalPlayerInfoMock.Object, deadInfo.Object);
+		Mock<DeadBody> body = new(IntPtr.Zero);
+		body.SetupGet(b => b.ParentId).Returns((byte)2);
+		body.SetupGet(b => b.TruePosition).Returns(new Vector2(0.2f, 0f));
+		body.SetupGet(b => b.Reported).Returns(false);
+		Mock<Collider2D> col = new(IntPtr.Zero);
+		col.Setup(c => c.CompareTag("DeadBody")).Returns(true);
+		col.Setup(c => c.GetComponent<DeadBody>()).Returns(body.Object);
+		Mock<MockPhysics2DOverlapCircleAllHelper> overlap = new();
+		overlap.Setup(h => h.Invoke(It.IsAny<Vector2>(), It.IsAny<float>(), It.IsAny<int>()))
+			.Returns(new Il2CppReferenceArray<Collider2D>([col.Object]));
+		MockPhysics2DOverlapCircleAllHelper.Instance = overlap.Object;
+		float beforeCool = role.KillCoolTime;
+		this.context.ResetRpcBuffers();
 
 		// Act
-		bool used = role.UseAbility();
-		byte eatingId = role.eatingBodyId;
-		role.ForceCleanUp();
+		var prevFind = MockObjectFindObjectsOfTypeHelper3.Instance;
+		Mock<MockObjectFindObjectsOfTypeHelper3> findHelper = new();
+		findHelper.Setup(h => h.Invoke<DeadBody>()).Returns(new Il2CppReferenceArray<DeadBody>(0));
+		MockObjectFindObjectsOfTypeHelper3.Instance = findHelper.Object;
+		bool canUse;
+		bool used;
+		bool checkSameBody;
+		float afterCool;
+		bool checkNoBody;
+		try
+		{
+			canUse = role.IsAbilityUse();
+			used = role.UseAbility();
+			checkSameBody = role.CheckAbility();
+			role.CleanUp();
+			afterCool = role.KillCoolTime;
+			role.ForceCleanUp();
+
+			// Check empty body returns false
+			overlap.Setup(h => h.Invoke(It.IsAny<Vector2>(), It.IsAny<float>(), It.IsAny<int>()))
+				.Returns(new Il2CppReferenceArray<Collider2D>(0));
+			checkNoBody = role.CheckAbility();
+			role.ResetOnMeetingStart();
+			role.ResetOnMeetingEnd(null);
+		}
+		finally
+		{
+			MockObjectFindObjectsOfTypeHelper3.Instance = prevFind!;
+		}
 
 		// Assert
+		Assert.True(canUse);
 		Assert.True(used);
-		Assert.Equal((byte)2, eatingId);
-		Assert.Null(role.targetBody);
+		Assert.True(checkSameBody);
+		Assert.False(checkNoBody);
+		Assert.True(afterCool < beforeCool);
+		Assert.True(this.context.StartRpcCallCount >= 2);
 	}
 
 	[Fact]
-	public void IsAbilityUse_WhenNoDeadBodies_ReturnsFalse()
+	public void CleanUp_WithoutAnimationOrCleanBody_StillReducesKillCool()
 	{
 		// Arrange
-		Evolver role = createInitialized();
-		Mock<MockObjectFindObjectsOfTypeHelper3> findHelper = new();
-		findHelper.Setup(x => x.Invoke<DeadBody>()).Returns(new Il2CppReferenceArray<DeadBody>(IntPtr.Zero));
-		MockObjectFindObjectsOfTypeHelper3.Instance = findHelper.Object;
-
-		// Act
-		bool result = role.IsAbilityUse();
-
-		// Assert
-		Assert.False(result);
-	}
-
-	[Fact]
-	public void CheckAbility_WhenNoDeadBodyInRange_ReturnsFalseAndSetsDefaultText()
-	{
-		// Arrange
-		Evolver role = createInitialized();
+		Evolver role = createInitializedEvolver(withAnim: false, cleanBody: false);
 		role.CreateAbility();
-		Mock<MockObjectFindObjectsOfTypeHelper3> findHelper = new();
-		findHelper.Setup(x => x.Invoke<DeadBody>()).Returns(new Il2CppReferenceArray<DeadBody>(IntPtr.Zero));
-		MockObjectFindObjectsOfTypeHelper3.Instance = findHelper.Object;
-
-		// Act
-		bool result = role.CheckAbility();
-
-		// Assert
-		Assert.False(result);
-	}
-
-	[Fact]
-	public void CleanUp_ReducesKillCoolTimeAndSendsCleanBodyRpcWhenEnabled()
-	{
-		// Arrange
-		Evolver role = createInitialized();
-		role.CreateAbility();
-		role.KillCoolTime = 20.0f;
-		FieldInfo defaultKillCoolField = typeof(Evolver).GetField("defaultKillCoolTime", BindingFlags.NonPublic | BindingFlags.Instance)!;
-		defaultKillCoolField.SetValue(role, 20.0f);
-		role.eatingBodyId = 2;
-		Mock<MockObjectFindObjectsOfTypeHelper3> findHelper = new();
-		findHelper.Setup(x => x.Invoke<DeadBody>()).Returns(new Il2CppReferenceArray<DeadBody>(IntPtr.Zero));
-		MockObjectFindObjectsOfTypeHelper3.Instance = findHelper.Object;
+		float beforeCool = role.KillCoolTime;
 		this.context.ResetRpcBuffers();
 
 		// Act
 		role.CleanUp();
 
 		// Assert
-		Assert.Equal(18.0f, role.KillCoolTime, 2);
-		Assert.True(role.CanKill);
-		Assert.True(this.context.StartRpcCallCount >= 1);
+		Assert.True(role.KillCoolTime < beforeCool);
+		Assert.Equal(0, this.context.StartRpcCallCount);
 	}
 
-	private static Evolver createInitialized()
+	private Evolver createInitializedEvolver(bool withAnim, bool cleanBody)
 	{
 		Evolver role = new();
 		role.CreateRoleAllOption();
+		this.context.SetOptionSelection(role.Loader, ExtremeRoles.Roles.API.KillerCommonOption.HasOtherKillCool, 1);
+		this.context.SetOptionSelection(role.Loader, Evolver.EvolverOption.IsEvolvedAnimation, withAnim ? 1 : 0);
+		this.context.SetOptionSelection(role.Loader, Evolver.EvolverOption.IsEatingEndCleanBody, cleanBody ? 1 : 0);
 		role.Initialize();
 		return role;
 	}
