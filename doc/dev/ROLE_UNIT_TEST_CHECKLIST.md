@@ -107,7 +107,7 @@
   - [ ] `Assassin`
   - [ ] `Marlin`
 - [x] `Barter`
-- [ ] `Buddy`
+- [x] `Buddy`
 - [ ] `Guesser`（※ 本体未実装。`Guesser*Provider` / `GuesserRoleInfo*` の補助クラス5件のみ実装済）
 - [x] `HeroAcademia`（※ `VigilanteWinCheckerTests` のみ存在）
   - [ ] `Hero`
