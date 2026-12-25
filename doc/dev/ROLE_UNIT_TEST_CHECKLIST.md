@@ -72,7 +72,7 @@
   - [ ] `Sidekick`
   - [ ] `Shepherd`
   - [ ] `Furry`
-- [ ] `Jester`
+- [x] `Jester`
 - [ ] `Madmate`
 - [ ] `Miner`
 - [ ] `Missionary`
