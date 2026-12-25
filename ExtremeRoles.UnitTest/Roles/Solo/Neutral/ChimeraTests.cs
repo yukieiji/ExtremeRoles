@@ -124,6 +124,58 @@ public sealed class ChimeraTests : IDisposable
 		Assert.Equal(18.0f, role.KillCoolTime, 3);
 	}
 
+	[Fact]
+	public void Update_AndRemoveTucker_HandleTaskPhaseTuckerDeathAndRevive()
+	{
+		// Arrange
+		ExtremeRoles.GameMode.ExtremeGameModeManager.Create(AmongUs.GameOptions.GameModes.Normal);
+		this.context.SetShipStatus(new Moq.Mock<ShipStatus>(IntPtr.Zero).Object);
+		this.context.SetProgressState(ExtremeRoles.Module.SystemType.GameProgressSystem.Progress.Task);
+		Moq.Mock<GameObject> chatGo = new(IntPtr.Zero);
+		Moq.Mock<ChatController> chat = new(IntPtr.Zero);
+		chat.SetupGet(c => c.gameObject).Returns(chatGo.Object);
+		this.context.HudMock.SetupGet(h => h.Chat).Returns(chat.Object);
+		TuckerRole tucker = createTucker();
+		var (tuckerPc, tuckerInfo) = RoleTestContext.CreatePlayerMock(2, "Tucker", Vector3.zero, false, false);
+		var (chimeraPc, chimeraInfo) = RoleTestContext.CreatePlayerMock(3, "Chimera", Vector3.zero, true, false);
+		ChimeraRole role = new(tucker.Loader, tuckerInfo.Object, createOption(15.0f, false, 0, false));
+		role.SetControlId(1);
+		tucker.SetControlId(1);
+		ChimeraStatus status = Assert.IsType<ChimeraStatus>(role.Status);
+
+		// Act - non-task phase resets reviver
+		this.context.SetProgressState(ExtremeRoles.Module.SystemType.GameProgressSystem.Progress.None);
+		role.Update(chimeraPc.Object);
+
+		// Act - task phase with dead chimera & living tucker starts reviving
+		this.context.SetProgressState(ExtremeRoles.Module.SystemType.GameProgressSystem.Progress.Task);
+		role.Update(chimeraPc.Object);
+
+		// Act - wrong tucker id on OnRemoveShadow does nothing
+		role.KillCoolTime = 20.0f;
+		role.OnRemoveShadow(99, 5.0f, false);
+		float afterWrongId = role.KillCoolTime;
+
+		// Act - RemoveTucker triggers IsTuckerDead and offset
+		Moq.Mock<NetworkedPlayerInfo.PlayerOutfit> outfit = new(IntPtr.Zero);
+		outfit.SetupGet(o => o.PlayerName).Returns("Tucker");
+		tuckerInfo.SetupGet(i => i.DefaultOutfit).Returns(outfit.Object);
+		string descWithTucker = role.GetFullDescription();
+		role.RemoveTucker();
+		string descWithoutTucker = role.GetFullDescription();
+		role.Update(chimeraPc.Object);
+		role.AllReset(chimeraPc.Object);
+
+		// Assert
+		Assert.Equal(20.0f, afterWrongId, 3);
+		Assert.True(status.IsTuckerDead);
+		Assert.Equal(25.0f, role.KillCoolTime, 3);
+		Assert.True(role.IsSameTeam(tucker));
+		Assert.False(role.IsSameTeam(new ExtremeRoles.Roles.Solo.Crewmate.SpecialCrew()));
+		Assert.NotEmpty(descWithTucker);
+		Assert.NotEmpty(descWithoutTucker);
+	}
+
 	private static TuckerRole createTucker()
 	{
 		TuckerRole role = new();
