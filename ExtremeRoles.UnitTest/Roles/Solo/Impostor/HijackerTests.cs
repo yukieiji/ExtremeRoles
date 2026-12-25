@@ -123,4 +123,57 @@ public sealed class HijackerTests : IDisposable
 		Assert.True(status.CanMove);
 		this.shadowQuadGameObject.Verify(g => g.SetActive(true), Times.Once);
 	}
+
+	[Fact]
+	public void CreateAbility_CoversRandomAndSelectModes_AndIsAbilityUse_AndResetBeforeUse()
+	{
+		// Arrange
+		this.context.AddCachedRoleSpriteBundle(ExtremeRoleId.Hijacker);
+		Hijacker randomRole = new();
+		randomRole.CreateRoleAllOption();
+		randomRole.Initialize();
+
+		Hijacker selectRole = new();
+		selectRole.CreateRoleAllOption();
+		this.context.SetOptionSelection(selectRole.Loader, Hijacker.Option.IsRandomPlayer, 0);
+		selectRole.Initialize();
+
+		// Act
+		randomRole.CreateAbility();
+		selectRole.CreateAbility();
+		bool canUse = randomRole.IsAbilityUse();
+		randomRole.ResetOnMeetingStart();
+		randomRole.ResetOnMeetingEnd(null);
+
+		// Act - overrideShapeshift with null player and valid player
+		MethodInfo overrideMethod = typeof(Hijacker).GetMethod("overrideShapeshift", BindingFlags.NonPublic | BindingFlags.Instance)!;
+		overrideMethod.Invoke(selectRole, [null]);
+		var (p2, _) = RoleTestContext.CreatePlayerMock(2, "Selected", Vector3.zero, false, false);
+		overrideMethod.Invoke(selectRole, [p2.Object]);
+
+		// Assert
+		Assert.NotNull(randomRole.Button);
+		Assert.NotNull(selectRole.Button);
+		Assert.True(canUse);
+		Assert.Null(this.followerCameraMock.Object.Target);
+	}
+
+	[Fact]
+	public void UseAbility_WhenTargetAlreadySet_UsesPresetTarget()
+	{
+		// Arrange
+		Hijacker role = new();
+		role.CreateRoleAllOption();
+		role.Initialize();
+		var (presetTarget, _) = RoleTestContext.CreatePlayerMock(3, "Preset", Vector3.zero, false, false);
+		FieldInfo targetField = typeof(Hijacker).GetField("target", BindingFlags.NonPublic | BindingFlags.Instance)!;
+		targetField.SetValue(role, presetTarget.Object);
+
+		// Act
+		bool result = role.UseAbility();
+
+		// Assert
+		Assert.True(result);
+		Assert.Same(presetTarget.Object, this.followerCameraMock.Object.Target);
+	}
 }
