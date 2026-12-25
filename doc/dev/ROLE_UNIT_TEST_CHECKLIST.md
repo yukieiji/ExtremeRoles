@@ -14,7 +14,7 @@
 - [x] `Photographer`
 - [x] `Psychic`
 - [x] `Resurrecter`
-- [ ] `Sheriff`
+- [x] `Sheriff`
 - [ ] `SpecialCrew`
 - [ ] `Summoner`
 - [ ] `Supervisor`
