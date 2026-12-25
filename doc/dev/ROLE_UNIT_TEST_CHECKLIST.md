@@ -117,7 +117,7 @@
   - [ ] `Investigator`
   - [ ] `Assistant`
   - [ ] `InvestigatorApprentice`
-- [ ] `Kids`（※ `KidsWinCheckerTests` のみ存在）
+- [x] `Kids`（※ `KidsWinCheckerTests` のみ存在）
   - [ ] `Delinquent`
   - [ ] `Wisp`（GhostRole）
 - [ ] `Lover`（※ `LoverWinCheckerTests` のみ存在）
