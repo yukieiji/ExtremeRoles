@@ -214,7 +214,7 @@
 1. **`HeroAcademia.UpdateVigilante`**（[HeroAcademia.cs](../../ExtremeRoles/Roles/Combination/HeroAcademia/HeroAcademia.cs)）
    - 判定ループ内で `crewNum` / `impNum` を加算しながら同じループ内で `Vigilante` 条件を判定している。
    - 影響: プレイヤー走査順によって判定結果がぶれる可能性がある。
-2. ~~**`Psychic`**（[Psychic.cs](../../ExtremeRoles/Roles/Solo/Crewmate/Psychic.cs)）~~（修正済）
+2. ~~**`Psychic`**（[Psychic.cs](../../ExtremeRoles/Roles/Solo/Crewmate/Psychic.cs)）~~（未使用コードごと削除済）
    - `TeamCounter.Deserialize`（79〜89 行目付近）が `readNum` 分ループせず 1 roleId のみ読込。
    - `AlivePlayerCounter` は `Serialize`（111〜116, 161〜166 行目付近）が `{ Neutral, Impostor, Liberal }` 順で書くのに対し、`Deserialize`（169〜178 行目付近）が `{ Impostor, Neutral }` 順で読み込む。
    - 影響: 同期データ復元時に `Impostor` と `Neutral` のカウントが入れ替わり、`Liberal` 陣営と複数 roleId が欠落する。

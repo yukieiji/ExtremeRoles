@@ -5,8 +5,6 @@ using System.Text;
 using UnityEngine;
 using AmongUs.GameOptions;
 
-using Hazel;
-
 using ExtremeRoles.Extension.Vector;
 using ExtremeRoles.Helper;
 using ExtremeRoles.Module;
@@ -37,11 +35,6 @@ public sealed class Psychic :
 		private int countNum = 0;
 
 		public TeamCounter() {}
-		public TeamCounter(int countNum, List<ExtremeRoleId> ids)
-		{
-			this.countNum = countNum;
-			this.ids = ids;
-		}
 
 		public void Add(ExtremeRoleId id)
 		{
@@ -71,46 +64,11 @@ public sealed class Psychic :
 				}
 			}
 		}
-
-		public static TeamCounter Deserialize(MessageReader reader, bool includeRoleId)
-		{
-			int count = reader.ReadPackedInt32();
-
-			List<ExtremeRoleId> ids = new List<ExtremeRoleId>();
-			if (includeRoleId)
-			{
-				int readNum = reader.ReadPackedInt32();
-				ids.Capacity = readNum;
-				for (int i = 0; i < readNum; ++i)
-				{
-					ids.Add((ExtremeRoleId)reader.ReadPackedInt32());
-				}
-			}
-			return new TeamCounter(count, ids);
-		}
-
-		public void Serialize(RPCOperator.RpcCaller caller, bool includeRoleId)
-		{
-			caller.WritePackedInt(this.countNum);
-
-			if (!includeRoleId) { return; }
-
-			caller.WritePackedInt(this.ids.Count);
-			foreach (var id in this.ids)
-			{
-				caller.WritePackedInt((int)id);
-			}
-		}
 	}
 
 	public sealed class AlivePlayerCounter
 	{
 		private readonly IReadOnlyDictionary<ExtremeRoleType, TeamCounter> teamCount;
-
-		public AlivePlayerCounter(Dictionary<ExtremeRoleType, TeamCounter> counts)
-		{
-			this.teamCount = counts;
-		}
 
 		public AlivePlayerCounter()
 		{
@@ -165,25 +123,6 @@ public sealed class Psychic :
 				counter.AddToStringBuilder(builder, includeRoleId);
 			}
 			return builder.ToString();
-		}
-
-		public void Serialize(RPCOperator.RpcCaller caller, bool includeRoleId)
-		{
-			foreach (var count in this.teamCount.Values)
-			{
-				count.Serialize(caller, includeRoleId);
-			}
-		}
-
-		public static AlivePlayerCounter Deserialize(MessageReader reader, bool includeRoleId)
-		{
-			var result = new Dictionary<ExtremeRoleType, TeamCounter>(3);
-			foreach (var team in
-				new ExtremeRoleType[] { ExtremeRoleType.Impostor, ExtremeRoleType.Neutral, ExtremeRoleType.Liberal })
-			{
-				result.Add(team, TeamCounter.Deserialize(reader, includeRoleId));
-			}
-			return new AlivePlayerCounter(result);
 		}
 	}
 
