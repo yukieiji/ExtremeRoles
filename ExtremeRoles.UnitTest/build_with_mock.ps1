@@ -1,3 +1,8 @@
+param(
+    [ValidateSet('Debug', 'Info', 'Warning', 'Error', 'None')]
+    [string]$LogLevel = 'None'
+)
+
 $ErrorActionPreference = 'Stop'
 
 $ScriptDir = $PSScriptRoot
@@ -82,12 +87,16 @@ if (-not (Test-Path $builderExe) -and -not (Test-Path $builderDll)) {
 }
 
 if (Test-Path $builderExe) {
-    Write-Host "Running MockedAmongUs.Builder.exe on $TargetProj ($Config)..."
-    & $builderExe $TargetProj $Config
+    Write-Host "Running MockedAmongUs.Builder.exe on $TargetProj ($Config, LogLevel: $LogLevel)..."
+    & $builderExe $TargetProj $Config --log-level $LogLevel
 } elseif (Test-Path $builderDll) {
-    Write-Host "Running MockedAmongUs.Builder.dll on $TargetProj ($Config)..."
-    & dotnet $builderDll $TargetProj $Config
+    Write-Host "Running MockedAmongUs.Builder.dll on $TargetProj ($Config, LogLevel: $LogLevel)..."
+    & dotnet $builderDll $TargetProj $Config --log-level $LogLevel
 } else {
     Write-Error "MockedAmongUs.Builder executable or DLL not found in extracted files."
     exit 1
+}
+
+if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
 }
