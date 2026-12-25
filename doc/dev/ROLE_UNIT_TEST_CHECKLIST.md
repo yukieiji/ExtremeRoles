@@ -62,7 +62,7 @@
 
 ## Solo - Neutral（19グループ / 派生含む28役職）
 
-- [ ] `Alice`
+- [x] `Alice`
 - [x] `Artist`
 - [x] `Eater`（※ `CreateAbility` は AssetBundle 読込のため対象外）
 - [x] `Hatter`（※ `HatterWinCheckerTests` のみ存在）
