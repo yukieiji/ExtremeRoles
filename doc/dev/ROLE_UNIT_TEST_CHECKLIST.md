@@ -1,0 +1,141 @@
+# 役職ユニットテスト未実装チェックリスト
+
+`ExtremeRoles/Roles`・`ExtremeRoles/GhostRoles` と `ExtremeRoles.UnitTest` の突合に基づく未実装一覧。
+
+> [!IMPORTANT]
+> 作業開始時は `develop/v2027.1.27-NewWave` ブランチから `Skills` と `.mockbuilder` を持ってきて作業すること。
+
+## Solo - Crewmate（15役職）
+
+- [ ] `Forestaller`
+- [ ] `Moderator`
+- [ ] `Neet`
+- [ ] `Opener`
+- [ ] `Photographer`
+- [ ] `Psychic`
+- [ ] `Resurrecter`
+- [ ] `Sheriff`
+- [ ] `SpecialCrew`
+- [ ] `Summoner`
+- [ ] `Supervisor`
+- [ ] `Survivor`
+- [ ] `Teleporter`
+- [ ] `Watchdog`
+- [ ] `Whisper`
+
+## Solo - Impostor（32役職 + 派生1）
+
+- [ ] `AssaultMaster`
+- [ ] `Bomber`
+- [ ] `BountyHunter`
+- [ ] `Boxer`
+- [ ] `Carrier`
+- [ ] `Commander`
+- [ ] `Cracker`
+- [ ] `Crewshroom`
+- [ ] `Evolver`
+- [ ] `Faker`
+- [ ] `Glitch`
+- [ ] `Hijacker`
+- [ ] `Hypnotist`
+  - [ ] `Doll`
+- [ ] `LastWolf`
+- [ ] `Legislator`
+- [ ] `Magician`
+- [ ] `Mery`
+- [ ] `OverLoader`
+- [ ] `Painter`
+- [ ] `PsychoKiller`
+- [ ] `Raider`
+- [ ] `SandWorm`
+- [ ] `Scavenger`
+- [ ] `Shooter`
+- [ ] `SlaveDriver`
+- [ ] `Slime`
+- [ ] `Smasher`
+- [ ] `SpecialImpostor`
+- [ ] `Terorist`
+- [ ] `Thief`
+- [ ] `TimeBreaker`
+- [ ] `UnderWarper`
+- [ ] `Zombie`
+
+## Solo - Neutral（19グループ / 派生含む28役職）
+
+- [ ] `Alice`
+- [ ] `Artist`
+- [ ] `Eater`
+- [ ] `Hatter`（※ `HatterWinCheckerTests` のみ存在）
+- [ ] `Heretic`
+- [ ] `IronMate`
+- [ ] `Jackal`
+  - [ ] `Sidekick`
+  - [ ] `Shepherd`
+  - [ ] `Furry`
+- [ ] `Jester`
+- [ ] `Madmate`
+- [ ] `Miner`
+- [ ] `Missionary`
+- [ ] `Monika`（※ `MonikaAliveWinCheckerTests` / `MonikaLoveTargetMeetingTests` のみ存在）
+- [ ] `Queen`
+  - [ ] `Servant`
+  - [ ] `Knight`
+  - [ ] `Pawn`
+- [ ] `TaskMaster`
+- [ ] `TotoCalcio`
+- [ ] `Tucker`
+  - [ ] `Chimera`
+- [ ] `Umbrer`
+- [ ] `Yandere`（※ `YandereWinCheckerTests` のみ存在）
+  - [ ] `Intimate`
+  - [ ] `Surrogator`
+- [ ] `Yoko`
+
+## Solo - Liberal（6役職）
+
+- [ ] `Dove`
+- [ ] `Leader`
+- [ ] `Militant`
+- [ ] `Snatcher`
+- [ ] `SpecialDove`
+- [ ] `SpecialMilitant`
+
+## Combination（14コンビネーション）
+
+- [ ] `Accelerator`
+- [ ] `Avalon`（※ `AssassinAssassinateTargetMeetingTests` のみ存在）
+  - [ ] `Assassin`
+  - [ ] `Marlin`
+- [ ] `Barter`
+- [ ] `Buddy`
+- [ ] `Guesser`（※ 本体未実装。`Guesser*Provider` / `GuesserRoleInfo*` の補助クラス5件のみ実装済）
+- [ ] `HeroAcademia`（※ `VigilanteWinCheckerTests` のみ存在）
+  - [ ] `Hero`
+  - [ ] `Villain`
+  - [ ] `Vigilante`
+- [ ] `InvestigatorOffice`
+  - [ ] `Investigator`
+  - [ ] `Assistant`
+  - [ ] `InvestigatorApprentice`
+- [ ] `Kids`（※ `KidsWinCheckerTests` のみ存在）
+  - [ ] `Delinquent`
+  - [ ] `Wisp`（GhostRole）
+- [ ] `Lover`（※ `LoverWinCheckerTests` のみ存在）
+- [ ] `Mover`
+- [ ] `Sharer`
+- [ ] `Skater`
+- [ ] `Supporter`
+- [ ] `Traitor`
+
+## Host / GhostRoles / ラッパー
+
+- [ ] `Xion`（Solo - Host）
+- [ ] `VanillaRoleWrapper`
+- [ ] `VanillaGhostRoleWrapper`
+
+> 単独の GhostRoles 8役職（`Faunus`, `Poltergeist`, `Shutter`, `Doppelganger`, `Igniter`, `SaboEvil`, `Ventgeist`, `Foras`）はすべて実装済。
+
+## 補足（役職本体テスト実装済・個別ファイル未分離の補助クラス）
+
+- [ ] `InvisibleStatusModel`（`ExtremeRoles/Roles/Solo/Crewmate/Invisible`）
+- [ ] `TracerAbility`（`ExtremeRoles/Roles/Solo/Impostor/Tracer`）
