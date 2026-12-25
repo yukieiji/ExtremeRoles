@@ -183,11 +183,53 @@
 - [x] `VanillaRoleWrapper` — `98.3% / 91.3%`
 - [x] `VanillaGhostRoleWrapper`（テスト実装済）
 
+## モック制約・未到達（80%未満の主な残件）
+
+### ヘッドレス IL2CPP / モック制約による未到達
+- **`new GameObject(...).transform`（`NotImplementedException`）**:
+  - `Mery.Camp` (`Mery` `69.2% / 50.0%`)
+  - `Raider.Gui` (`Raider` `78.7% / 52.9%`, `SimpleButton` 制約含む)
+  - `Slime.setPlayerSpriteToConsole` (`Slime` `70.6% / 41.2%`)
+  - `Teleporter.SetPortal` / `setPartFromMapJsonInfo` (`Teleporter` `52.5% / 14.3%`, `Behavior` は `100.0% / 100.0%`)
+  - `Hypnotist` パーツ設置 (`Hypnotist` `60.1% / 50.5%`, `Doll` `31.2% / 27.8%`, `DollStatus` `100.0% / 100.0%`)
+  - `Mastermind.IntroEndSetUp` (`Mastermind` `80.6% / 73.5%`)
+  - `Accelerator.setupPanel` (`AcceleratorRole` `60.0% / 50.0%`, `Manager` / `Status` は `100.0% / 100.0%`)
+- **`ExtremeMultiModalAbilityButton` の `get_transform()`**:
+  - `Summoner.CreateAbility` (`Summoner` `74.9% / 75.9%`)
+- **`MapOptions.set_Mode` 未実装**:
+  - `Supervisor.UseAbility` (`Supervisor` `81.9% / 90.0%`, Skip 登録済)
+- **`DynamicAdapter` `TypeLoadException`（`TryCast<NormalPlayerTask>`）**:
+  - `SnatcherAbilityHandler` (`Snatcher` `100.0% / 50.0%`, `Handler` `60.5% / 57.1%`)
+- **`GameObject` / `AssetBundle` 多数依存**:
+  - `Scavenger` 4 武器クラス（`Sword` / `Flame` / `BeamSaber` / `Gun`, `Scavenger` 本体 `25.0% / 0.0%`）
+
+### 未深掘り・低カバレッジ残件（80%未満）
+- **Crewmate**: `BodyGuard` (`52.0%`), `Carpenter` (`51.6%`), `Delusioner` (`61.1%`), `Itako` (`68.2%`), `Jailer` (`72.1%`), `Yardbird` (`67.9%`), `Resurrecter` (`71.1%`), `Charger` (`75.8%`), `CatPilgrim` (`79.7%`)
+- **Impostor**: `FlasherRole` (`59.7%`, `Handler` `82.0% / 79.3%`), `RemoteKillerRole` (`39.2%`, `Purge` `73.3%`, `Rob` `70.6%`)
+- **Liberal**: `Addict` (`47.3%`), `Delta` (`67.5%`), `Embezzle` (`54.1%`), `Encloser` (`74.0%`, `Polygon` `89.5% / 88.0%`), `Martyr` (`50.0%`)
+- **Combination / 派生 Neutral**: `Vigilante` (`76.4%`), `GuesserNormalRoleProvider` (`72.6%`), `Sidekick` (`45.7%`), `Shepherd` (`30.7%`), `Furry` (`15.4%`), `Servant` (`34.4%`), `Knight` (`24.7%`), `Pawn` (`34.9%`), `Intimate` (`31.2%`), `Surrogator` (`26.4%`)
+- **Host**: `Xion` partial UI/Button/Keyboard/RpcOps 群（`Xion.cs` `60.5% / 50.0%`）
+
 ## 既知の本番コード不具合（未修正・報告のみ）
 
-1. `HeroAcademia.UpdateVigilante`: 判定ループ内で `crewNum`/`impNum` を加算している。
-2. `Psychic`: `TeamCounter.Deserialize` が 1 roleId のみ読込、`AlivePlayerCounter.Deserialize` が `Liberal` を漏れ。
-3. `Eater.RoleSpecificInit`: `AbilityCount` 上限制御が直後の `RoleAbilityInit()` で上書きされる。
-4. `Umbrer.isInfectOtherPlayer` (`Umbrer.cs:383`): `&&` であるべき条件が `||` になっている。
-5. `Miner.removeMine` (`Miner.cs:138`): `mine == null` 時に呼ばれるが `mine.gameObject` を null チェックなしで破棄している。
-6. `Shooter.RoleSpecificInit` (`Shooter.cs:465-467`): `this.isNoneAwakeWhenShoot = this.isAwake = ...` により設定値が上書きされる。
+1. **`HeroAcademia.UpdateVigilante`**（`ExtremeRoles/Roles/Combination/HeroAcademia.cs`）
+   - 判定ループ内で `crewNum` / `impNum` を加算しながら同じループ内で `Vigilante` 条件を判定している。
+   - 影響: プレイヤー走査順によって判定結果がぶれる可能性がある。
+2. **`Psychic`**（`ExtremeRoles/Roles/Solo/Crewmate/Psychic.cs`）
+   - `TeamCounter.Deserialize` が 1 roleId のみ読込、`AlivePlayerCounter.Deserialize` が `Liberal` 陣営を取りこぼしている。
+   - 影響: 同期データ復元時のカウント不整合。
+3. **`Eater.RoleSpecificInit`**（`ExtremeRoles/Roles/Solo/Neutral/Eater.cs`）
+   - `RoleSpecificInit()` 内で `AbilityCount` を `halfPlayerNum` に制限しているが、直後に呼ばれる `RoleAbilityInit()` がオプション値で上書きする。
+   - 影響: プレイヤー人数に応じた能力回数上限が反映されない。
+4. **`Umbrer.isInfectOtherPlayer`**（[Umbrer.cs](../../ExtremeRoles/Roles/Solo/Neutral/Umbrer.cs) 383 行目付近）
+   - `(playerInfo.PlayerId != sourcePlayerId || playerInfo.PlayerId != rolePlayerId)` と `||` になっており、意図された `&&` ではない。
+   - 影響: `sourcePlayerId != rolePlayerId` のとき条件が常に真となり、除外対象がフィルタされない。
+5. **`Miner.removeMine`**（[Miner.cs](../../ExtremeRoles/Roles/Solo/Neutral/Miner.cs) 138 行目付近）
+   - `Update()` から `mine == null` のときに `removeMine` が呼ばれる経路があるが、`Object.Destroy(mine.gameObject)` を null チェックなしで実行している。
+   - 影響: `mine` が既に破棄済み／null の場合に `NullReferenceException` が発生する可能性がある。
+6. **`Shooter.RoleSpecificInit`**（[Shooter.cs](../../ExtremeRoles/Roles/Solo/Impostor/Shooter.cs) 465〜467 行目付近）
+   - `this.isNoneAwakeWhenShoot = this.isAwake = this.isAwake || ...` の連鎖代入になっており、オプション値ではなく `this.isAwake` の評価結果で上書きされる。
+   - 影響: `NoneAwakeWhenShoot` オプション設定が効かず、覚醒状態に応じて誤った値がセットされる。
+7. **`Smasher.UseAbility`**（[Smasher.cs](../../ExtremeRoles/Roles/Solo/Impostor/Smasher.cs) 70〜100 行目付近）
+   - `KillResult.BlockedToBodyguard` 分岐が `this.prevKillCool = PlayerControl.LocalPlayer.killTimer;` の代入より前に `featKillPenalty(killer)` を呼ぶ。
+   - 影響: 初回は `prevKillCool == 0f`、2 回目以降は前回成功時の古い `prevKillCool` で `killer.killTimer` が上書きされる。
