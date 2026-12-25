@@ -17,7 +17,7 @@
 - [x] `Sheriff`
 - [ ] `SpecialCrew`
 - [ ] `Summoner`
-- [ ] `Supervisor`
+- [x] `Supervisor`（※ `UseAbility` はモック環境の `MapOptions.set_Mode` 未実装のため Skip）
 - [ ] `Survivor`
 - [ ] `Teleporter`
 - [ ] `Watchdog`
