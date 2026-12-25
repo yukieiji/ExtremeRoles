@@ -8,7 +8,7 @@
 ## Solo - Crewmate（15役職）
 
 - [x] `Forestaller`
-- [ ] `Moderator`
+- [x] `Moderator`
 - [ ] `Neet`
 - [ ] `Opener`
 - [ ] `Photographer`
