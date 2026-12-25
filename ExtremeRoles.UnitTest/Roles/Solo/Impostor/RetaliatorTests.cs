@@ -323,4 +323,132 @@ public sealed class RetaliatorTests
         Assert.Empty(status.TargetedPlayerIds);
         Assert.False(status.IsTargeted(2));
     }
+
+    [Fact]
+    public void RetaliatorRole_DisplayInfo_MeetingUi_ButtonAction_AndReset_CoverRemainingBranches()
+    {
+        using var context = new RoleTestContext();
+        context.AddCachedSprite(ExtremeRoles.Resources.ObjectPath.FencerCounter);
+        var prevIdToByte = InnerNet.MockPlayerIdop_ImplicitHelper.Instance;
+        var prevByteToId = InnerNet.MockPlayerIdop_ImplicitHelper2.Instance;
+        var idValField = typeof(InnerNet.PlayerId).GetField("Value")!;
+        Mock<InnerNet.MockPlayerIdop_ImplicitHelper> idToByte = new();
+        idToByte.Setup(h => h.Invoke(It.IsAny<InnerNet.PlayerId>())).Returns((InnerNet.PlayerId id) => (byte)idValField.GetValue(id)!);
+        InnerNet.MockPlayerIdop_ImplicitHelper.Instance = idToByte.Object;
+        Mock<InnerNet.MockPlayerIdop_ImplicitHelper2> byteToId = new();
+        byteToId.Setup(h => h.Invoke(It.IsAny<byte>())).Returns((byte v) =>
+        {
+            object boxed = default(InnerNet.PlayerId);
+            idValField.SetValue(boxed, v);
+            return (InnerNet.PlayerId)boxed;
+        });
+        InnerNet.MockPlayerIdop_ImplicitHelper2.Instance = byteToId.Object;
+        var prevTextColor = MockExtensionsToTextColorHelper.Instance;
+        Mock<MockExtensionsToTextColorHelper> textColor = new();
+        textColor.Setup(h => h.Invoke(It.IsAny<Color>())).Returns("<color=#FF0000>");
+        MockExtensionsToTextColorHelper.Instance = textColor.Object;
+        try
+        {
+            context.SetLobbyMode(false);
+            var role = new RetaliatorRole();
+            role.CreateRoleAllOption();
+            context.SetOptionSelection(role.Loader, RetaliatorRole.RetaliatorOption.AwakeKillCount, 1);
+            role.Initialize();
+            ExtremeRoleManager.GameRole[1] = role;
+
+            // Act - asleep display info
+            string asleepName = role.GetColoredRoleName(false);
+            string asleepDesc = role.GetFullDescription();
+            string asleepImp = role.GetImportantText();
+            string asleepIntro = role.GetIntroDescription();
+            Color asleepColor = role.GetNameColor(false);
+            Mock<PlayerVoteArea> area = new(IntPtr.Zero);
+            area.SetupGet(a => a.PlayerId).Returns((byte)2);
+            bool blockedAsleep = role.IsBlockMeetingButtonAbility(area.Object);
+
+            // Act - awake & display info
+            var (p2, _) = RoleTestContext.CreatePlayerMock(2, "Target", Vector3.zero, false, false);
+            role.TryRolePlayerKillTo(context.LocalPlayerMock.Object, p2.Object);
+            string awakeName = role.GetColoredRoleName(false);
+            string awakeDesc = role.GetFullDescription();
+            string awakeImp = role.GetImportantText();
+            string awakeIntro = role.GetIntroDescription();
+            Color awakeColor = role.GetNameColor(false);
+            Color truthColor = role.GetNameColor(true);
+            Mock<PlayerVoteArea> selfArea = new(IntPtr.Zero);
+            selfArea.SetupGet(a => a.PlayerId).Returns((byte)1);
+            bool blockedSelf = role.IsBlockMeetingButtonAbility(selfArea.Object);
+            bool blockedTargetBefore = role.IsBlockMeetingButtonAbility(area.Object);
+            context.ResetRpcBuffers();
+            Action retaliate = role.CreateAbilityAction(area.Object);
+            retaliate();
+            bool blockedTargetAfter = role.IsBlockMeetingButtonAbility(area.Object);
+            string tag = role.GetRolePlayerNameTag(new SpecialCrew(), 2);
+            string noTag = role.GetRolePlayerNameTag(new SpecialCrew(), 3);
+            var statusModel = Assert.IsType<RetaliatorStatusModel>(role.Status);
+            Assert.True(statusModel.IsTargeted(2), $"targets=[{string.Join(',', statusModel.TargetedPlayerIds)}], areaId={area.Object.PlayerId}, uses={statusModel.RemainingAbilityUses}, meet={statusModel.CurrentMeetingTargetCount}");
+            Assert.Contains("■", tag);
+            Assert.Equal(string.Empty, noTag);
+
+            // Act - Update with meeting HUD then without
+            Mock<GameObject> go = new(IntPtr.Zero);
+            go.Setup(g => g.SetActive(It.IsAny<bool>()));
+            Mock<Transform> tf = new(IntPtr.Zero);
+            tf.SetupProperty(t => t.position);
+            tf.SetupProperty(t => t.localPosition);
+            tf.SetupProperty(t => t.localScale);
+            Mock<TMPro.TextMeshPro> text = new(IntPtr.Zero);
+            text.SetupGet(t => t.gameObject).Returns(go.Object);
+            text.SetupGet(t => t.transform).Returns(tf.Object);
+            text.SetupProperty(t => t.alignment);
+            text.SetupProperty(t => t.color);
+            text.SetupProperty(t => t.text);
+            Mock<TaskPanelBehaviour> panel = new(IntPtr.Zero);
+            panel.SetupGet(p => p.taskText).Returns(text.Object);
+            context.HudMock.SetupGet(h => h.TaskPanel).Returns(panel.Object);
+            Mock<MeetingHud> meeting = new(IntPtr.Zero);
+            meeting.SetupGet(m => m.transform).Returns(tf.Object);
+            context.SetMeetingHud(meeting.Object);
+            role.Update(context.LocalPlayerMock.Object);
+            context.SetMeetingHud(null);
+            role.Update(context.LocalPlayerMock.Object);
+
+            // Act - ResetOnMeetingStart notifies target
+            context.ResetRpcBuffers();
+            role.ResetOnMeetingStart();
+            role.ResetOnMeetingEnd(null);
+
+            // Act - serializer
+            var ser = new RetaliatorRole.RetaliatorTargetReportSerializer();
+            ser.Serialize(null!);
+            ser.Deserialize(null!);
+            string serText = ser.ToString();
+
+            // Assert
+            Assert.Contains("Impostor", asleepName);
+            Assert.NotEmpty(asleepDesc);
+            Assert.NotEmpty(asleepImp);
+            Assert.NotEmpty(asleepIntro);
+            Assert.Equal(Palette.ImpostorRed, asleepColor);
+            Assert.True(blockedAsleep);
+            Assert.Contains("Retaliator", awakeName);
+            Assert.Contains("Retaliator", awakeDesc);
+            Assert.NotEmpty(awakeImp);
+            Assert.NotEmpty(awakeIntro);
+            Assert.Equal(truthColor, awakeColor);
+            Assert.False(blockedTargetBefore);
+            Assert.True(blockedTargetAfter);
+            Assert.Equal(string.Empty, role.GetFakeOptionString());
+            Assert.NotNull(role.AbilityImage);
+            Assert.NotEmpty(serText);
+            Assert.Equal(ExtremeRoles.Module.Interface.StringSerializerType.RetaliatorTargetNotification, ser.Type);
+            Assert.True(blockedSelf);
+        }
+        finally
+        {
+            MockExtensionsToTextColorHelper.Instance = prevTextColor!;
+            InnerNet.MockPlayerIdop_ImplicitHelper2.Instance = prevByteToId!;
+            InnerNet.MockPlayerIdop_ImplicitHelper.Instance = prevIdToByte!;
+        }
+    }
 }
