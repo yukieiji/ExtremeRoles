@@ -81,7 +81,7 @@
   - [ ] `Servant`
   - [ ] `Knight`
   - [ ] `Pawn`
-- [ ] `TaskMaster`
+- [x] `TaskMaster`
 - [ ] `TotoCalcio`
 - [ ] `Tucker`
   - [ ] `Chimera`
