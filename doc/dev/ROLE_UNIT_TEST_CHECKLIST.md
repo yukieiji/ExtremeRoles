@@ -63,7 +63,7 @@
 ## Solo - Neutral（19グループ / 派生含む28役職）
 
 - [ ] `Alice`
-- [ ] `Artist`
+- [x] `Artist`
 - [ ] `Eater`
 - [ ] `Hatter`（※ `HatterWinCheckerTests` のみ存在）
 - [ ] `Heretic`
