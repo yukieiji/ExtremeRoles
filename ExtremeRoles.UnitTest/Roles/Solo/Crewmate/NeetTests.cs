@@ -19,14 +19,17 @@ public sealed class NeetTests : IDisposable
 {
 	private readonly MockDestroyableSingletonget_InstanceHelper<TranslationController>? previousTranslationHelper;
 	private readonly MockDestroyableSingletonget_InstanceExistsHelper<TranslationController>? previousTranslationExistsHelper;
+	private readonly MockGameOptionsManagerget_InstanceHelper? previousGameOptionsHelper;
 	private readonly List<(IOption option, int selection)> savedOptionSelections = [];
 
 	public NeetTests()
 	{
 		this.previousTranslationHelper = MockDestroyableSingletonget_InstanceHelper<TranslationController>.Instance;
 		this.previousTranslationExistsHelper = MockDestroyableSingletonget_InstanceExistsHelper<TranslationController>.Instance;
+		this.previousGameOptionsHelper = MockGameOptionsManagerget_InstanceHelper.Instance;
 
 		MockSetupHelper.SetupUnityCommonMocks();
+		MockSetupHelper.SetupGameOptionsManagerMock();
 		MockSetupHelper.SetupOptionManager();
 
 		Mock<TranslationController> mockTranslation = MockSetupHelper.SetupDestroyableSingletonMock<TranslationController>();
@@ -44,6 +47,7 @@ public sealed class NeetTests : IDisposable
 		}
 		this.savedOptionSelections.Clear();
 
+		MockGameOptionsManagerget_InstanceHelper.Instance = this.previousGameOptionsHelper!;
 		MockDestroyableSingletonget_InstanceHelper<TranslationController>.Instance = this.previousTranslationHelper!;
 		MockDestroyableSingletonget_InstanceExistsHelper<TranslationController>.Instance = this.previousTranslationExistsHelper!;
 	}
