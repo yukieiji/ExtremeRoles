@@ -236,7 +236,7 @@ public sealed class DeepOneTests : IDisposable
 		Assert.True(deepOne.IsWin);
 	}
 
-	[Fact(Skip = "Known production bug: ExtremeRoles/Roles/Solo/Neutral/DeepOne.cs:212-235 ModifiedVote inverts status.IsBlockExile check (returns early when IsBlockExile is true)")]
+	[Fact]
 	public void DeepOne_ModifiedVote_LeavesVoteResult_WhenExileNotBlocked()
 	{
 		// Arrange
@@ -253,7 +253,7 @@ public sealed class DeepOneTests : IDisposable
 		Assert.True(voteResult.ContainsKey(1));
 	}
 
-	[Fact(Skip = "Known production bug: ExtremeRoles/Roles/Solo/Neutral/DeepOne.cs:212-235 ModifiedVote inverts status.IsBlockExile check (returns early when IsBlockExile is true)")]
+	[Fact]
 	public void DeepOne_ModifiedVote_RemovesRolePlayerFromVoteResult_WhenExileIsBlocked()
 	{
 		// Arrange
@@ -271,7 +271,7 @@ public sealed class DeepOneTests : IDisposable
 		Assert.False(voteResult.ContainsKey(1));
 	}
 
-	[Fact(Skip = "Known production bug: ExtremeRoles/Roles/Solo/Neutral/DeepOne.cs:212-235 GetModdedVoteInfo inverts status.IsBlockExile check (yields break when IsBlockExile is true)")]
+	[Fact]
 	public void DeepOne_GetModdedVoteInfo_YieldsEmpty_WhenExileNotBlocked()
 	{
 		// Arrange
@@ -288,7 +288,7 @@ public sealed class DeepOneTests : IDisposable
 		Assert.Empty(moddedVotes);
 	}
 
-	[Fact(Skip = "Known production bug: ExtremeRoles/Roles/Solo/Neutral/DeepOne.cs:212-235 GetModdedVoteInfo inverts status.IsBlockExile check (yields break when IsBlockExile is true)")]
+	[Fact]
 	public void DeepOne_GetModdedVoteInfo_ReturnsNegativeVotes_WhenExileIsBlocked()
 	{
 		// Arrange
