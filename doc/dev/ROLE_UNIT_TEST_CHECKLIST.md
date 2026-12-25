@@ -127,7 +127,7 @@
 - [x] `TotoCalcio` — `95.3% / 88.1%`（`BetPlayerInfo` `100.0% / 100.0%`）
 - [x] `Tucker` — `81.2% / 63.9%`
   - [x] `Chimera` — `84.1% / 77.5%`
-- [x] `Umbrer` — `88.2% / 75.0%`（※ `Umbrer.cs:383` の `||` バグあり）
+- [x] `Umbrer` — `88.2% / 75.0%`
 - [x] `Yandere` — `92.4% / 74.5%`（`KillTarget` `100.0% / 86.4%`）
   - [x] `Intimate` — `31.2% / 0.0%`
   - [x] `Surrogator` — `26.4% / 9.1%`
@@ -222,7 +222,7 @@
    - `RoleSpecificInit()` 内で `AbilityCount` を `halfPlayerNum` に制限しているが、直後に呼ばれる `RoleAbilityInit()` がオプション値で上書きする。
    - さらに 369〜370 行目付近で `this.killEatActiveCoolTimeReduceRate` が `EaterOption.KillEatActiveCoolTimeReduceRate` ではなく `EaterOption.KillEatCoolTimePenalty` を参照している。
    - 影響: プレイヤー人数に応じた能力回数上限が反映されない。またキル後アクティブクール短縮率が誤ったオプション値で計算される。
-4. **`Umbrer.isInfectOtherPlayer`**（[Umbrer.cs](../../ExtremeRoles/Roles/Solo/Neutral/Umbrer.cs) 383 行目付近）
+4. ~~**`Umbrer.isInfectOtherPlayer`**（[Umbrer.cs](../../ExtremeRoles/Roles/Solo/Neutral/Umbrer.cs) 383 行目付近）~~（修正済: `f03b6b660`）
    - `(playerInfo.PlayerId != sourcePlayerId || playerInfo.PlayerId != rolePlayerId)` と `||` になっており、意図された `&&` ではない。
    - 影響: `sourcePlayerId != rolePlayerId` のとき条件が常に真となり、除外対象がフィルタされない。
 5. ~~**`Miner.removeMine`**（[Miner.cs](../../ExtremeRoles/Roles/Solo/Neutral/Miner.cs) 138 行目付近）~~（修正済: `85526a4e8`）

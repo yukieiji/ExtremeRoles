@@ -229,7 +229,7 @@ public sealed class UmbrerTests : IDisposable
 		Assert.Equal([(byte)1], this.context.WrittenBytes);
 	}
 
-	[Fact(Skip = "Known production bug: ExtremeRoles/Roles/Solo/Neutral/Umbrer.cs:378 uses || instead of && so carrier/rolePlayer can self-infect")]
+	[Fact]
 	public void Update_WhenFinalStagePlayerNearUninfectedInNormalOrder_SpreadsToVictimOnly()
 	{
 		// Arrange
