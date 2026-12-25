@@ -108,7 +108,7 @@
   - [ ] `Marlin`
 - [x] `Barter`
 - [x] `Buddy`
-- [ ] `Guesser`（※ 本体未実装。`Guesser*Provider` / `GuesserRoleInfo*` の補助クラス5件のみ実装済）
+- [x] `Guesser`（※ `GuesserManager` オプション生成テスト追加済、`Guesser*Provider` / `GuesserRoleInfo*` の補助クラス5件実装済）
 - [x] `HeroAcademia`（※ `VigilanteWinCheckerTests` のみ存在）
   - [ ] `Hero`
   - [ ] `Villain`
