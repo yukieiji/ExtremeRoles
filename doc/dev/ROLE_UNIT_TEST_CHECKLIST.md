@@ -85,7 +85,7 @@
 - [x] `Retaliator` — `96.1% / 89.7%`（`Handler` `69.7% / 26.9%`）
 - [x] `SandWorm` — `99.1% / 93.8%`（`Activator` `100.0% / 100.0%`, `Behavior` `100.0% / 92.9%`）
 - [x] `Scavenger` — `25.0% / 0.0%`（※ 4 武器クラスが `GameObject` / `AssetBundle` 多数依存）
-- [x] `Shooter` — `97.6% / 86.7%`（※ `Shooter.cs:465-467` の `isNoneAwakeWhenShoot` 代入バグを検出）
+- [x] `Shooter` — `97.6% / 86.7%`
 - [x] `SlaveDriver` — `88.0% / 60.7%`
 - [x] `Slime` — `70.6% / 41.2%`（※ `setPlayerSpriteToConsole` は `new GameObject("MorphConsole").transform` 制約）
 - [x] `Smasher` — `97.1% / 78.6%`
@@ -101,7 +101,7 @@
 
 - [x] `Alice` — `95.0% / 80.4%`
 - [x] `Artist` — `84.6% / 67.9%`
-- [x] `DeepOne` — `100.0% / 91.7%`（`Handler` `87.0% / 50.0%`）※ `ModifiedVote`/`GetModdedVoteInfo` の `IsBlockExile` 条件反転バグあり
+- [x] `DeepOne` — `100.0% / 91.7%`（`Handler` `87.0% / 50.0%`）
 - [x] `Eater` — `92.5% / 74.4%`（※ `RoleAbilityInit` が `AbilityCount` 上書きする既知バグあり）
 - [x] `FemmeFatale` — `87.7% / 54.7%`（`KillBlockHandler` `91.5% / 75.0%`, `KillCoolBoostHandler` `100.0% / 100.0%`）
 - [x] `Hatter` — `91.6% / 76.7%`
@@ -115,7 +115,7 @@
 - [x] `Jester` — `95.7% / 63.6%`
 - [x] `Madmate` — `98.4% / 76.3%`
 - [x] `Mastermind` — `80.6% / 73.5%`（※ `IntroEndSetUp` は `new GameObject("BottomLeft").transform` 制約）
-- [x] `Miner` — `80.6% / 68.1%`（※ `Miner.cs:138` の `removeMine` null チェック漏れバグあり）
+- [x] `Miner` — `80.6% / 68.1%`
 - [x] `Missionary` — `89.8% / 72.2%`
 - [x] `Monika` — `95.9% / 79.2%`（`Handler` `100.0% / 100.0%`）
 - [x] `Punisher` — `85.4% / 81.6%`
@@ -225,19 +225,19 @@
 4. **`Umbrer.isInfectOtherPlayer`**（[Umbrer.cs](../../ExtremeRoles/Roles/Solo/Neutral/Umbrer.cs) 383 行目付近）
    - `(playerInfo.PlayerId != sourcePlayerId || playerInfo.PlayerId != rolePlayerId)` と `||` になっており、意図された `&&` ではない。
    - 影響: `sourcePlayerId != rolePlayerId` のとき条件が常に真となり、除外対象がフィルタされない。
-5. **`Miner.removeMine`**（[Miner.cs](../../ExtremeRoles/Roles/Solo/Neutral/Miner.cs) 138 行目付近）
+5. ~~**`Miner.removeMine`**（[Miner.cs](../../ExtremeRoles/Roles/Solo/Neutral/Miner.cs) 138 行目付近）~~（修正済: `85526a4e8`）
    - `Update()` から `mine == null` のときに `removeMine` が呼ばれる経路があるが、`Object.Destroy(mine.gameObject)` を null チェックなしで実行している。
    - 影響: `mine` が既に破棄済み／null の場合に `NullReferenceException` が発生する可能性がある。
-6. **`Shooter.RoleSpecificInit`**（[Shooter.cs](../../ExtremeRoles/Roles/Solo/Impostor/Shooter.cs) 465〜467 行目付近）
+6. ~~**`Shooter.RoleSpecificInit`**（[Shooter.cs](../../ExtremeRoles/Roles/Solo/Impostor/Shooter.cs) 465〜467 行目付近）~~（修正済: `bbc9fc382`）
    - `this.isNoneAwakeWhenShoot = this.isAwake = this.isAwake || ...` の連鎖代入になっており、オプション値ではなく `this.isAwake` の評価結果で上書きされる。
    - 影響: `NoneAwakeWhenShoot` オプション設定が効かず、覚醒状態に応じて誤った値がセットされる。
-7. **`Smasher.UseAbility`**（[Smasher.cs](../../ExtremeRoles/Roles/Solo/Impostor/Smasher.cs) 70〜100 行目付近）
+7. ~~**`Smasher.UseAbility`**（[Smasher.cs](../../ExtremeRoles/Roles/Solo/Impostor/Smasher.cs) 70〜100 行目付近）~~（修正済: `b95672ab2`）
    - `KillResult.BlockedToBodyguard` 分岐が `this.prevKillCool = PlayerControl.LocalPlayer.killTimer;` の代入より前に `featKillPenalty(killer)` を呼ぶ。
    - 影響: 初回は `prevKillCool == 0f`、2 回目以降は前回成功時の古い `prevKillCool` で `killer.killTimer` が上書きされる。
 8. **`HeroAcademiaRole.RpcUpdateVigilante`**（[HeroAcademia.cs](../../ExtremeRoles/Roles/Combination/HeroAcademia/HeroAcademia.cs) 268〜279 行目付近）
    - `Command.UpdateVigilante` を送るべき箇所で `caller.WriteByte((byte)Command.UpdateHero);` を書き込んでいる。
    - 影響: リモートクライアント側で `UpdateVigilante` ではなく `UpdateHero` として処理される。
-9. **`DeepOne.ModifiedVote` / `GetModdedVoteInfo`**（[DeepOne.cs](../../ExtremeRoles/Roles/Solo/Neutral/DeepOne.cs) 212〜235 行目付近）
+9. ~~**`DeepOne.ModifiedVote` / `GetModdedVoteInfo`**（[DeepOne.cs](../../ExtremeRoles/Roles/Solo/Neutral/DeepOne.cs) 212〜235 行目付近）~~（修正済）
    - `if (this.status is null || this.status.IsBlockExile || ...)` と条件が反転している（`IsBlockExile` はカエル 2 匹以上で `true`）。
    - 影響: 追放防御が有効なときに早期 return し、無効なときに追放票を削除・相殺する。
 10. **`Umbrer.removeToHashSet`**（[Umbrer.cs](../../ExtremeRoles/Roles/Solo/Neutral/Umbrer.cs) 85〜105 行目付近）

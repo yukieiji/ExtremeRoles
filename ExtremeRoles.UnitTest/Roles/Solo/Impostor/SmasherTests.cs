@@ -169,26 +169,42 @@ public sealed class SmasherTests : IDisposable
 		Assert.Equal(20.0f, effectiveKillCool, 2);
 	}
 
-	[Fact(Skip = "Known production bug: ExtremeRoles/Roles/Solo/Impostor/Smasher.cs:71-73 calls featKillPenalty(killer) before saving this.prevKillCool = PlayerControl.LocalPlayer.killTimer, resetting killTimer to 0")]
+	[Fact]
 	public void UseAbility_WhenBlockedToBodyguard_PreservesKillTimerAndAppliesPenalty()
 	{
 		// Arrange
 		RoleState.Reset();
 		Smasher role = createInitializedSmasher(penaltyIndex: 8);
 		ExtremeRoleManager.GameRole[1] = role;
-		var (victim, _) = RoleTestContext.CreatePlayerMock(2, "Victim", Vector3.zero, false, false);
+		var (victim, victimInfo) = RoleTestContext.CreatePlayerMock(2, "Victim", Vector3.zero, false, false);
+		var (bg, bgInfo) = RoleTestContext.CreatePlayerMock(4, "BodyGuard", Vector3.zero, false, false);
 		attachDummyPhysics(victim);
+		attachDummyPhysics(bg);
 		ExtremeRoleManager.GameRole[2] = new SpecialCrew();
+		ExtremeRoleManager.GameRole[4] = new BodyGuard();
+		this.context.SetupGameData(this.context.LocalPlayerInfoMock.Object, victimInfo.Object, bgInfo.Object);
+		this.context.SetAllPlayerControls(this.context.LocalPlayerMock.Object, victim.Object, bg.Object);
 		ExtremeRoles.Performance.PlayerCache.AddPlayerControl(victim.Object);
+		ExtremeRoles.Performance.PlayerCache.AddPlayerControl(bg.Object);
+		featBodyGuardShield(bodyGuardId: 4, targetId: 2);
+		role.KillCoolTime = 20.0f;
 		targetPlayerIdField.SetValue(role, (byte)2);
 		this.context.LocalPlayerMock.Object.killTimer = 12.5f;
+		this.rpcCommands.Clear();
+		this.rpcBytes.Clear();
+		this.context.ResetRpcBuffers();
 
 		// Act
 		bool used = role.UseAbility();
 
 		// Assert
+		bool hasOtherKillCool = role.TryGetKillCool(out float effectiveKillCool);
 		Assert.True(used);
+		Assert.True(hasOtherKillCool);
+		Assert.Equal(24.0f, effectiveKillCool, 2);
 		Assert.Equal(12.5f, this.context.LocalPlayerMock.Object.killTimer, 2);
+		Assert.Equal([(byte)RPCOperator.Command.BodyGuardAbility], this.rpcCommands);
+		Assert.Equal([(byte)BodyGuard.BodyGuardRpcOps.CoverDead, (byte)1, (byte)2, (byte)4], this.rpcBytes);
 	}
 
 	[Fact]
@@ -256,6 +272,17 @@ public sealed class SmasherTests : IDisposable
 		Mock<MockRoleBehaviourGetTempPlayerListHelper> helper = new();
 		helper.Setup(h => h.Invoke()).Returns(RoleTestContext.CreateIl2CppListMock(players).Object);
 		MockRoleBehaviourGetTempPlayerListHelper.Instance = helper.Object;
+	}
+
+	private static void featBodyGuardShield(byte bodyGuardId, byte targetId)
+	{
+		Mock<MessageReader> readerMock = new();
+		readerMock.SetupSequence(r => r.ReadByte())
+			.Returns((byte)BodyGuard.BodyGuardRpcOps.FeatShield)
+			.Returns(bodyGuardId)
+			.Returns(targetId);
+		MessageReader reader = readerMock.Object;
+		BodyGuard.Ability(ref reader);
 	}
 
 	private static void attachDummyPhysics(Mock<PlayerControl> playerMock)

@@ -512,22 +512,34 @@ public sealed class MinerTests : IDisposable
 		Assert.Equal(0, this.context.StartRpcCallCount);
 	}
 
-	[Fact(Skip = "Known production bug: ExtremeRoles/Roles/Solo/Neutral/Miner.cs:138 missing null check on mine before accessing mine.gameObject")]
-	public void Update_WhenMineIsNull_RemovesNullMineWithoutThrowing()
+	[Fact]
+	public void RpcHandle_RemoveMine_WhenMineGameObjectIsNull_ReturnsWithoutRemoving()
 	{
 		// Arrange
 		Miner role = new();
 		role.CreateRoleAllOption();
 		role.Initialize();
+		ExtremeRoleManager.GameRole[1] = role;
+		MinerMineEffect mine = new(IntPtr.Zero);
+		using Hook goHook = new(
+			typeof(Component).GetProperty(nameof(Component.gameObject))!.GetGetMethod()!,
+			new GetGameObjectHook((orig, self) => ReferenceEquals(self, mine) ? null! : orig(self)));
 		Dictionary<int, MinerMineEffect> mines = (Dictionary<int, MinerMineEffect>)minesField.GetValue(role)!;
-		mines[0] = null!;
-		timerField.SetValue(role, 0.0f);
+		mines[0] = mine;
+
+		Mock<MessageReader> removeMock = new(IntPtr.Zero);
+		removeMock.SetupSequence(r => r.ReadByte())
+			.Returns((byte)Miner.MinerRpc.RemoveMine)
+			.Returns((byte)1);
+		removeMock.Setup(r => r.ReadInt32()).Returns(0);
+		MessageReader removeReader = removeMock.Object;
 
 		// Act
-		role.Update(this.context.LocalPlayerMock.Object);
+		Miner.RpcHandle(ref removeReader);
 
 		// Assert
-		Assert.Empty(mines);
+		Assert.Single(mines);
+		Assert.True(mines.ContainsKey(0));
 	}
 
 	[Fact]

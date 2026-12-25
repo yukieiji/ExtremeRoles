@@ -141,7 +141,7 @@ public sealed class ShooterTests : IDisposable
 		Assert.True(role.IsBlockMeetingButtonAbility(area.Object));
 	}
 
-	[Fact(Skip = "Known production bug: ExtremeRoles/Roles/Solo/Impostor/Shooter.cs:471-477 chained assignment overwrites isNoneAwakeWhenShoot with isAwake")]
+	[Fact]
 	public void Shoot_WhenInitAwakeTrueAndNoneAwakeFalse_StaysAwake()
 	{
 		// Arrange
@@ -154,7 +154,7 @@ public sealed class ShooterTests : IDisposable
 		Assert.True(role.IsAwake);
 	}
 
-	[Fact(Skip = "Known production bug: ExtremeRoles/Roles/Solo/Impostor/Shooter.cs:471-477 chained assignment overwrites isNoneAwakeWhenShoot with isAwake")]
+	[Fact]
 	public void Shoot_WhenInitAwakeFalseAndNoneAwakeTrue_DeawakesAfterAwakeningAndShooting()
 	{
 		// Arrange
