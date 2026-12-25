@@ -26,7 +26,7 @@
 ## Solo - Impostor（32役職 + 派生1）
 
 - [x] `AssaultMaster`
-- [ ] `Bomber`
+- [x] `Bomber`
 - [ ] `BountyHunter`
 - [ ] `Boxer`
 - [ ] `Carrier`
