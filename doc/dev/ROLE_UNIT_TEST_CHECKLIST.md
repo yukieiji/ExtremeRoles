@@ -86,7 +86,7 @@
 - [ ] `Tucker`
   - [ ] `Chimera`
 - [x] `Umbrer`
-- [ ] `Yandere`（※ `YandereWinCheckerTests` のみ存在）
+- [x] `Yandere`（※ `YandereWinCheckerTests` のみ存在）
   - [ ] `Intimate`
   - [ ] `Surrogator`
 - [ ] `Yoko`
