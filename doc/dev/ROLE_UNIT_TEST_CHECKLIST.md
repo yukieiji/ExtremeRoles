@@ -30,7 +30,7 @@
 - [x] `BountyHunter`
 - [x] `Boxer`（※ `CreateAbility` は AssetBundle 読込のため対象外）
 - [ ] `Carrier`
-- [ ] `Commander`
+- [x] `Commander`
 - [ ] `Cracker`
 - [ ] `Crewshroom`
 - [ ] `Evolver`
