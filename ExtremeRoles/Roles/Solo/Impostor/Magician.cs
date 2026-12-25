@@ -88,9 +88,10 @@ public sealed class Magician : SingleRoleBase, IRoleAutoBuildAbility
 			return false;
 		}
 
-		IEnumerable<Vector2> targetPos = validPlayer
+		List<Vector2> targetPos = validPlayer
 			.Select(x => new Vector2(x.transform.position.x, x.transform.position.y))
-			.Where(item => !ExtremeSpawnSelectorMinigame.IsCloseWaitPos(item));
+			.Where(item => !ExtremeSpawnSelectorMinigame.IsCloseWaitPos(item))
+			.ToList();
 
 		byte randomPlayer = teleportPlayer[0].PlayerId;
 
@@ -99,18 +100,17 @@ public sealed class Magician : SingleRoleBase, IRoleAutoBuildAbility
 			Map.AddSpawnPoint(targetPos, randomPlayer);
 		}
 
-		if (!targetPos.Any())
+		if (targetPos.Count == 0)
 		{
 			return false;
 		}
 
 		if (param.DupeTeleportTarget)
 		{
-			int size = targetPos.Count();
+			int size = targetPos.Count;
 			foreach (PlayerControl player in teleportPlayer)
 			{
-				Player.RpcUncheckSnap(player.PlayerId, targetPos.ElementAt(
-					RandomGenerator.Instance.Next(size)));
+				Player.RpcUncheckSnap(player.PlayerId, targetPos[RandomGenerator.Instance.Next(size)]);
 			}
 		}
 		else
