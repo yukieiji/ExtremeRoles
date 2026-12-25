@@ -15,7 +15,7 @@
 - [x] `Psychic`
 - [x] `Resurrecter`
 - [x] `Sheriff`
-- [ ] `SpecialCrew`
+- [ ] `SpecialCrew`（対象外: 固有オプション・固有ロジックなし、`CreateSpecificOption`/`RoleSpecificInit` が空実装）
 - [ ] `Summoner`
 - [x] `Supervisor`（※ `UseAbility` はモック環境の `MapOptions.set_Mode` 未実装のため Skip）
 - [x] `Survivor`
