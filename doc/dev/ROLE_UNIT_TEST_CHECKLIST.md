@@ -57,7 +57,7 @@
 - [ ] `Terorist`
 - [x] `Thief`（※ `CreateAbility` / `AddEffect` は AssetBundle・VideoClip 読込のため対象外）
 - [x] `TimeBreaker`（※ `CreateAbility` は AssetBundle 読込のため対象外）
-- [ ] `UnderWarper`
+- [x] `UnderWarper`
 - [ ] `Zombie`
 
 ## Solo - Neutral（19グループ / 派生含む28役職）
