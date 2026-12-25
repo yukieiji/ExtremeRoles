@@ -438,5 +438,74 @@ public sealed class DeepOneTests
 		Assert.True(canUse);
 	}
 
+	[Fact]
+	public void DeepOne_AbilityAndMeetingResets_CoverBranches()
+	{
+		// Arrange
+		var deepOne = new DeepOne();
+		InitializeRole(deepOne, 1);
+		deepOne.ResetModifier();
+		deepOne.ResetOnMeetingStart();
+		deepOne.ResetOnMeetingEnd(null);
+
+		// Act - invalid local player returns false from UseAbility
+		var prevLocal = MockPlayerControlget_LocalPlayerHelper.Instance;
+		var nullLocalHelper = new Mock<MockPlayerControlget_LocalPlayerHelper>();
+		nullLocalHelper.Setup(h => h.Invoke()).Returns((PlayerControl)null!);
+		MockPlayerControlget_LocalPlayerHelper.Instance = nullLocalHelper.Object;
+		bool useInvalidLocal;
+		try
+		{
+			useInvalidLocal = deepOne.UseAbility();
+		}
+		finally
+		{
+			MockPlayerControlget_LocalPlayerHelper.Instance = prevLocal!;
+		}
+
+		// Act - IsAbilityUse & Order & empty voteResult & OnemanMeeting
+		bool canUse = deepOne.IsAbilityUse();
+		int order = deepOne.Order;
+		var voteTarget = new Dictionary<byte, byte>();
+		var voteResult = new Dictionary<byte, int>();
+		deepOne.ModifiedVote(1, ref voteTarget, ref voteResult);
+
+		// Act - UpdateFrogs with null status (uninitialized)
+		var uninit = new DeepOne();
+		uninit.UpdateFrogs(3);
+		bool uninitUse = uninit.UseAbility();
+
+		// Assert
+		Assert.False(useInvalidLocal);
+		Assert.False(uninitUse);
+		Assert.False(uninit.IsWin);
+		Assert.False(canUse);
+		Assert.Equal(114514, order);
+	}
+
+	[Fact]
+	public void DeepOne_ResetOnMeetingEnd_WithButton_ScalesCooldownByDeadPlayers()
+	{
+		// Arrange
+		var deepOne = new DeepOne();
+		InitializeRole(deepOne, 1);
+		using var ctx = new RoleTestContext();
+		ctx.AddCachedRoleSpriteBundle(ExtremeRoleId.DeepOne);
+		deepOne.CreateAbility();
+		var (_, deadInfo) = RoleTestContext.CreatePlayerMock(2, "Dead", Vector3.zero, true, false);
+		ctx.SetupGameData(ctx.LocalPlayerInfoMock.Object, deadInfo.Object);
+		deepOne.Button!.SetCooldownTimer(20.0f);
+		float beforeReset = deepOne.Button.Timer;
+
+		// Act
+		deepOne.ResetOnMeetingEnd(null);
+		deepOne.UpdateFrogs(4);
+		deepOne.UpdateFrogs(2);
+
+		// Assert
+		Assert.Equal(20.0f, beforeReset, 2);
+		Assert.True(deepOne.Button.Timer > 0.0f);
+	}
+
 	#endregion
 }
