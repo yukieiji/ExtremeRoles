@@ -123,7 +123,7 @@
 - [x] `Lover`（※ `LoverWinCheckerTests` + `LoverManager` テスト）
 - [x] `Mover`
 - [x] `Sharer`
-- [ ] `Skater`
+- [x] `Skater`
 - [ ] `Supporter`
 - [ ] `Traitor`
 
