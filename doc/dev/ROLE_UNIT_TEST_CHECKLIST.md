@@ -28,7 +28,7 @@
 - [x] `AssaultMaster`
 - [x] `Bomber`
 - [x] `BountyHunter`
-- [ ] `Boxer`
+- [x] `Boxer`（※ `CreateAbility` は AssetBundle 読込のため対象外）
 - [ ] `Carrier`
 - [ ] `Commander`
 - [ ] `Cracker`
