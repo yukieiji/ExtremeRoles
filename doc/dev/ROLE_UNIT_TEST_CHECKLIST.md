@@ -76,7 +76,7 @@
 - [x] `Madmate`
 - [x] `Miner`
 - [x] `Missionary`
-- [ ] `Monika`（※ `MonikaAliveWinCheckerTests` / `MonikaLoveTargetMeetingTests` のみ存在）
+- [x] `Monika`（※ `MonikaAliveWinCheckerTests` / `MonikaLoveTargetMeetingTests` のみ存在）
 - [ ] `Queen`
   - [ ] `Servant`
   - [ ] `Knight`
