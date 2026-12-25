@@ -34,7 +34,7 @@
 - [ ] `Cracker`
 - [ ] `Crewshroom`
 - [ ] `Evolver`
-- [ ] `Faker`
+- [x] `Faker`（※ `CreateAbility` は AssetBundle 読込のため対象外）
 - [ ] `Glitch`
 - [ ] `Hijacker`
 - [ ] `Hypnotist`
