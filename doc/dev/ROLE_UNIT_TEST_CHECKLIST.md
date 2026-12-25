@@ -243,6 +243,6 @@
 10. **`Umbrer.removeToHashSet`**（[Umbrer.cs](../../ExtremeRoles/Roles/Solo/Neutral/Umbrer.cs) 85〜105 行目付近）
     - 引数 `ref HashSet<byte> cont` ではなく常に `this.firstStage` を走査している。
     - 影響: `finalStage` の死亡・切断プレイヤーが掃除されない。
-11. **`Magician.UseAbility`**（[Magician.cs](../../ExtremeRoles/Roles/Solo/Impostor/Magician.cs) 111〜116 行目付近）
+11. ~~**`Magician.UseAbility`**（[Magician.cs](../../ExtremeRoles/Roles/Solo/Impostor/Magician.cs) 111〜116 行目付近）~~（修正済）
     - 非重複モード（`DupeTeleportTarget == false`）で `teleportPlayer = teleportPlayer.OrderBy(x => RandomGenerator.Instance.Next());` を実体化せず、`ElementAtOrDefault(item.index)` のたびに再ソートしている。
     - 影響: 非重複設定でも同一プレイヤーが重複抽選され、別プレイヤーがテレポートされない。
