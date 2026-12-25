@@ -16,7 +16,7 @@
 - [x] `Resurrecter`
 - [x] `Sheriff`
 - [ ] `SpecialCrew`（対象外: 固有オプション・固有ロジックなし、`CreateSpecificOption`/`RoleSpecificInit` が空実装）
-- [ ] `Summoner`
+- [x] `Summoner`（※ `CreateAbility` / `marking` / `summon` は AssetBundle 読込のため対象外）
 - [x] `Supervisor`（※ `UseAbility` はモック環境の `MapOptions.set_Mode` 未実装のため Skip）
 - [x] `Survivor`
 - [ ] `Teleporter`
