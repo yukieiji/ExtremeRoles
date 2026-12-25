@@ -26,7 +26,6 @@ public sealed class Smasher : SingleRoleBase, IRoleAutoBuildAbility
 
     private ExtremeAbilityButton smashButton;
     private byte targetPlayerId;
-    private float prevKillCool;
     private float penaltyKillCool;
 
     public Smasher() : base(
@@ -62,30 +61,30 @@ public sealed class Smasher : SingleRoleBase, IRoleAutoBuildAbility
 		var killResult = KillButtonDoClickPatch.CheckPreKillCondition(
 			this, PlayerControl.LocalPlayer,
 			target);
+		float prevKillCool = PlayerControl.LocalPlayer.killTimer;
+
 
 		switch (killResult)
 		{
 			case KillButtonDoClickPatch.KillResult.Success:
 				break;
 			case KillButtonDoClickPatch.KillResult.BlockedToBodyguard:
-				featKillPenalty(killer);
+				featKillPenalty(killer, prevKillCool);
 				return true;
 			default:
 				return false;
 		}
-
-        this.prevKillCool = PlayerControl.LocalPlayer.killTimer;
 
         Player.RpcUncheckMurderPlayer(
             killer.PlayerId,
             target.PlayerId,
             byte.MaxValue);
 
-        featKillPenalty(killer);
+        featKillPenalty(killer, prevKillCool);
         return true;
     }
 
-    private void featKillPenalty(PlayerControl killer)
+    private void featKillPenalty(PlayerControl killer, float prevKillCool)
     {
         if (this.penaltyKillCool > 0.0f)
         {
@@ -95,7 +94,7 @@ public sealed class Smasher : SingleRoleBase, IRoleAutoBuildAbility
                 this.penaltyKillCool);
         }
 
-        killer.killTimer = this.prevKillCool;
+        killer.killTimer = prevKillCool;
     }
 
     protected override void CreateSpecificOption(
