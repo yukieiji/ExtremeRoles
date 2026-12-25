@@ -116,7 +116,7 @@
 - [x] `InvestigatorOffice`
   - [x] `Investigator`（※ `InvestigatorOfficeTests` にて登録検証済）
   - [x] `Assistant`（※ `InvestigatorOfficeTests` にて登録検証済）
-  - [ ] `InvestigatorApprentice`（未実装: `InvestigatorOfficeManager.Roles` 外のため単体テスト未追加）
+  - [x] `InvestigatorApprentice`
 - [x] `Kids`（※ `KidsWinCheckerTests` のみ存在）
   - [x] `Delinquent`（※ `KidsTests` にて登録検証済）
   - [ ] `Wisp`（GhostRole、未実装: `Kids.Roles` 外のため単体テスト未追加）
