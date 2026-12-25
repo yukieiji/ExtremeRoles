@@ -35,7 +35,7 @@
 - [ ] `Crewshroom`
 - [ ] `Evolver`
 - [x] `Faker`（※ `CreateAbility` は AssetBundle 読込のため対象外）
-- [ ] `Glitch`
+- [x] `Glitch`（※ `CreateAbility` は AssetBundle 読込のため対象外）
 - [ ] `Hijacker`
 - [ ] `Hypnotist`
   - [ ] `Doll`
