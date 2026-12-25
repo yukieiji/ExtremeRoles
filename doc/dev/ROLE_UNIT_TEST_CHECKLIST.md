@@ -121,7 +121,7 @@
   - [ ] `Delinquent`
   - [ ] `Wisp`（GhostRole）
 - [x] `Lover`（※ `LoverWinCheckerTests` + `LoverManager` テスト）
-- [ ] `Mover`
+- [x] `Mover`
 - [ ] `Sharer`
 - [ ] `Skater`
 - [ ] `Supporter`
