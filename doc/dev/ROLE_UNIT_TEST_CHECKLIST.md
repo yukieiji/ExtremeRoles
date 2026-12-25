@@ -129,7 +129,7 @@
 
 ## Host / GhostRoles / ラッパー
 
-- [ ] `Xion`（Solo - Host）
+- [x] `Xion`（Solo - Host）
 - [ ] `VanillaRoleWrapper`
 - [ ] `VanillaGhostRoleWrapper`
 
