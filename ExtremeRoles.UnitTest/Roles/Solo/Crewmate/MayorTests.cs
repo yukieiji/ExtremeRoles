@@ -1,16 +1,11 @@
 using System;
-using System.Reflection;
-using AmongUs.GameOptions;
-using Hazel;
+
 using Moq;
 using UnityEngine;
 using Xunit;
 
-using ExtremeRoles.Module;
-using ExtremeRoles.Module.ExtremeShipStatus;
-using ExtremeRoles.Resources;
+using ExtremeRoles.Module.CustomOption;
 using ExtremeRoles.Roles;
-using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.Solo.Crewmate;
 
 #nullable enable
@@ -18,85 +13,101 @@ using ExtremeRoles.Roles.Solo.Crewmate;
 namespace ExtremeRoles.UnitTest.Roles.Solo.Crewmate;
 
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
-public class MayorTests
+public sealed class MayorTests : IDisposable
 {
+	private readonly RoleTestContext context;
+
 	public MayorTests()
 	{
-		MockSetupHelper.SetupUnityCommonMocks();
-		MockSetupHelper.SetupPaletteHelpers();
-		MockSetupHelper.SetupObjectImplicitHelpers();
-		var plugin = MockSetupHelper.SetupMockExtremeRolePlugin();
-		MockSetupHelper.SetupMockConfig(plugin);
-		MockSetupHelper.SetupLobbyMock();
-		MockSetupHelper.SetupExtremeSystemTypeManagerMock();
-		MockSetupHelper.SetupPlayerControlMocks();
-		MockSetupHelper.SetupGameDataMock();
-		MockSetupHelper.SetupDestroyableSingletonMock<HudManager>();
-		MockSetupHelper.SetupOptionManager();
-		SetupGameOptionsManagerMock();
-
-		var shipStateField = typeof(ExtremeRolesPlugin).GetField("<ShipState>k__BackingField", BindingFlags.NonPublic | BindingFlags.Static);
-		shipStateField?.SetValue(null, new ExtremeShipStatus());
-
-		ExtremeRoleManager.GameRole.Clear();
-
-		var clientMock = MockSetupHelper.SetupAmongUsClientMock();
-		var mockWriter = new Mock<MessageWriter>(IntPtr.Zero);
-		clientMock.Setup(c => c.StartRpcImmediately(It.IsAny<uint>(), It.IsAny<byte>(), It.IsAny<SendOption>(), It.IsAny<int>()))
-			.Returns(mockWriter.Object);
-
-		var mockTranslation = MockSetupHelper.SetupDestroyableSingletonMock<TranslationController>();
-		mockTranslation.Setup(t => t.GetString(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Il2CppSystem.Object[]>()))
-			.Returns((string id, string defaultStr, Il2CppSystem.Object[] parts) => defaultStr ?? id);
+		this.context = new RoleTestContext();
+		this.context.AddCachedRoleSpriteBundle(ExtremeRoleId.Mayor);
 	}
 
-	private static void SetupGameOptionsManagerMock()
+	public void Dispose()
 	{
-		if (MockGameOptionsManagerget_InstanceHelper.Instance == null)
-		{
-			var mockGameOptions = new Mock<IGameOptions>(IntPtr.Zero);
-			var mockGameOptionsManager = new Mock<GameOptionsManager>(IntPtr.Zero);
-			mockGameOptionsManager.SetupGet(g => g.CurrentGameOptions).Returns(mockGameOptions.Object);
-
-			var mockOptionsMgrHelper = new Mock<MockGameOptionsManagerget_InstanceHelper>();
-			mockOptionsMgrHelper.Setup(h => h.Invoke()).Returns(mockGameOptionsManager.Object);
-			MockGameOptionsManagerget_InstanceHelper.Instance = mockOptionsMgrHelper.Object;
-		}
+		this.context.Dispose();
 	}
 
 	[Fact]
-	public void CreateRoleAllOption_CreatesExpectedOptions()
+	public void CreateRoleAllOption_AndCreateAbility_ConfigureDefaultsAndButton()
 	{
 		// Arrange
-		var mayor = new Mayor();
+		int groupId = ExtremeRoleManager.GetRoleGroupId(ExtremeRoleId.Mayor);
+		Mayor mayor = new();
+		mayor.CreateRoleAllOption();
 
 		// Act
+		mayor.Initialize();
+		mayor.CreateAbility();
+
+		// Assert
+		bool exists = OptionManager.Instance.TryGetCategory(OptionTab.CrewmateTab, groupId, out var category);
+		Assert.True(exists);
+		Assert.NotNull(category);
+		Assert.Equal(ExtremeRoleId.Mayor, mayor.Core.Id);
+		Assert.NotNull(mayor.Button);
+	}
+
+	[Fact]
+	public void IsAbilityUse_UseAbility_CheckAbility_AndReveal_CoverSelfAndTargetBranches()
+	{
+		// Arrange
+		Mayor mayor = new();
 		mayor.CreateRoleAllOption();
 		mayor.Initialize();
+		var (p2, p2Info) = RoleTestContext.CreatePlayerMock(2, "TargetPlayer", Vector3.zero, false, false);
+		Mock<NetworkedPlayerInfo.PlayerOutfit> outfit = new(IntPtr.Zero);
+		outfit.SetupGet(o => o.PlayerName).Returns("TargetPlayer");
+		p2Info.SetupGet(d => d.DefaultOutfit).Returns(outfit.Object);
+		Mock<NetworkedPlayerInfo.PlayerOutfit> localOutfit = new(IntPtr.Zero);
+		localOutfit.SetupGet(o => o.PlayerName).Returns("MayorPlayer");
+		this.context.LocalPlayerInfoMock.SetupGet(d => d.DefaultOutfit).Returns(localOutfit.Object);
+		ExtremeRoleManager.GameRole[1] = mayor;
+		ExtremeRoleManager.GameRole[2] = new SpecialCrew();
+		this.context.SetupGameData(this.context.LocalPlayerInfoMock.Object, p2Info.Object);
+		this.context.SetAllPlayerControls(this.context.LocalPlayerMock.Object, p2.Object);
 
-		// Assert - initialize succeeds without throwing
-		Assert.Equal(ExtremeRoleId.Mayor, mayor.Core.Id);
-	}
+		// Act - UseAbility before target returns false
+		bool useWithoutTarget = mayor.UseAbility();
 
-	[Fact]
-	public void ResetOnMeetingStart_ClearsPopUpperWithoutException()
-	{
-		// Arrange
-		var mayor = new Mayor();
+		// Act - IsAbilityUse finds target, UseAbility sends RPC & reveals to self
+		bool canUse = mayor.IsAbilityUse();
+		bool checkOk = mayor.CheckAbility();
+		this.context.ResetRpcBuffers();
+		bool used = mayor.UseAbility();
 
-		// Act & Assert
+		// Act - Reveal to target (local player is target)
+		this.context.LocalPlayerMock.SetupGet(p => p.PlayerId).Returns((byte)2);
+		Mayor.Reveal(1, 2);
+		this.context.LocalPlayerMock.SetupGet(p => p.PlayerId).Returns((byte)1);
+
+		// Act - Reveal with missing role returns cleanly
+		Mayor.Reveal(99, 2);
 		mayor.ResetOnMeetingStart();
 		mayor.ResetOnMeetingEnd(null);
+
+		// Assert
+		Assert.False(useWithoutTarget);
+		Assert.True(canUse);
+		Assert.True(checkOk);
+		Assert.True(used);
+		Assert.True(this.context.StartRpcCallCount >= 1);
 	}
 
 	[Fact]
-	public void Reveal_WhenPlayersExist_ExecutesWithoutException()
+	public void ShowPopUp_AndClearPopUp_WorkWhenPopUpperUninitialized()
 	{
 		// Arrange
-		byte mayorId = 0;
-		byte targetId = 1;
+		Mayor mayor = new();
 
-		// Act & Assert (Should not throw exception)
-		Mayor.Reveal(mayorId, targetId);
+		// Act
+		mayor.ClearPopUp();
+		mayor.ShowPopUp(new Mayor.TextKey(1, 2), "hello", 5.0f);
+		mayor.ShowPopUp(new Mayor.TextKey(1, 2), "again", 5.0f);
+		mayor.ResetOnMeetingStart();
+		mayor.ResetOnMeetingEnd(null);
+
+		// Assert
+		Assert.NotEmpty(this.context.PopUpBodyMock.Object.text);
 	}
 }
