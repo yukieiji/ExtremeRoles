@@ -161,4 +161,61 @@ public class ScannerRoleTests
 		// Assert
 		Assert.True(canUse);
 	}
+
+	[Fact]
+	public void CreateAbility_Update_SelectRoom_AndPerformScan_CoverRemainingBranches()
+	{
+		using var context = new RoleTestContext();
+		context.AddCachedRoleSpriteBundle(ExtremeRoleId.Scanner);
+		var prevLayerMask = MockLayerMaskop_ImplicitHelper2.Instance;
+		Mock<MockLayerMaskop_ImplicitHelper2> lmHelper = new();
+		lmHelper.Setup(h => h.Invoke(It.IsAny<int>())).Returns(default(LayerMask));
+		MockLayerMaskop_ImplicitHelper2.Instance = lmHelper.Object;
+		try
+		{
+			var scanner = new ScannerRole();
+			scanner.CreateRoleAllOption();
+			scanner.Initialize();
+			scanner.CreateAbility();
+
+			// Act - Update when not scanning
+			scanner.Update(context.LocalPlayerMock.Object);
+
+			// Act - selectRoom sets selectedRoom & triggers click
+			var selectRoom = typeof(ScannerRole).GetMethod("selectRoom", BindingFlags.NonPublic | BindingFlags.Instance)!;
+			selectRoom.Invoke(scanner, [SystemTypes.Cafeteria]);
+
+			// Act - UseAbility + Update standing still -> scanningText shown
+			typeof(ScannerRole).GetField("selectedRoom", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(scanner, SystemTypes.Cafeteria);
+			context.LocalPlayerMock.Setup(p => p.GetTruePosition()).Returns(new Vector2(1f, 1f));
+			bool used = scanner.UseAbility();
+			scanner.Update(context.LocalPlayerMock.Object);
+
+			// Act - repose performs scan (empty room)
+			context.SetShipStatus(new Mock<ShipStatus>(IntPtr.Zero).Object);
+			var repose = typeof(ScannerRole).GetMethod("repose", BindingFlags.NonPublic | BindingFlags.Instance)!;
+			typeof(ScannerRole).GetField("isScanning", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(scanner, true);
+			typeof(ScannerRole).GetField("selectedRoom", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(scanner, SystemTypes.Cafeteria);
+			repose.Invoke(scanner, null);
+
+			// Act - Update after moving cancels scan
+			typeof(ScannerRole).GetField("isScanning", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(scanner, true);
+			typeof(ScannerRole).GetField("prevPlayerPos", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(scanner, new Vector2(0f, 0f));
+			context.LocalPlayerMock.Setup(p => p.GetTruePosition()).Returns(new Vector2(5f, 0f));
+			scanner.Update(context.LocalPlayerMock.Object);
+
+			scanner.ResetOnMeetingStart();
+			scanner.ResetOnMeetingEnd(null);
+
+			// Assert
+			Assert.NotNull(scanner.Button);
+			Assert.True(used);
+			Assert.False((bool)typeof(ScannerRole).GetField("isScanning", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(scanner)!);
+			Assert.NotEmpty(context.PopUpBodyMock.Object.text);
+		}
+		finally
+		{
+			MockLayerMaskop_ImplicitHelper2.Instance = prevLayerMask!;
+		}
+	}
 }
