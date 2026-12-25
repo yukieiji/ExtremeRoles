@@ -94,7 +94,7 @@
 ## Solo - Liberal（6役職）
 
 - [x] `Dove`
-- [ ] `Leader`
+- [x] `Leader`
 - [ ] `Militant`
 - [ ] `Snatcher`
 - [ ] `SpecialDove`
