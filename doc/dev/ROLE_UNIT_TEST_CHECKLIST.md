@@ -77,7 +77,7 @@
 - [x] `Miner`
 - [x] `Missionary`
 - [x] `Monika`（※ `MonikaAliveWinCheckerTests` / `MonikaLoveTargetMeetingTests` のみ存在）
-- [ ] `Queen`
+- [x] `Queen`
   - [ ] `Servant`
   - [ ] `Knight`
   - [ ] `Pawn`
