@@ -12,7 +12,7 @@
 - [x] `Neet`
 - [x] `Opener`
 - [x] `Photographer`
-- [ ] `Psychic`
+- [x] `Psychic`
 - [ ] `Resurrecter`
 - [ ] `Sheriff`
 - [ ] `SpecialCrew`
