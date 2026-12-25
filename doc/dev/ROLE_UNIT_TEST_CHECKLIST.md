@@ -89,7 +89,7 @@
 - [x] `Yandere`（※ `YandereWinCheckerTests` のみ存在）
   - [ ] `Intimate`
   - [ ] `Surrogator`
-- [ ] `Yoko`
+- [x] `Yoko`
 
 ## Solo - Liberal（6役職）
 
