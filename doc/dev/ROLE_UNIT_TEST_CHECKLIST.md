@@ -13,7 +13,7 @@
 - [x] `Opener`
 - [x] `Photographer`
 - [x] `Psychic`
-- [ ] `Resurrecter`
+- [x] `Resurrecter`
 - [ ] `Sheriff`
 - [ ] `SpecialCrew`
 - [ ] `Summoner`
