@@ -204,6 +204,78 @@ public sealed class WatchdogTests : IDisposable
 		Assert.False(result);
 	}
 
+	[Fact]
+	public void CreateAbility_Update_UseAbilityWithConsole_AndResets_CoverRemainingBranches()
+	{
+		// Arrange
+		var prevOpts = MockGameOptionsManagerget_InstanceHelper.Instance;
+		var prevCam = MockCameraget_mainHelper.Instance;
+		var prevInst6 = MockObjectInstantiateHelper6.Instance;
+		var prevFind = MockObjectFindObjectsOfTypeHelper3.Instance;
+		try
+		{
+			Mock<AmongUs.GameOptions.IGameOptions> opts = new(IntPtr.Zero);
+			opts.Setup(o => o.GetByte(AmongUs.GameOptions.ByteOptionNames.MapId)).Returns((byte)0);
+			Mock<GameOptionsManager> mgr = new(IntPtr.Zero);
+			mgr.SetupGet(m => m.CurrentGameOptions).Returns(opts.Object);
+			Mock<MockGameOptionsManagerget_InstanceHelper> optHelper = new();
+			optHelper.Setup(h => h.Invoke()).Returns(mgr.Object);
+			MockGameOptionsManagerget_InstanceHelper.Instance = optHelper.Object;
+
+			Mock<GameObject> go = new(IntPtr.Zero);
+			go.Setup(g => g.SetActive(It.IsAny<bool>()));
+			go.SetupGet(g => g.name).Returns("SurvConsole");
+			Mock<Transform> tf = new(IntPtr.Zero);
+			tf.SetupProperty(t => t.localPosition);
+			Mock<Camera> cam = new(IntPtr.Zero);
+			cam.SetupGet(c => c.transform).Returns(tf.Object);
+			Mock<MockCameraget_mainHelper> camHelper = new();
+			camHelper.Setup(h => h.Invoke()).Returns(cam.Object);
+			MockCameraget_mainHelper.Instance = camHelper.Object;
+
+			Mock<SystemConsole> console = new(IntPtr.Zero);
+			console.SetupGet(c => c.gameObject).Returns(go.Object);
+			console.SetupGet(c => c.MinigamePrefab).Returns(this.minigameInstanceMock.Object);
+			Mock<MockObjectFindObjectsOfTypeHelper3> findHelper = new();
+			findHelper.Setup(h => h.Invoke<SystemConsole>()).Returns(new Il2CppReferenceArray<SystemConsole>([console.Object]));
+			MockObjectFindObjectsOfTypeHelper3.Instance = findHelper.Object;
+
+			Mock<TextMeshPro> charge = new(IntPtr.Zero);
+			charge.SetupGet(t => t.gameObject).Returns(go.Object);
+			charge.SetupGet(t => t.transform).Returns(tf.Object);
+			charge.SetupProperty(t => t.text);
+			this.context.KillButtonMock.SetupGet(b => b.cooldownTimerText).Returns(charge.Object);
+
+			Mock<MockObjectInstantiateHelper6> inst6 = new();
+			inst6.Setup(h => h.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>(), It.IsAny<bool>()))
+				.Returns((UnityEngine.Object orig, Transform _, bool _) => orig);
+			MockObjectInstantiateHelper6.Instance = inst6.Object;
+
+			Watchdog skeldRole = createInitializedWatchdog();
+			skeldRole.CreateAbility();
+			bool usedWithConsole = skeldRole.UseAbility();
+			skeldRole.Update(this.context.LocalPlayerMock.Object);
+			skeldRole.ResetOnMeetingStart();
+			skeldRole.ResetOnMeetingEnd(null);
+
+			opts.Setup(o => o.GetByte(AmongUs.GameOptions.ByteOptionNames.MapId)).Returns((byte)1);
+			Watchdog miraRole = createInitializedWatchdog();
+			miraRole.CreateAbility();
+
+			// Assert
+			Assert.NotNull(skeldRole.Button);
+			Assert.NotNull(miraRole.Button);
+			Assert.True(usedWithConsole);
+		}
+		finally
+		{
+			MockObjectFindObjectsOfTypeHelper3.Instance = prevFind!;
+			MockObjectInstantiateHelper6.Instance = prevInst6!;
+			MockCameraget_mainHelper.Instance = prevCam!;
+			MockGameOptionsManagerget_InstanceHelper.Instance = prevOpts!;
+		}
+	}
+
 	private static void setMinigameInstance(Minigame? minigame)
 	{
 		Mock<MockMinigameget_InstanceHelper> helper = new();
