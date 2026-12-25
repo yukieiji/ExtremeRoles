@@ -50,7 +50,7 @@
 - [x] `SandWorm`
 - [ ] `Scavenger`
 - [x] `Shooter`
-- [ ] `SlaveDriver`
+- [x] `SlaveDriver`
 - [ ] `Slime`
 - [ ] `Smasher`
 - [ ] `SpecialImpostor`（対象外: 固有オプション・固有ロジックなし、`CreateSpecificOption`/`RoleSpecificInit` が空実装）
