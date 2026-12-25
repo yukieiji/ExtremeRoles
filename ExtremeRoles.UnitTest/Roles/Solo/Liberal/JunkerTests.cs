@@ -68,6 +68,7 @@ public sealed class JunkerTests : IDisposable
 	// このクラスが上書きする静的モック状態のクラス構築時値 (Dispose で復元する)
 	private readonly MockMessageWriterGetHelper? previousMessageWriterGetHelper;
 	private readonly MockMessageReaderGetHelper? previousMessageReaderGetHelper;
+	private readonly MockPlayerControlget_LocalPlayerHelper? previousLocalPlayerHelper;
 	private readonly MockMeetingHudget_InstanceHelper? previousMeetingHudHelper;
 	private readonly MockPhysics2DOverlapCircleAllHelper? previousOverlapCircleAllHelper;
 	private readonly MockObjectInstantiateHelper5? previousInstantiateHelper5;
@@ -86,6 +87,7 @@ public sealed class JunkerTests : IDisposable
 		// 並列実行中の別コレクションのテストを壊すため、Dispose ではこの値へ戻す)
 		this.previousMessageWriterGetHelper = MockMessageWriterGetHelper.Instance;
 		this.previousMessageReaderGetHelper = MockMessageReaderGetHelper.Instance;
+		this.previousLocalPlayerHelper = MockPlayerControlget_LocalPlayerHelper.Instance;
 		this.previousMeetingHudHelper = MockMeetingHudget_InstanceHelper.Instance;
 		this.previousOverlapCircleAllHelper = MockPhysics2DOverlapCircleAllHelper.Instance;
 		this.previousInstantiateHelper5 = MockObjectInstantiateHelper5.Instance;
@@ -116,9 +118,11 @@ public sealed class JunkerTests : IDisposable
 		mockWriterGet.Setup(h => h.Invoke(It.IsAny<SendOption>())).Returns(this.mockWriter.Object);
 		MockMessageWriterGetHelper.Instance = mockWriterGet.Object;
 
+		MockPlayerControlget_LocalPlayerHelper.Instance = null!;
 		this.mockLocalPlayer = MockSetupHelper.SetupPlayerControlMocks();
 		this.mockLocalPlayer.SetupGet(p => p.PlayerId).Returns(localPlayerId);
 		this.mockLocalPlayer.SetupGet(p => p.CanMove).Returns(true);
+		this.mockLocalPlayer.Setup(p => p.GetTruePosition()).Returns(Vector2.zero);
 
 		this.mockLocalPlayerData = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
 		this.mockLocalPlayerData.SetupGet(d => d.PlayerId).Returns(localPlayerId);
@@ -203,6 +207,7 @@ public sealed class JunkerTests : IDisposable
 		// Annihilate: クラス構築時捕捉した静的モック状態を復元する
 		MockMessageWriterGetHelper.Instance = this.previousMessageWriterGetHelper!;
 		MockMessageReaderGetHelper.Instance = this.previousMessageReaderGetHelper!;
+		MockPlayerControlget_LocalPlayerHelper.Instance = this.previousLocalPlayerHelper!;
 		MockMeetingHudget_InstanceHelper.Instance = this.previousMeetingHudHelper!;
 		MockPhysics2DOverlapCircleAllHelper.Instance = this.previousOverlapCircleAllHelper!;
 		MockObjectInstantiateHelper5.Instance = this.previousInstantiateHelper5!;

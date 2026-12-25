@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using AmongUs.GameOptions;
 using ExtremeRoles.Helper;
 using ExtremeRoles.Module.Ability;
@@ -9,6 +10,7 @@ using ExtremeRoles.Module.CustomOption;
 using ExtremeRoles.Module.CustomOption.Factory;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Module.SystemType.Roles;
+using ExtremeRoles.Performance;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.Solo.Crewmate.Delusioner;
@@ -22,13 +24,19 @@ using Xunit;
 namespace ExtremeRoles.UnitTest.Roles.Solo.Crewmate.Delusioner;
 
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
-public class DelusionerRoleTests
+public class DelusionerRoleTests : IDisposable
 {
+	private static readonly FieldInfo playerCacheField = typeof(PlayerCache)
+		.GetField("allPlayerControlCache", BindingFlags.NonPublic | BindingFlags.Static)!;
+
 	private readonly Mock<AmongUsClient> mockClient;
+	private readonly List<PlayerControl> previousPlayerCache = [];
 
 	public DelusionerRoleTests()
 	{
 		MockSetupHelper.SetupUnityCommonMocks();
+		this.previousPlayerCache.AddRange(PlayerCache.AllPlayerControl);
+		((List<PlayerControl>)playerCacheField.GetValue(null)!).Clear();
 		var plugin = MockSetupHelper.SetupMockExtremeRolePlugin();
 		MockSetupHelper.SetupMockConfig(plugin);
 		MockSetupHelper.SetupExtremeSystemTypeManagerMock();
@@ -55,6 +63,13 @@ public class DelusionerRoleTests
 
 		var mockTargetPlayer = new Mock<PlayerControl>(IntPtr.Zero);
 		mockTargetPlayer.SetupGet(p => p.PlayerId).Returns((byte)2);
+		var mockTargetNetTransform = new Mock<CustomNetworkTransform>(IntPtr.Zero);
+		mockTargetPlayer.SetupGet(p => p.NetTransform).Returns(mockTargetNetTransform.Object);
+		var mockLocalNetTransform = new Mock<CustomNetworkTransform>(IntPtr.Zero);
+		localPlayerMock.SetupGet(p => p.NetTransform).Returns(mockLocalNetTransform.Object);
+
+		PlayerCache.AddPlayerControl(localPlayerMock.Object);
+		PlayerCache.AddPlayerControl(mockTargetPlayer.Object);
 
 		var mockAllList = new Mock<Il2CppSystem.Collections.Generic.List<PlayerControl>>(IntPtr.Zero);
 		mockAllList.SetupGet(l => l.Count).Returns(1);
@@ -240,5 +255,12 @@ public class DelusionerRoleTests
 		bool result = role.UseAbility();
 
 		Assert.True(result);
+	}
+
+	public void Dispose()
+	{
+		var cacheList = (List<PlayerControl>)playerCacheField.GetValue(null)!;
+		cacheList.Clear();
+		cacheList.AddRange(this.previousPlayerCache);
 	}
 }
