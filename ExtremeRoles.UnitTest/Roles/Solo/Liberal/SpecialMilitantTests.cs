@@ -24,12 +24,13 @@ public sealed class SpecialMilitantTests : IDisposable
 	}
 
 	[Fact]
-	public void CreateRoleAllOption_AndInitialize_ConfiguresUseVentKillMoneyAndTag()
+	public void RoleSpecificInit_AppliesUseVentAndKillMoneyAndReturnsSmTag()
 	{
 		// Arrange
 		SpecialMilitant role = new();
 		role.CreateRoleAllOption();
 		this.context.SetOptionSelection(role.Loader, SpecialMilitant.SpecialMilitantOption.UseVent, 1);
+		this.context.SetOptionSelection(role.Loader, SpecialMilitant.SpecialMilitantOption.KillMoney, 14);
 
 		// Act
 		role.Initialize();
@@ -38,6 +39,6 @@ public sealed class SpecialMilitantTests : IDisposable
 		// Assert
 		Assert.Equal("Sm", tag);
 		Assert.True(role.UseVent);
-		Assert.Equal(10, role.KillMoney);
+		Assert.Equal(15, role.KillMoney);
 	}
 }
