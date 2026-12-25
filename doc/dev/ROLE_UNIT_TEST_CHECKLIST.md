@@ -82,7 +82,7 @@
   - [ ] `Knight`
   - [ ] `Pawn`
 - [x] `TaskMaster`
-- [ ] `TotoCalcio`
+- [x] `TotoCalcio`
 - [ ] `Tucker`
   - [ ] `Chimera`
 - [ ] `Umbrer`
