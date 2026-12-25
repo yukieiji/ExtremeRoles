@@ -21,15 +21,22 @@ public sealed class ThiefTests : IDisposable
 {
 	private readonly RoleTestContext context;
 	private readonly MockObjectFindObjectsOfTypeHelper3? previousFindObjects;
+	private readonly MockPhysics2DOverlapCircleAllHelper? previousOverlap;
+	private readonly MockPhysicsHelpersAnythingBetweenHelper? previousAnythingBetween;
 
 	public ThiefTests()
 	{
 		this.previousFindObjects = MockObjectFindObjectsOfTypeHelper3.Instance;
+		this.previousOverlap = MockPhysics2DOverlapCircleAllHelper.Instance;
+		this.previousAnythingBetween = MockPhysicsHelpersAnythingBetweenHelper.Instance;
 		this.context = new RoleTestContext();
+		this.context.AddCachedRoleSpriteBundle(ExtremeRoleId.Thief);
 	}
 
 	public void Dispose()
 	{
+		MockPhysicsHelpersAnythingBetweenHelper.Instance = this.previousAnythingBetween!;
+		MockPhysics2DOverlapCircleAllHelper.Instance = this.previousOverlap!;
 		MockObjectFindObjectsOfTypeHelper3.Instance = this.previousFindObjects!;
 		this.context.Dispose();
 	}
@@ -102,5 +109,54 @@ public sealed class ThiefTests : IDisposable
 
 		// Assert
 		Assert.Null(ex);
+	}
+
+	[Fact]
+	public void CreateAbility_IsAbilityUse_UseAbility_CheckAbility_AndCleanUp_CoverBodyBranches()
+	{
+		// Arrange
+		Thief role = new();
+		role.CreateRoleAllOption();
+		role.Initialize();
+		var (_, bodyInfo) = RoleTestContext.CreatePlayerMock(2, "DeadBody", Vector3.zero, true, false);
+		this.context.SetupGameData(this.context.LocalPlayerInfoMock.Object, bodyInfo.Object);
+
+		Mock<DeadBody> deadBody = new(IntPtr.Zero);
+		deadBody.SetupGet(b => b.ParentId).Returns((byte)2);
+		deadBody.SetupGet(b => b.TruePosition).Returns(Vector2.zero);
+		Mock<Collider2D> collider = new(IntPtr.Zero);
+		collider.Setup(c => c.CompareTag("DeadBody")).Returns(true);
+		collider.Setup(c => c.GetComponent<DeadBody>()).Returns(deadBody.Object);
+		Mock<MockPhysics2DOverlapCircleAllHelper> overlap = new();
+		overlap.Setup(h => h.Invoke(It.IsAny<Vector2>(), It.IsAny<float>(), It.IsAny<int>()))
+			.Returns(new Il2CppReferenceArray<Collider2D>([collider.Object]));
+		MockPhysics2DOverlapCircleAllHelper.Instance = overlap.Object;
+		Mock<MockPhysicsHelpersAnythingBetweenHelper> between = new();
+		between.Setup(h => h.Invoke(It.IsAny<Vector2>(), It.IsAny<Vector2>(), It.IsAny<int>(), It.IsAny<bool>()))
+			.Returns(false);
+		MockPhysicsHelpersAnythingBetweenHelper.Instance = between.Object;
+		Mock<MockObjectFindObjectsOfTypeHelper3> findHelper = new();
+		findHelper.Setup(x => x.Invoke<DeadBody>()).Returns(new Il2CppReferenceArray<DeadBody>(IntPtr.Zero));
+		MockObjectFindObjectsOfTypeHelper3.Instance = findHelper.Object;
+
+		// Act
+		role.CreateAbility();
+		bool canUse = role.IsAbilityUse();
+		bool used = role.UseAbility();
+		bool checkMatch = role.CheckAbility();
+		deadBody.SetupGet(b => b.ParentId).Returns((byte)3);
+		bool checkMismatch = role.CheckAbility();
+		role.CleanUp();
+		role.ForceCleanUp();
+		role.ResetOnMeetingStart();
+		role.ResetOnMeetingEnd(null);
+		Thief.AddEffect(2);
+
+		// Assert
+		Assert.NotNull(role.Button);
+		Assert.True(canUse);
+		Assert.True(used);
+		Assert.True(checkMatch);
+		Assert.False(checkMismatch);
 	}
 }
