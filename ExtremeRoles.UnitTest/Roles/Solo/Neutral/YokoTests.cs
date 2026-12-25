@@ -62,7 +62,11 @@ public sealed class YokoTests : IDisposable
 		var (_, otherInfo) = RoleTestContext.CreatePlayerMock(2, "Other", UnityEngine.Vector3.zero, false, false);
 		WinnerContainer winners = new();
 		winners.AddPlusWinner(otherInfo.Object);
-		winners.AddPool(this.context.LocalPlayerInfoMock.Object);
+		Moq.Mock<CachedPlayerData> cachedMock = new(System.IntPtr.Zero);
+		cachedMock.SetupGet(c => c.PlayerName).Returns(this.context.LocalPlayerInfoMock.Object.PlayerName);
+		FieldInfo poolField = typeof(WinnerContainer).GetField("allWinnerPool", BindingFlags.NonPublic | BindingFlags.Instance)!;
+		var pool = (System.Collections.Generic.Dictionary<byte, CachedPlayerData>)poolField.GetValue(winners)!;
+		pool[this.context.LocalPlayerInfoMock.Object.PlayerId] = cachedMock.Object;
 
 		// Act
 		role.ModifiedWinPlayer(this.context.LocalPlayerInfoMock.Object, GameOverReason.CrewmatesByVote, in winners);
