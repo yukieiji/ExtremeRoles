@@ -116,6 +116,64 @@ public sealed class OverLoaderTests : IDisposable
 		Assert.Equal("OverLoaderFullDescription", desc);
 	}
 
+	[Fact]
+	public void CreateAbility_UpdateAwake_AndAsleepDisplayInfo_CoverBranches()
+	{
+		// Arrange
+		setGameOptions(2, 1);
+		OverLoader role = new();
+		role.CreateRoleAllOption();
+		this.context.SetOptionSelection(role.Loader, OverLoader.OverLoaderOption.AwakeImpostorNum, 0);
+		this.context.SetOptionSelection(role.Loader, OverLoader.OverLoaderOption.AwakeKillCount, 1);
+		this.context.AddCachedSprite(ExtremeRoles.Resources.ObjectPath.OverLoaderOverLoad);
+		this.context.AddCachedSprite(ExtremeRoles.Resources.ObjectPath.OverLoaderDownLoad);
+		this.context.SetLobbyMode(false);
+		role.Initialize();
+		role.CreateAbility();
+		ExtremeRoleManager.GameRole[1] = role;
+		this.context.SetupGameData(this.context.LocalPlayerInfoMock.Object);
+		var prevTextColor = MockExtensionsToTextColorHelper.Instance;
+		Mock<MockExtensionsToTextColorHelper> textColor = new();
+		textColor.Setup(h => h.Invoke(It.IsAny<Color>())).Returns("<color=#FF0000>");
+		MockExtensionsToTextColorHelper.Instance = textColor.Object;
+		try
+		{
+			// Act - asleep
+			string asleepName = role.GetColoredRoleName(false);
+			string asleepDesc = role.GetFullDescription();
+			string asleepImportant = role.GetImportantText();
+			string asleepIntro = role.GetIntroDescription();
+			Color asleepColor = role.GetNameColor(false);
+			string fakeOpt = role.GetFakeOptionString();
+			bool useAsleep = role.IsAbilityUse();
+
+			// Act - kill + update awakes
+			var (victim, _) = RoleTestContext.CreatePlayerMock(2, "Victim", Vector3.zero, false, false);
+			role.TryRolePlayerKillTo(this.context.LocalPlayerMock.Object, victim.Object);
+			role.Update(this.context.LocalPlayerMock.Object);
+			bool useAwake = role.IsAbilityUse();
+			role.ResetOnMeetingStart();
+			role.ResetOnMeetingEnd(null);
+			OverLoader.SwitchAbility(99, true);
+
+			// Assert
+			Assert.NotNull(role.Button);
+			Assert.Contains("Impostor", asleepName);
+			Assert.Equal("ImpostorFullDescription", asleepDesc);
+			Assert.NotEmpty(asleepImportant);
+			Assert.NotEmpty(asleepIntro);
+			Assert.Equal(Palette.ImpostorRed, asleepColor);
+			Assert.Equal(string.Empty, fakeOpt);
+			Assert.False(useAsleep);
+			Assert.True(role.IsAwake);
+			Assert.True(useAwake);
+		}
+		finally
+		{
+			MockExtensionsToTextColorHelper.Instance = prevTextColor!;
+		}
+	}
+
 	private static OverLoader createInitialized()
 	{
 		OverLoader role = new();
