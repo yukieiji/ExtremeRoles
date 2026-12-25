@@ -1,14 +1,12 @@
 using System;
 using System.Reflection;
-using System.Runtime.CompilerServices;
+
 using AmongUs.GameOptions;
-using Hazel;
 using MonoMod.RuntimeDetour;
 using Moq;
 using UnityEngine;
 using Xunit;
 
-using ExtremeRoles.GameMode;
 using ExtremeRoles.Module.ExtremeShipStatus;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Roles;
@@ -25,62 +23,46 @@ public sealed class CatPilgrimAbilityHandlerTests : IDisposable
 	private delegate void CleanDeadBodyOrig(byte targetId);
 	private delegate void CleanDeadBodyHook(CleanDeadBodyOrig orig, byte targetId);
 
-	private readonly Mock<PlayerControl> localPlayerMock;
-	private readonly Mock<NetworkedPlayerInfo> localDataMock;
-	private readonly MockPlayerControlget_LocalPlayerHelper? prevLocalPlayerHelper;
-	private readonly Hook cleanDeadBodyHook;
+	private static readonly FieldInfo pendingCleanBodyField = typeof(CatPilgrimAbilityHandler)
+		.GetField("pendingCleanBodyPlayerId", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+	private readonly RoleTestContext context;
+	private readonly MockTimeget_deltaTimeHelper? prevDeltaTimeHelper;
+	private readonly Hook? cleanDeadBodyHook;
 	private int cleanDeadBodyCallCount;
 
 	public CatPilgrimAbilityHandlerTests()
 	{
-		this.prevLocalPlayerHelper = MockPlayerControlget_LocalPlayerHelper.Instance;
+		this.prevDeltaTimeHelper = MockTimeget_deltaTimeHelper.Instance;
+		this.context = new RoleTestContext();
+		try
+		{
+			this.context.EnsureShipState();
+			this.context.KillButtonMock.Setup(b => b.SetDisabled());
+			this.context.SetProgressState(GameProgressSystem.Progress.Task);
 
-		MockSetupHelper.SetupUnityCommonMocks();
-		MockSetupHelper.SetupObjectImplicitHelpers();
-		var plugin = MockSetupHelper.SetupMockExtremeRolePlugin();
-		MockSetupHelper.SetupMockConfig(plugin);
-		MockSetupHelper.SetupExtremeSystemTypeManagerMock();
-		MockSetupHelper.SetupOptionManager();
-		MockSetupHelper.SetupDestroyableSingletonMock<HudManager>();
-
-		ExtremeGameModeManager.Create(GameModes.Normal);
-
-		var shipStateField = typeof(ExtremeRolesPlugin).GetField(
-			"<ShipState>k__BackingField",
-			BindingFlags.NonPublic | BindingFlags.Static);
-		shipStateField?.SetValue(null, new ExtremeShipStatus());
-
-		this.localPlayerMock = MockSetupHelper.SetupPlayerControlMocks();
-		this.localPlayerMock.SetupGet(p => p.PlayerId).Returns((byte)1);
-		this.localPlayerMock.SetupGet(p => p.NetId).Returns(100u);
-		this.localPlayerMock.SetupGet(p => p.CanMove).Returns(true);
-		this.localPlayerMock.SetupProperty(p => p.killTimer);
-
-		this.localDataMock = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
-		this.localDataMock.SetupGet(d => d.PlayerId).Returns((byte)1);
-		this.localDataMock.SetupGet(d => d.IsDead).Returns(false);
-		this.localDataMock.SetupGet(d => d.Disconnected).Returns(false);
-		this.localDataMock.SetupGet(d => d.Object).Returns(this.localPlayerMock.Object);
-		this.localPlayerMock.SetupGet(p => p.Data).Returns(this.localDataMock.Object);
-
-		ExtremeRoleManager.GameRole.Clear();
-
-		var cleanTarget = typeof(RPCOperator).GetMethod(
-			nameof(RPCOperator.CleanDeadBody),
-			BindingFlags.Public | BindingFlags.Static)!;
-		this.cleanDeadBodyHook = new Hook(
-			cleanTarget,
-			new CleanDeadBodyHook((orig, targetId) =>
-			{
-				this.cleanDeadBodyCallCount++;
-			}));
+			MethodInfo cleanTarget = typeof(RPCOperator).GetMethod(
+				nameof(RPCOperator.CleanDeadBody),
+				BindingFlags.Public | BindingFlags.Static)!;
+			this.cleanDeadBodyHook = new Hook(
+				cleanTarget,
+				new CleanDeadBodyHook((orig, targetId) =>
+				{
+					this.cleanDeadBodyCallCount++;
+				}));
+		}
+		catch
+		{
+			Dispose();
+			throw;
+		}
 	}
 
 	public void Dispose()
 	{
-		this.cleanDeadBodyHook.Dispose();
-		ExtremeRoleManager.GameRole.Clear();
-		MockPlayerControlget_LocalPlayerHelper.Instance = this.prevLocalPlayerHelper;
+		this.cleanDeadBodyHook?.Dispose();
+		MockTimeget_deltaTimeHelper.Instance = this.prevDeltaTimeHelper!;
+		this.context.Dispose();
 	}
 
 	private static CatPilgrimConfig createConfig(
@@ -112,7 +94,7 @@ public sealed class CatPilgrimAbilityHandlerTests : IDisposable
 		localRole.CreateRoleAllOption();
 		localRole.Initialize();
 		ExtremeRoleManager.GameRole[(byte)1] = localRole;
-		this.localPlayerMock.Object.killTimer = 25.0f;
+		this.context.LocalPlayerMock.Object.killTimer = 25.0f;
 
 		var config = createConfig(0.5f, 0.0f, 10.0f, 1, false);
 		var status = new CatPilgrimStatusModel(config);
@@ -128,7 +110,7 @@ public sealed class CatPilgrimAbilityHandlerTests : IDisposable
 		handler.OnRevive(revivedMock.Object, catRole);
 
 		// Assert
-		Assert.Equal(CatPilgrimAbilityHandler.ReadyCooldown, this.localPlayerMock.Object.killTimer);
+		Assert.Equal(CatPilgrimAbilityHandler.ReadyCooldown, this.context.LocalPlayerMock.Object.killTimer);
 		Assert.Equal(RevivePhase.Haunting, status.Phase);
 	}
 
@@ -146,7 +128,7 @@ public sealed class CatPilgrimAbilityHandlerTests : IDisposable
 		ExtremeRoleManager.GameRole[(byte)1] = catRole;
 
 		// Act
-		handler.OnRevive(this.localPlayerMock.Object, catRole);
+		handler.OnRevive(this.context.LocalPlayerMock.Object, catRole);
 
 		// Assert
 		Assert.Equal(RevivePhase.Haunting, status.Phase);
@@ -157,7 +139,8 @@ public sealed class CatPilgrimAbilityHandlerTests : IDisposable
 		Assert.True(catRole.HasOtherVision);
 		Assert.Equal(3.0f, catRole.Vision);
 		Assert.False(catRole.IsApplyEnvironmentVision);
-		Assert.True(speedSystem.TryGetSpeed((byte)1, out float speed));
+		bool hasSpeed = speedSystem.TryGetSpeed((byte)1, out float speed);
+		Assert.True(hasSpeed);
 		Assert.Equal(2.0f, speed);
 	}
 
@@ -203,6 +186,33 @@ public sealed class CatPilgrimAbilityHandlerTests : IDisposable
 	}
 
 	[Fact]
+	public void OnPlayerKilled_WhenHauntingAndLocalPlayerKilled_DeactivatesHauntingAndCleansBody()
+	{
+		// Arrange
+		var config = createConfig(0.0f, 0.0f, 10.0f, 1, false);
+		var status = new CatPilgrimStatusModel(config);
+		status.StartWaitingToRevive();
+		status.StartHaunting();
+		var speedSystem = new PlayerSpeedSystem();
+		speedSystem.UpdateSelfSpeed(2.0f);
+		var handler = new CatPilgrimAbilityHandler(status, speedSystem);
+		var catRole = new CatPilgrimRole();
+		catRole.HasOtherKillCool = true;
+		catRole.HasOtherKillRange = true;
+		this.context.SetMeetingHud(null);
+
+		// Act
+		handler.OnPlayerKilled(this.context.LocalPlayerMock.Object, catRole);
+
+		// Assert
+		Assert.Equal(RevivePhase.Consumed, status.Phase);
+		Assert.False(speedSystem.TryGetSpeed((byte)1, out _));
+		Assert.False(catRole.HasOtherKillCool);
+		Assert.False(catRole.HasOtherKillRange);
+		Assert.Equal(1, this.cleanDeadBodyCallCount);
+	}
+
+	[Fact]
 	public void OnPlayerExiled_WhenWaitingToRevive_ConsumesRoleAndClearsSpeed()
 	{
 		// Arrange
@@ -222,7 +232,7 @@ public sealed class CatPilgrimAbilityHandlerTests : IDisposable
 	}
 
 	[Fact]
-	public void TryKillTo_WhenHauntingWithKills_ConsumesKillAndReturnsTrue()
+	public void TryKillTo_WhenHauntingWithMultipleKills_ConsumesKillAndLeavesButtonEnabled()
 	{
 		// Arrange
 		var config = createConfig(0.0f, 0.0f, 10.0f, 2, false);
@@ -238,6 +248,27 @@ public sealed class CatPilgrimAbilityHandlerTests : IDisposable
 		// Assert
 		Assert.True(allowed);
 		Assert.Equal(1, status.RemainingKillCount);
+		this.context.KillButtonMock.Verify(b => b.SetDisabled(), Times.Never);
+	}
+
+	[Fact]
+	public void TryKillTo_WhenLastKillConsumed_DisablesKillButton()
+	{
+		// Arrange
+		var config = createConfig(0.0f, 0.0f, 10.0f, 1, false);
+		var status = new CatPilgrimStatusModel(config);
+		status.StartWaitingToRevive();
+		status.StartHaunting();
+		var speedSystem = new PlayerSpeedSystem();
+		var handler = new CatPilgrimAbilityHandler(status, speedSystem);
+
+		// Act
+		bool allowed = handler.TryKillTo();
+
+		// Assert
+		Assert.True(allowed);
+		Assert.Equal(0, status.RemainingKillCount);
+		this.context.KillButtonMock.Verify(b => b.SetDisabled(), Times.Once);
 	}
 
 	[Fact]
@@ -257,6 +288,38 @@ public sealed class CatPilgrimAbilityHandlerTests : IDisposable
 	}
 
 	[Fact]
+	public void Update_WhenHauntingAndTimerExpires_ConsumesRoleDeactivatesHauntingAndSendsRpcs()
+	{
+		// Arrange
+		Mock<MockTimeget_deltaTimeHelper> deltaMock = new();
+		deltaMock.Setup(x => x.Invoke()).Returns(15.0f);
+		MockTimeget_deltaTimeHelper.Instance = deltaMock.Object;
+
+		var config = createConfig(0.0f, 0.0f, 10.0f, 1, false);
+		var status = new CatPilgrimStatusModel(config);
+		status.StartWaitingToRevive();
+		status.StartHaunting();
+		var speedSystem = new PlayerSpeedSystem();
+		speedSystem.UpdateSelfSpeed(2.0f);
+		var handler = new CatPilgrimAbilityHandler(status, speedSystem);
+		var catRole = new CatPilgrimRole();
+		catRole.HasOtherKillCool = true;
+		catRole.HasOtherKillRange = true;
+		this.context.ResetRpcBuffers();
+
+		// Act
+		handler.Update(this.context.LocalPlayerMock.Object, catRole);
+
+		// Assert
+		Assert.Equal(RevivePhase.Consumed, status.Phase);
+		Assert.False(speedSystem.TryGetSpeed((byte)1, out _));
+		Assert.False(catRole.HasOtherKillCool);
+		Assert.False(catRole.HasOtherKillRange);
+		Assert.Contains((byte)ExtremeShipStatus.PlayerStatus.Dead, this.context.WrittenBytes);
+		Assert.True(this.context.StartRpcCallCount >= 2);
+	}
+
+	[Fact]
 	public void ResetOnMeetingStart_WhenWaitingToRevive_ConsumesRole()
 	{
 		// Arrange
@@ -268,10 +331,52 @@ public sealed class CatPilgrimAbilityHandlerTests : IDisposable
 		var catRole = new CatPilgrimRole();
 
 		// Act
-		handler.ResetOnMeetingStart(this.localPlayerMock.Object, catRole);
+		handler.ResetOnMeetingStart(this.context.LocalPlayerMock.Object, catRole);
 
 		// Assert
 		Assert.Equal(RevivePhase.Consumed, status.Phase);
+	}
+
+	[Fact]
+	public void ResetOnMeetingStart_WhenHauntingAndLocalAlive_SetsPendingCleanBodyAndSendsRpcs()
+	{
+		// Arrange
+		var config = createConfig(0.0f, 0.0f, 10.0f, 1, false);
+		var status = new CatPilgrimStatusModel(config);
+		status.StartWaitingToRevive();
+		status.StartHaunting();
+		var speedSystem = new PlayerSpeedSystem();
+		speedSystem.UpdateSelfSpeed(2.0f);
+		var handler = new CatPilgrimAbilityHandler(status, speedSystem);
+		var catRole = new CatPilgrimRole();
+		this.context.ResetRpcBuffers();
+
+		// Act
+		handler.ResetOnMeetingStart(this.context.LocalPlayerMock.Object, catRole);
+
+		// Assert
+		Assert.Equal(RevivePhase.Consumed, status.Phase);
+		Assert.False(speedSystem.TryGetSpeed((byte)1, out _));
+		Assert.Equal((byte)1, (byte?)pendingCleanBodyField.GetValue(handler));
+		Assert.Contains((byte)ExtremeShipStatus.PlayerStatus.Dead, this.context.WrittenBytes);
+		Assert.True(this.context.StartRpcCallCount >= 1);
+	}
+
+	[Fact]
+	public void ResetOnMeetingEnd_WhenPendingCleanBodySet_ClearsPendingCleanBody()
+	{
+		// Arrange
+		var config = createConfig(0.0f, 0.0f, 10.0f, 1, false);
+		var status = new CatPilgrimStatusModel(config);
+		var speedSystem = new PlayerSpeedSystem();
+		var handler = new CatPilgrimAbilityHandler(status, speedSystem);
+		pendingCleanBodyField.SetValue(handler, (byte)1);
+
+		// Act
+		handler.ResetOnMeetingEnd();
+
+		// Assert
+		Assert.Null(pendingCleanBodyField.GetValue(handler));
 	}
 
 	[Fact]
@@ -288,7 +393,7 @@ public sealed class CatPilgrimAbilityHandlerTests : IDisposable
 		var catRole = new CatPilgrimRole();
 
 		// Act
-		handler.AllReset(this.localPlayerMock.Object, catRole);
+		handler.AllReset(this.context.LocalPlayerMock.Object, catRole);
 
 		// Assert
 		Assert.Equal(RevivePhase.Consumed, status.Phase);
@@ -318,7 +423,8 @@ public sealed class CatPilgrimAbilityHandlerTests : IDisposable
 
 		// Assert
 		Assert.Equal(RevivePhase.Consumed, status.Phase);
-		Assert.True(speedSystem.TryGetSpeed((byte)1, out float speed));
+		bool hasSpeed = speedSystem.TryGetSpeed((byte)1, out float speed);
+		Assert.True(hasSpeed);
 		Assert.Equal(2.0f, speed);
 	}
 
@@ -326,34 +432,18 @@ public sealed class CatPilgrimAbilityHandlerTests : IDisposable
 	public void ResetLocalPlayerCooldowns_WhenLocalPlayerDead_DoesNotModifyKillTimer()
 	{
 		// Arrange
-		this.localDataMock.SetupGet(d => d.IsDead).Returns(true);
+		this.context.LocalPlayerInfoMock.SetupGet(d => d.IsDead).Returns(true);
 		var localRole = new SpecialImpostor();
 		localRole.CreateRoleAllOption();
 		localRole.Initialize();
 		ExtremeRoleManager.GameRole[(byte)1] = localRole;
-		this.localPlayerMock.Object.killTimer = 25.0f;
+		this.context.LocalPlayerMock.Object.killTimer = 25.0f;
 
 		// Act
 		CatPilgrimAbilityHandler.ResetLocalPlayerCooldowns();
 
 		// Assert
-		Assert.Equal(25.0f, this.localPlayerMock.Object.killTimer);
-	}
-
-	[Fact]
-	public void ResetOnMeetingEnd_WhenNoPendingCleanBody_DoesNotThrowOrChangeState()
-	{
-		// Arrange
-		var config = createConfig(0.0f, 0.0f, 10.0f, 1, false);
-		var status = new CatPilgrimStatusModel(config);
-		var speedSystem = new PlayerSpeedSystem();
-		var handler = new CatPilgrimAbilityHandler(status, speedSystem);
-
-		// Act
-		handler.ResetOnMeetingEnd();
-
-		// Assert
-		Assert.Equal(RevivePhase.Ready, status.Phase);
+		Assert.Equal(25.0f, this.context.LocalPlayerMock.Object.killTimer);
 	}
 
 	[Fact]
