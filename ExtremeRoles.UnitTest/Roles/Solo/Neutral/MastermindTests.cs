@@ -502,48 +502,58 @@ public sealed class MastermindTests : IDisposable
 		mockCheckMark.SetupGet(r => r.transform).Returns(mockCheckMarkTransform.Object);
 		mockCheckMark.SetupGet(r => r.gameObject).Returns(mockCheckMarkGameObject.Object);
 
-		var mockInstantiate5 = new Mock<MockObjectInstantiateHelper5>();
-		mockInstantiate5.Setup(x => x.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
-			.Returns(mockCheckMark.Object);
-		MockObjectInstantiateHelper5.Instance = mockInstantiate5.Object;
+		var prevInst5 = MockObjectInstantiateHelper5.Instance;
+		var prevInst10 = MockObjectInstantiateHelper10.Instance;
+		try
+		{
+			var mockInstantiate5 = new Mock<MockObjectInstantiateHelper5>();
+			mockInstantiate5.Setup(x => x.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
+				.Returns(mockCheckMark.Object);
+			MockObjectInstantiateHelper5.Instance = mockInstantiate5.Object;
 
-		var mockInstantiate10 = new Mock<MockObjectInstantiateHelper10>();
-		mockInstantiate10.Setup(x => x.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
-			.Returns(mockCheckMark.Object);
-		MockObjectInstantiateHelper10.Instance = mockInstantiate10.Object;
+			var mockInstantiate10 = new Mock<MockObjectInstantiateHelper10>();
+			mockInstantiate10.Setup(x => x.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
+				.Returns(mockCheckMark.Object);
+			MockObjectInstantiateHelper10.Instance = mockInstantiate10.Object;
 
-		var mockSprite = new Mock<Sprite>(IntPtr.Zero);
-		LruCache<string, Sprite>.Add($"{ObjectPath.CaptainSpecialVoteCheck}115", mockSprite.Object);
+			var mockSprite = new Mock<Sprite>(IntPtr.Zero);
+			LruCache<string, Sprite>.Add($"{ObjectPath.CaptainSpecialVoteCheck}115", mockSprite.Object);
 
-		var mockArea = new Mock<PlayerVoteArea>(IntPtr.Zero);
-		mockArea.SetupGet(a => a.PlayerId).Returns(targetPlayerId);
-		mockArea.SetupGet(a => a.Background).Returns(mockBackground.Object);
-		mockArea.SetupGet(a => a.LevelNumberText).Returns(mockLevelText.Object);
+			var mockArea = new Mock<PlayerVoteArea>(IntPtr.Zero);
+			mockArea.SetupGet(a => a.PlayerId).Returns(targetPlayerId);
+			mockArea.SetupGet(a => a.Background).Returns(mockBackground.Object);
+			mockArea.SetupGet(a => a.LevelNumberText).Returns(mockLevelText.Object);
 
-		var rolePlayer = CreateMockNetworkedPlayerInfo(rolePlayerId);
-		var collector = new VoteInfoCollector();
+			var rolePlayer = CreateMockNetworkedPlayerInfo(rolePlayerId);
+			var collector = new VoteInfoCollector();
 
-		this.mockClient.Invocations.Clear();
-		this.mockWriter.Invocations.Clear();
+			this.mockClient.Invocations.Clear();
+			this.mockWriter.Invocations.Clear();
 
-		// Act
-		Action action = mastermind.CreateAbilityAction(mockArea.Object);
-		action();
-		var moddedVotes = new List<VoteInfo>(mastermind.GetModdedVoteInfo(collector, rolePlayer));
+			// Act
+			Action action = mastermind.CreateAbilityAction(mockArea.Object);
+			action();
+			var moddedVotes = new List<VoteInfo>(mastermind.GetModdedVoteInfo(collector, rolePlayer));
 
-		// Assert
-		this.mockClient.Verify(
-			c => c.StartRpcImmediately(
-				It.IsAny<uint>(),
-				(byte)RPCOperator.Command.MastermindAbility,
-				SendOption.Reliable,
-				-1),
-			Times.Once);
-		this.mockWriter.Verify(w => w.Write(rolePlayerId), Times.Once);
-		this.mockWriter.Verify(w => w.Write(targetPlayerId), Times.Once);
-		this.mockWriter.Verify(w => w.WritePacked(expectedVoteNum), Times.Once);
-		Assert.Single(moddedVotes);
-		Assert.Equal(new VoteInfo(rolePlayerId, targetPlayerId, expectedVoteNum), moddedVotes[0]);
+			// Assert
+			this.mockClient.Verify(
+				c => c.StartRpcImmediately(
+					It.IsAny<uint>(),
+					(byte)RPCOperator.Command.MastermindAbility,
+					SendOption.Reliable,
+					-1),
+				Times.Once);
+			this.mockWriter.Verify(w => w.Write(rolePlayerId), Times.Once);
+			this.mockWriter.Verify(w => w.Write(targetPlayerId), Times.Once);
+			this.mockWriter.Verify(w => w.WritePacked(expectedVoteNum), Times.Once);
+			Assert.Single(moddedVotes);
+			Assert.Equal(new VoteInfo(rolePlayerId, targetPlayerId, expectedVoteNum), moddedVotes[0]);
+		}
+		finally
+		{
+			MockObjectInstantiateHelper5.Instance = prevInst5!;
+			MockObjectInstantiateHelper10.Instance = prevInst10!;
+		}
 	}
 
 	[Fact]
@@ -614,5 +624,156 @@ public sealed class MastermindTests : IDisposable
 
 		// Assert
 		Assert.Equal(RoleGameOverReason.MastermindDeathGame, (RoleGameOverReason)ExtremeRolesPlugin.ShipState.EndReason);
+	}
+
+	[Fact]
+	public void Update_MeetingUi_InfiniteTasks_AndSeeColorFallback_CoverRemainingBranches()
+	{
+		// Arrange
+		var prevMeeting = MockMeetingHudget_InstanceHelper.Instance;
+		var prevShip = MockShipStatusget_InstanceHelper.Instance;
+		var prevOpts = MockGameOptionsManagerget_InstanceHelper.Instance;
+		var prevHud = MockDestroyableSingletonget_InstanceHelper<HudManager>.Instance;
+		var prevInst5 = MockObjectInstantiateHelper5.Instance;
+		var prevTime = MockTimeget_deltaTimeHelper.Instance;
+		try
+		{
+			var opts = new Mock<IGameOptions>(IntPtr.Zero);
+			opts.Setup(o => o.GetInt(Int32OptionNames.NumShortTasks)).Returns(1);
+			opts.Setup(o => o.GetInt(Int32OptionNames.NumCommonTasks)).Returns(1);
+			opts.Setup(o => o.GetInt(Int32OptionNames.NumLongTasks)).Returns(1);
+			var optsMgr = new Mock<GameOptionsManager>(IntPtr.Zero);
+			optsMgr.SetupGet(m => m.CurrentGameOptions).Returns(opts.Object);
+			var optsHelper = new Mock<MockGameOptionsManagerget_InstanceHelper>();
+			optsHelper.Setup(h => h.Invoke()).Returns(optsMgr.Object);
+			MockGameOptionsManagerget_InstanceHelper.Instance = optsHelper.Object;
+
+			var taskPrefab = new Mock<NormalPlayerTask>(IntPtr.Zero);
+			taskPrefab.SetupGet(t => t.Index).Returns(1);
+			var taskArr = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<NormalPlayerTask>([taskPrefab.Object]);
+			var ship = new Mock<ShipStatus>(IntPtr.Zero);
+			ship.SetupGet(s => s.ShortTasks).Returns(taskArr);
+			ship.SetupGet(s => s.CommonTasks).Returns(taskArr);
+			ship.SetupGet(s => s.LongTasks).Returns(taskArr);
+			var shipHelper = new Mock<MockShipStatusget_InstanceHelper>();
+			shipHelper.Setup(h => h.Invoke()).Returns(ship.Object);
+			MockShipStatusget_InstanceHelper.Instance = shipHelper.Object;
+
+			var go = new Mock<GameObject>(IntPtr.Zero);
+			go.Setup(g => g.SetActive(It.IsAny<bool>()));
+			var tf = new Mock<Transform>(IntPtr.Zero);
+			tf.SetupProperty(t => t.localPosition);
+			tf.SetupProperty(t => t.localScale);
+			tf.SetupProperty(t => t.position);
+			var text = new Mock<TextMeshPro>(IntPtr.Zero);
+			text.SetupGet(t => t.gameObject).Returns(go.Object);
+			text.SetupGet(t => t.transform).Returns(tf.Object);
+			text.SetupProperty(t => t.alignment);
+			text.SetupProperty(t => t.color);
+			text.SetupProperty(t => t.text);
+			var panel = new Mock<TaskPanelBehaviour>(IntPtr.Zero);
+			panel.SetupGet(p => p.taskText).Returns(text.Object);
+			var hud = MockSetupHelper.SetupDestroyableSingletonMock<HudManager>();
+			hud.SetupGet(h => h.TaskPanel).Returns(panel.Object);
+			var inst5 = new Mock<MockObjectInstantiateHelper5>();
+			inst5.Setup(h => h.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
+				.Returns((UnityEngine.Object orig, Transform _) => orig);
+			MockObjectInstantiateHelper5.Instance = inst5.Object;
+			LruCache<string, Sprite>.Add($"{ObjectPath.CaptainSpecialVote}115", new Mock<Sprite>(IntPtr.Zero).Object);
+
+			var mastermind = new Mastermind();
+			mastermind.CreateRoleAllOption();
+			if (mastermind.Loader.TryGet(Mastermind.MastermindOption.CanSeeImpostor, out var seeImp) && seeImp != null)
+			{
+				seeImp.Selection = 0;
+			}
+			if (mastermind.Loader.TryGet(Mastermind.MastermindOption.CanSeeNeutral, out var seeNeu) && seeNeu != null)
+			{
+				seeNeu.Selection = 0;
+			}
+			if (mastermind.Loader.TryGet(Mastermind.MastermindOption.CanSeeLiberal, out var seeLib) && seeLib != null)
+			{
+				seeLib.Selection = 0;
+			}
+			if (mastermind.Loader.TryGet(Mastermind.MastermindOption.TaskAddProgressThreshold, out var thresh) && thresh != null)
+			{
+				thresh.Selection = 0;
+			}
+			mastermind.Initialize();
+			ExtremeRoleManager.GameRole[1] = mastermind;
+
+			// Act - meeting UI & properties
+			var meeting = new Mock<MeetingHud>(IntPtr.Zero);
+			meeting.SetupGet(m => m.transform).Returns(tf.Object);
+			var meetingHelper = new Mock<MockMeetingHudget_InstanceHelper>();
+			meetingHelper.Setup(h => h.Invoke()).Returns(meeting.Object);
+			MockMeetingHudget_InstanceHelper.Instance = meetingHelper.Object;
+			var prevInst10 = MockObjectInstantiateHelper10.Instance;
+			var inst10 = new Mock<MockObjectInstantiateHelper10>();
+			inst10.Setup(h => h.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
+				.Returns((UnityEngine.Object orig, Transform _) => orig);
+			MockObjectInstantiateHelper10.Instance = inst10.Object;
+			try
+			{
+				mastermind.Update(this.mockLocalPlayer.Object);
+			}
+			finally
+			{
+				MockObjectInstantiateHelper10.Instance = prevInst10!;
+			}
+			// Act - trigger infinite task replacement
+			ChargeVotesViaCompletedTasks(mastermind, 1, 1);
+
+			// Act - updateShowIcon with visible & hidden icons
+			var poolGo = new Mock<GameObject>(IntPtr.Zero);
+			poolGo.Setup(g => g.SetActive(It.IsAny<bool>()));
+			var poolTf = new Mock<Transform>(IntPtr.Zero);
+			poolTf.SetupProperty(t => t.localScale);
+			var poolMock = new Mock<PoolablePlayer>(IntPtr.Zero);
+			poolMock.SetupGet(p => p.gameObject).Returns(poolGo.Object);
+			poolMock.SetupGet(p => p.transform).Returns(poolTf.Object);
+			ExtremeRoleManager.GameRole[2] = new SpecialCrew();
+			var iconsField = typeof(Mastermind).GetField("playerIcons", BindingFlags.NonPublic | BindingFlags.Instance)!;
+			iconsField.SetValue(mastermind, new Dictionary<byte, PoolablePlayer> { [2] = poolMock.Object });
+			mastermind.IntroBeginSetUp();
+			mastermind.ResetOnMeetingStart();
+			mastermind.ResetOnMeetingEnd(null);
+
+			// Act - see color fallback
+			Color fallback = mastermind.GetTargetRoleSeeColor(new SpecialImpostor(), 2);
+
+			// Act - ModifiedWinPlayer with > 3 alive players does not override
+			var pList = new List<NetworkedPlayerInfo>();
+			for (byte i = 1; i <= 4; i++)
+			{
+				var pi = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
+				pi.SetupGet(p => p.PlayerId).Returns(i);
+				pi.SetupGet(p => p.IsDead).Returns(false);
+				pi.SetupGet(p => p.Disconnected).Returns(false);
+				pi.SetupGet(p => p.Object).Returns(this.mockLocalPlayer.Object);
+				pList.Add(pi.Object);
+			}
+			var gd = MockSetupHelper.SetupGameDataMock();
+			gd.SetupGet(g => g.AllPlayers).Returns(RoleTestContext.CreateIl2CppListMock(pList.ToArray()).Object);
+			var winners = new WinnerContainer();
+			winners.AddPlusWinner(pList[0]);
+			mastermind.ModifiedWinPlayer(pList[0], GameOverReason.CrewmatesByVote, winners);
+
+			// Assert
+			Assert.Equal((int)IRoleVoteModifier.ModOrder.MastermindSpecialVote, mastermind.Order);
+			Assert.NotNull(mastermind.AbilityImage);
+			Assert.NotEmpty(text.Object.text);
+			Assert.Equal(Palette.White, fallback);
+			Assert.Single(winners.PlusedWinner);
+		}
+		finally
+		{
+			MockTimeget_deltaTimeHelper.Instance = prevTime!;
+			MockObjectInstantiateHelper5.Instance = prevInst5!;
+			MockDestroyableSingletonget_InstanceHelper<HudManager>.Instance = prevHud!;
+			MockGameOptionsManagerget_InstanceHelper.Instance = prevOpts!;
+			MockShipStatusget_InstanceHelper.Instance = prevShip!;
+			MockMeetingHudget_InstanceHelper.Instance = prevMeeting!;
+		}
 	}
 }
