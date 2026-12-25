@@ -178,6 +178,58 @@ public sealed class SummonerTests : IDisposable
 		Assert.IsType<ArgumentException>(ex);
 	}
 
+	[Fact]
+	public void PrivateMarkingSummon_AndRpcOpsEdgeCases_CoverBranches()
+	{
+		// Arrange
+		Summoner role = createInitialized();
+		var (p2, p2Info) = RoleTestContext.CreatePlayerMock(2, "Target", Vector3.zero, false, false);
+		Mock<CustomNetworkTransform> nt = new(IntPtr.Zero);
+		p2.SetupGet(p => p.NetTransform).Returns(nt.Object);
+		this.context.LocalPlayerMock.SetupGet(p => p.NetTransform).Returns(nt.Object);
+		ExtremeRoleManager.GameRole[1] = role;
+		ExtremeRoleManager.GameRole[2] = new SpecialCrew();
+		this.context.SetupGameData(this.context.LocalPlayerInfoMock.Object, p2Info.Object);
+		this.context.SetAllPlayerControls(this.context.LocalPlayerMock.Object, p2.Object);
+		this.context.SetShipStatus(new Mock<ShipStatus>(IntPtr.Zero).Object);
+
+		MethodInfo isUseMarking = typeof(Summoner).GetMethod("isUseMarking", BindingFlags.NonPublic | BindingFlags.Instance)!;
+		MethodInfo isUseSummon = typeof(Summoner).GetMethod("isUseSummon", BindingFlags.NonPublic | BindingFlags.Instance)!;
+		MethodInfo marking = typeof(Summoner).GetMethod("marking", BindingFlags.NonPublic | BindingFlags.Instance)!;
+		MethodInfo summon = typeof(Summoner).GetMethod("summon", BindingFlags.NonPublic | BindingFlags.Instance)!;
+		FieldInfo summonTargetField = typeof(Summoner).GetField("summonTarget", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+		// Act
+		bool markOk = (bool)isUseMarking.Invoke(role, null)!;
+		bool summonBefore = (bool)isUseSummon.Invoke(role, null)!;
+		bool markWithoutBtn = (bool)marking.Invoke(role, null)!;
+		bool summonWithoutTarget = (bool)summon.Invoke(role, null)!;
+
+		summonTargetField.SetValue(role, p2.Object);
+		bool markSameTarget = (bool)isUseMarking.Invoke(role, null)!;
+		bool summonReady = (bool)isUseSummon.Invoke(role, null)!;
+		p2.SetupGet(p => p.inVent).Returns(true);
+		bool summonInVent = (bool)summon.Invoke(role, null)!;
+		p2.SetupGet(p => p.inVent).Returns(false);
+		this.context.ResetRpcBuffers();
+		bool summonOk = (bool)summon.Invoke(role, null)!;
+		Summoner.RpcOps(99, 2, 0f, 0f, false);
+		Summoner.RpcOps(1, 99, 0f, 0f, false);
+		role.ResetOnMeetingStart();
+
+		// Assert
+		Assert.True(markOk);
+		Assert.False(summonBefore);
+		Assert.False(markWithoutBtn);
+		Assert.False(summonWithoutTarget);
+		Assert.False(markSameTarget);
+		Assert.True(summonReady);
+		Assert.False(summonInVent);
+		Assert.True(summonOk);
+		Assert.Equal(string.Empty, role.GetFakeOptionString());
+		Assert.True(this.context.StartRpcCallCount >= 1);
+	}
+
 	private static Summoner createInitialized()
 	{
 		Summoner role = new();
