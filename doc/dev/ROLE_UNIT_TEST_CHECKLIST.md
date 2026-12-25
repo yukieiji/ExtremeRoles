@@ -122,7 +122,7 @@
   - [ ] `Wisp`（GhostRole）
 - [x] `Lover`（※ `LoverWinCheckerTests` + `LoverManager` テスト）
 - [x] `Mover`
-- [ ] `Sharer`
+- [x] `Sharer`
 - [ ] `Skater`
 - [ ] `Supporter`
 - [ ] `Traitor`
