@@ -343,7 +343,7 @@ public sealed class HeroAcademiaTests : IDisposable
 		Assert.Equal(Vigilante.VigilanteCondition.NewEnemyNeutralForTheShip, vig.Condition);
 	}
 
-	[Fact(Skip = "Known production bug: HeroAcademiaRole.UpdateVigilante counts crewNum/impNum inside the same loop as Vigilante.SetCondition (ExtremeRoles/Roles/Combination/HeroAcademia/HeroAcademia.cs:270-322), so Vigilante placed before other players receives incomplete counts.")]
+	[Fact]
 	public void UpdateVigilante_WhenVigilanteAppearsBeforeOtherPlayers_StillUsesFullCounts()
 	{
 		// Arrange
@@ -669,7 +669,7 @@ public sealed class HeroAcademiaTests : IDisposable
 		Assert.False(isActive);
 	}
 
-	[Fact(Skip = "Known production bug: HeroAcademiaRole.RpcUpdateVigilante writes Command.UpdateHero instead of Command.UpdateVigilante (ExtremeRoles/Roles/Combination/HeroAcademia/HeroAcademia.cs:264).")]
+	[Fact]
 	public void HeroAcademiaRole_RpcUpdateVigilante_SendsUpdateVigilanteCommandByte()
 	{
 		// Arrange

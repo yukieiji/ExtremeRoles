@@ -158,7 +158,7 @@
 - [x] `Barter` — `Manager` `100.0% / 100.0%`, `Role` `87.3% / 71.4%`
 - [x] `Buddy` — `Manager` `100.0% / 100.0%`, `Role` `84.4% / 69.1%`
 - [x] `Guesser` — `Manager` `100.0% / 100.0%`, `Role` `98.5% / 85.4%`, `GuesserCombRoleProvider` `97.9% / 93.8%`
-- [x] `HeroAcademia` — `Role` `89.4% / 79.6%`（※ `UpdateVigilante` ループ内カウント不具合あり）
+- [x] `HeroAcademia` — `Role` `89.4% / 79.6%`
   - [x] `Hero` — `89.0% / 76.3%`（`Handler` `100.0% / 83.3%`）
   - [x] `Villain` — `94.4% / 80.8%`（`Handler` `100.0% / 75.0%`）
   - [x] `Vigilante` — `76.4% / 48.4%`（`Handler` `100.0% / 50.0%`）
@@ -211,7 +211,7 @@
 
 ## 既知の本番コード不具合（未修正・報告のみ）
 
-1. **`HeroAcademia.UpdateVigilante`**（[HeroAcademia.cs](../../ExtremeRoles/Roles/Combination/HeroAcademia/HeroAcademia.cs)）
+1. ~~**`HeroAcademia.UpdateVigilante`**（[HeroAcademia.cs](../../ExtremeRoles/Roles/Combination/HeroAcademia/HeroAcademia.cs)）~~（修正済）
    - 判定ループ内で `crewNum` / `impNum` を加算しながら同じループ内で `Vigilante` 条件を判定している。
    - 影響: プレイヤー走査順によって判定結果がぶれる可能性がある。
 2. ~~**`Psychic`**（[Psychic.cs](../../ExtremeRoles/Roles/Solo/Crewmate/Psychic.cs)）~~（未使用コードごと削除済）
@@ -234,7 +234,7 @@
 7. ~~**`Smasher.UseAbility`**（[Smasher.cs](../../ExtremeRoles/Roles/Solo/Impostor/Smasher.cs) 70〜100 行目付近）~~（修正済: `b95672ab2`）
    - `KillResult.BlockedToBodyguard` 分岐が `this.prevKillCool = PlayerControl.LocalPlayer.killTimer;` の代入より前に `featKillPenalty(killer)` を呼ぶ。
    - 影響: 初回は `prevKillCool == 0f`、2 回目以降は前回成功時の古い `prevKillCool` で `killer.killTimer` が上書きされる。
-8. **`HeroAcademiaRole.RpcUpdateVigilante`**（[HeroAcademia.cs](../../ExtremeRoles/Roles/Combination/HeroAcademia/HeroAcademia.cs) 268〜279 行目付近）
+8. ~~**`HeroAcademiaRole.RpcUpdateVigilante`**（[HeroAcademia.cs](../../ExtremeRoles/Roles/Combination/HeroAcademia/HeroAcademia.cs) 268〜279 行目付近）~~（修正済）
    - `Command.UpdateVigilante` を送るべき箇所で `caller.WriteByte((byte)Command.UpdateHero);` を書き込んでいる。
    - 影響: リモートクライアント側で `UpdateVigilante` ではなく `UpdateHero` として処理される。
 9. ~~**`DeepOne.ModifiedVote` / `GetModdedVoteInfo`**（[DeepOne.cs](../../ExtremeRoles/Roles/Solo/Neutral/DeepOne.cs) 212〜235 行目付近）~~（修正済）
