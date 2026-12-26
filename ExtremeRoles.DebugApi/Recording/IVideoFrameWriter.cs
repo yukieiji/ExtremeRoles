@@ -6,7 +6,7 @@ namespace ExtremeRoles.DebugApi.Recording;
 
 internal interface IVideoFrameWriter : IDisposable
 {
-	void WriteFrame(byte[] rgbaPixels);
+	void WriteFrame(byte[] rgbaPixels, int length);
 	void FinalizeVideo();
 }
 

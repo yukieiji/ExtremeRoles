@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Threading;
@@ -18,7 +19,8 @@ internal interface IScreenRecordingController : IDisposable
 	RecordingControlResult Toggle(string? directoryOverride);
 	bool ShouldCaptureFrame(double nowSeconds);
 	bool TryGetTargetResolution(out int width, out int height);
-	void EnqueueCapturedFrame(byte[] rgbaPixels, int width, int height);
+	byte[] RentFrameBuffer(int byteLength);
+	void EnqueueCapturedFrame(byte[] rentedBuffer, int byteLength, int width, int height);
 }
 
 internal sealed class ScreenRecordingController(
@@ -28,9 +30,9 @@ internal sealed class ScreenRecordingController(
 	IDebugApiLogger logger) : IScreenRecordingController
 {
 	public const int DefaultFps = 20;
-	public const int MaxQueuedFrames = 30;
+	public const int MaxQueuedFrames = 4;
 
-	private readonly record struct CapturedFrame(byte[] Pixels, int Width, int Height);
+	private readonly record struct CapturedFrame(byte[] Buffer, int ByteLength, int Width, int Height);
 
 	private sealed class RecordingSession
 	{
@@ -69,10 +71,11 @@ internal sealed class ScreenRecordingController(
 			this.WorkerThread.Start();
 		}
 
-		public bool TryEnqueue(byte[] rgbaPixels, int frameWidth, int frameHeight)
+		public bool TryEnqueue(byte[] rentedBuffer, int byteLength, int frameWidth, int frameHeight)
 		{
 			if (this.HasFailed || this.Queue.IsAddingCompleted)
 			{
+				ArrayPool<byte>.Shared.Return(rentedBuffer);
 				return false;
 			}
 
@@ -84,16 +87,18 @@ internal sealed class ScreenRecordingController(
 
 			try
 			{
-				if (this.Queue.TryAdd(new CapturedFrame(rgbaPixels, frameWidth, frameHeight)))
+				if (this.Queue.TryAdd(new CapturedFrame(rentedBuffer, byteLength, frameWidth, frameHeight)))
 				{
 					return true;
 				}
 			}
 			catch (InvalidOperationException)
 			{
+				ArrayPool<byte>.Shared.Return(rentedBuffer);
 				return false;
 			}
 
+			ArrayPool<byte>.Shared.Return(rentedBuffer);
 			Interlocked.Increment(ref this.droppedFrames);
 			return false;
 		}
@@ -103,7 +108,16 @@ internal sealed class ScreenRecordingController(
 			this.Queue.CompleteAdding();
 			this.WorkerThread.Join(TimeSpan.FromSeconds(15));
 			this.Stopwatch.Stop();
+			this.returnRemainingBuffers();
 			this.Queue.Dispose();
+		}
+
+		private void returnRemainingBuffers()
+		{
+			while (this.Queue.TryTake(out CapturedFrame remaining))
+			{
+				ArrayPool<byte>.Shared.Return(remaining.Buffer);
+			}
 		}
 
 		private void runWorker(
@@ -115,13 +129,20 @@ internal sealed class ScreenRecordingController(
 			{
 				foreach (CapturedFrame frame in this.Queue.GetConsumingEnumerable())
 				{
-					if (writer is null)
+					try
 					{
-						writer = writerFactory.Create(this.OutputPath, frame.Width, frame.Height, DefaultFps);
-					}
+						if (writer is null)
+						{
+							writer = writerFactory.Create(this.OutputPath, frame.Width, frame.Height, DefaultFps);
+						}
 
-					writer.WriteFrame(frame.Pixels);
-					Interlocked.Increment(ref this.framesWritten);
+						writer.WriteFrame(frame.Buffer, frame.ByteLength);
+						Interlocked.Increment(ref this.framesWritten);
+					}
+					finally
+					{
+						ArrayPool<byte>.Shared.Return(frame.Buffer);
+					}
 				}
 
 				if (writer is not null)
@@ -133,6 +154,7 @@ internal sealed class ScreenRecordingController(
 			{
 				Volatile.Write(ref this.error, ex.Message);
 				Interlocked.Exchange(ref this.failed, 1);
+				this.returnRemainingBuffers();
 				logger.LogError($"Screen recording worker failed: {ex.Message}");
 			}
 			finally
@@ -331,10 +353,16 @@ internal sealed class ScreenRecordingController(
 		}
 	}
 
-	public void EnqueueCapturedFrame(byte[] rgbaPixels, int width, int height)
+	public byte[] RentFrameBuffer(int byteLength)
 	{
-		if (rgbaPixels.Length == 0 || width <= 0 || height <= 0)
+		return ArrayPool<byte>.Shared.Rent(byteLength);
+	}
+
+	public void EnqueueCapturedFrame(byte[] rentedBuffer, int byteLength, int width, int height)
+	{
+		if (byteLength <= 0 || rentedBuffer.Length < byteLength || width <= 0 || height <= 0)
 		{
+			ArrayPool<byte>.Shared.Return(rentedBuffer);
 			return;
 		}
 
@@ -346,10 +374,11 @@ internal sealed class ScreenRecordingController(
 
 		if (session is null)
 		{
+			ArrayPool<byte>.Shared.Return(rentedBuffer);
 			return;
 		}
 
-		session.TryEnqueue(rgbaPixels, width, height);
+		session.TryEnqueue(rentedBuffer, byteLength, width, height);
 	}
 
 	public void Dispose()

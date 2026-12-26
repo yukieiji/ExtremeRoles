@@ -66,8 +66,8 @@ public sealed class ScreenRecordingControllerTests
 
 		// Act
 		RecordingControlResult startResult = controller.Start(null);
-		controller.EnqueueCapturedFrame([1, 2, 3, 4], 640, 360);
-		controller.EnqueueCapturedFrame([5, 6, 7, 8], 640, 360);
+		controller.EnqueueCapturedFrame(controller.RentFrameBuffer(4), 4, 640, 360);
+		controller.EnqueueCapturedFrame(controller.RentFrameBuffer(4), 4, 640, 360);
 		RecordingControlResult stopResult = controller.Stop();
 
 		// Assert
@@ -77,7 +77,7 @@ public sealed class ScreenRecordingControllerTests
 		Assert.Equal(2, stopResult.Status.FramesWritten);
 		Assert.Equal(640, stopResult.Status.Width);
 		Assert.Equal(360, stopResult.Status.Height);
-		writerMock.Verify(x => x.WriteFrame(It.IsAny<byte[]>()), Times.Exactly(2));
+		writerMock.Verify(x => x.WriteFrame(It.IsAny<byte[]>(), 4), Times.Exactly(2));
 		writerMock.Verify(x => x.FinalizeVideo(), Times.Once);
 		writerMock.Verify(x => x.Dispose(), Times.Once);
 	}
@@ -228,7 +228,7 @@ public sealed class ScreenRecordingControllerTests
 
 		// Act
 		controller.Start(null);
-		controller.EnqueueCapturedFrame([1, 2, 3, 4], 640, 360);
+		controller.EnqueueCapturedFrame(controller.RentFrameBuffer(4), 4, 640, 360);
 		bool signaled = workerFailed.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 		RecordingStatusSnapshot status = controller.GetStatus();
 
@@ -264,7 +264,7 @@ public sealed class ScreenRecordingControllerTests
 		// Act
 		controller.Start(null);
 		bool beforeFrame = controller.TryGetTargetResolution(out int w1, out int h1);
-		controller.EnqueueCapturedFrame([1, 2, 3, 4], 1280, 720);
+		controller.EnqueueCapturedFrame(controller.RentFrameBuffer(4), 4, 1280, 720);
 		bool afterFrame = controller.TryGetTargetResolution(out int w2, out int h2);
 
 		// Assert

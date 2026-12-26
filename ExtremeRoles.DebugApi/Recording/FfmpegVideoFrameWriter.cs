@@ -91,7 +91,7 @@ internal sealed class FfmpegVideoFrameWriter : IVideoFrameWriter
 		this.stdinStream = proc.StandardInput.BaseStream;
 	}
 
-	public void WriteFrame(byte[] rgbaPixels)
+	public void WriteFrame(byte[] rgbaPixels, int length)
 	{
 		if (this.disposed || this.finalized)
 		{
@@ -104,7 +104,7 @@ internal sealed class FfmpegVideoFrameWriter : IVideoFrameWriter
 				$"ffmpeg exited unexpectedly (code={this.process.ExitCode}): {this.getStderrSummary()}");
 		}
 
-		this.stdinStream.Write(rgbaPixels, 0, rgbaPixels.Length);
+		this.stdinStream.Write(rgbaPixels, 0, length);
 	}
 
 	public void FinalizeVideo()

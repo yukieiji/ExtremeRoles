@@ -10,7 +10,21 @@ namespace ExtremeRoles.DebugApi.Recording;
 internal sealed class SystemRecordPathEnvironment : IRecordPathEnvironment
 {
 	public DateTime Now => DateTime.Now;
-	public int Port => ApiServer.Port;
+
+	public int Port
+	{
+		get
+		{
+#if DEBUG
+			string? envPort = Environment.GetEnvironmentVariable("EXR_API_PORT");
+			if (!string.IsNullOrWhiteSpace(envPort) && int.TryParse(envPort, out int parsedPort) && parsedPort > 0)
+			{
+				return parsedPort;
+			}
+#endif
+			return ApiServer.Port;
+		}
+	}
 
 	public bool FileExists(string path)
 	{

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Runtime.InteropServices;
 
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using Il2CppInterop.Runtime.Attributes;
@@ -105,13 +106,11 @@ internal sealed class DebugApiScreenRecorderBehaviour : MonoBehaviour
 				&& (targetWidth != screenWidth || targetHeight != screenHeight))
 			{
 				this.captureTexture.Apply(false, false);
-				byte[] resizedBytes = this.readResizedBytes(this.captureTexture, targetWidth, targetHeight);
-				this.Controller.EnqueueCapturedFrame(resizedBytes, targetWidth, targetHeight);
+				this.copyResizedTextureToPooledBuffer(this.captureTexture, targetWidth, targetHeight);
 				return;
 			}
 
-			byte[] rawPixels = this.captureTexture.GetRawTextureData();
-			this.Controller.EnqueueCapturedFrame(rawPixels, screenWidth, screenHeight);
+			this.copyTextureToPooledBuffer(this.captureTexture, screenWidth, screenHeight);
 		}
 		catch (Exception ex)
 		{
@@ -138,7 +137,7 @@ internal sealed class DebugApiScreenRecorderBehaviour : MonoBehaviour
 	}
 
 	[HideFromIl2Cpp]
-	private byte[] readResizedBytes(Texture2D source, int targetWidth, int targetHeight)
+	private void copyResizedTextureToPooledBuffer(Texture2D source, int targetWidth, int targetHeight)
 	{
 		if (this.resizedTexture == null
 			|| this.resizedTexture.width != targetWidth
@@ -159,13 +158,37 @@ internal sealed class DebugApiScreenRecorderBehaviour : MonoBehaviour
 			Graphics.Blit(source, tempRt);
 			RenderTexture.active = tempRt;
 			this.resizedTexture.ReadPixels(new Rect(0, 0, targetWidth, targetHeight), 0, 0, false);
-			return this.resizedTexture.GetRawTextureData();
+			this.copyTextureToPooledBuffer(this.resizedTexture, targetWidth, targetHeight);
 		}
 		finally
 		{
 			RenderTexture.active = previousActive;
 			RenderTexture.ReleaseTemporary(tempRt);
 		}
+	}
+
+	[HideFromIl2Cpp]
+	private void copyTextureToPooledBuffer(Texture2D texture, int width, int height)
+	{
+		IntPtr ptr = texture.GetWritableImageData(0);
+		if (ptr == IntPtr.Zero)
+		{
+			return;
+		}
+
+		ulong rawSize = texture.GetRawImageDataSize();
+		int expectedLength = width * height * 4;
+		int byteLength = rawSize > 0 && rawSize < (ulong)expectedLength
+			? (int)rawSize
+			: expectedLength;
+		if (byteLength <= 0)
+		{
+			return;
+		}
+
+		byte[] buffer = this.Controller.RentFrameBuffer(byteLength);
+		Marshal.Copy(ptr, buffer, 0, byteLength);
+		this.Controller.EnqueueCapturedFrame(buffer, byteLength, width, height);
 	}
 
 	[HideFromIl2Cpp]
