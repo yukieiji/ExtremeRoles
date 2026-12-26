@@ -322,6 +322,32 @@ internal sealed class RoleTestContext : IDisposable
 			this.ClientMock.SetupGet(c => c.AmHost).Returns(true);
 			this.ClientMock.SetupGet(c => c.AmClient).Returns(true);
 
+			Mock<GameObject> mockNameTextGameObject = new(IntPtr.Zero);
+			mockNameTextGameObject.SetupProperty(g => g.layer, 0);
+			mockNameTextGameObject.Setup(g => g.SetActive(It.IsAny<bool>()));
+			Mock<Transform> mockNameTextTransform = new(IntPtr.Zero);
+			mockNameTextTransform.SetupProperty(t => t.localPosition);
+			mockNameTextTransform.SetupProperty(t => t.localScale);
+			Mock<TextMeshPro> mockNameText = new(IntPtr.Zero);
+			mockNameText.SetupProperty(t => t.color);
+			mockNameText.SetupProperty(t => t.alignment);
+			mockNameText.SetupProperty(t => t.text);
+			mockNameText.SetupProperty(t => t.sortingLayerID, 0);
+			mockNameText.SetupProperty(t => t.sortingOrder, 0);
+			mockNameText.SetupProperty(t => t.enableAutoSizing, false);
+			mockNameText.SetupProperty(t => t.enableWordWrapping, false);
+			mockNameText.SetupProperty(t => t.fontStyle, FontStyles.Normal);
+			mockNameText.SetupProperty(t => t.fontSize, 2.0f);
+			mockNameText.SetupProperty(t => t.fontSizeMin, 2.0f);
+			mockNameText.SetupProperty(t => t.fontSizeMax, 2.0f);
+			mockNameText.SetupGet(t => t.gameObject).Returns(mockNameTextGameObject.Object);
+			mockNameText.SetupGet(t => t.transform).Returns(mockNameTextTransform.Object);
+			Mock<CosmeticsLayer> mockPrefabCosmetics = new(IntPtr.Zero);
+			mockPrefabCosmetics.SetupGet(c => c.nameText).Returns(mockNameText.Object);
+			Mock<PlayerControl> mockPlayerPrefab = new(IntPtr.Zero);
+			mockPlayerPrefab.SetupGet(p => p.cosmetics).Returns(mockPrefabCosmetics.Object);
+			this.ClientMock.SetupGet(c => c.PlayerPrefab).Returns(mockPlayerPrefab.Object);
+
 			setupHazelRpcMocks();
 
 			this.TranslationMock = MockSetupHelper.SetupDestroyableSingletonMock<TranslationController>();

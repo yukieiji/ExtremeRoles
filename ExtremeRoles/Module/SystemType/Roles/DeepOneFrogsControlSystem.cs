@@ -1,8 +1,7 @@
-using Hazel;
 using System.Collections.Generic;
 
+using Hazel;
 using TMPro;
-
 using UnityEngine;
 
 using ExtremeRoles.Compat;
@@ -159,16 +158,17 @@ public sealed class DeepOneFrogsControlSystem(
 
 	private void createFrog(byte placerPlayerId, int id, Vector2 pos)
 	{
-		var hud = HudManager.Instance;
-		if (this.frogs.ContainsKey(id) ||
-			hud == null || 
-			hud.KillButton == null || 
-			hud.KillButton.cooldownTimerText == null)
+		if (this.frogs.ContainsKey(id))
 		{
 			return;
 		}
 
 		var console = consoleSystem.CreateConsoleObj(pos, $"DeepOneFrog_{id}");
+		var textObj = WorldConsoleTextFactory.Create(
+			console.transform,
+			new Vector3(0.0f, 0.5f, -1.0f),
+			new Vector3(0.5f, 0.5f, 0.5f),
+			7.0f);
 
 		if (CompatModManager.Instance.TryGetModMap(out var modMap))
 		{
@@ -181,16 +181,6 @@ public sealed class DeepOneFrogsControlSystem(
 		{
 			console.Image.sprite = UnityObjectLoader.LoadFromResources(ExtremeRoleId.DeepOne);
 		}
-
-		var textObj = Object.Instantiate(
-			HudManager.Instance.KillButton.cooldownTimerText,
-			console.transform,
-			false);
-		textObj.gameObject.SetActive(true); // クールダウンが消えてる可能性があるのでtrueをセットする
-		textObj.transform.localPosition = new Vector3(0.0f, 0.4f, -1.0f);
-		textObj.transform.localScale = new Vector3(0.5f, 0.5f, 0.5f);
-		textObj.alignment = TextAlignmentOptions.Center;
-		textObj.color = Color.white;
 
 		byte frogPlayerKey = ExtremeGameModeManager.Instance.ShipOption.IsSameNeutralSameWin ? byte.MaxValue : placerPlayerId;
 
