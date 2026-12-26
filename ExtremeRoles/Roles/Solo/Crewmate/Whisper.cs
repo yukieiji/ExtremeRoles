@@ -42,7 +42,6 @@ public sealed class Whisper :
 	private float awakeTaskGage;
 
 	private Vector2 prevPlayerPos;
-    private static Vector2 defaultPos => new Vector2(100.0f, 100.0f);
 
 #pragma warning disable CS8618
 	private TMPro.TextMeshPro abilityText;
@@ -160,7 +159,7 @@ public sealed class Whisper :
 
 		var curPos = rolePlayer.GetTruePosition();
 
-		if (this.prevPlayerPos.IsCloseTo(defaultPos, 0.01f))
+		if (this.prevPlayerPos.IsCloseTo(Player.DefaultPos, 0.01f))
         {
             this.prevPlayerPos = curPos;
         }
@@ -245,7 +244,7 @@ public sealed class Whisper :
 			WhisperOption.AbilityTaskGage) / 100.0f;
 		this.isAwake = this.isEnableAwakeAbility && this.awakeTaskGage <= 0.0f;
 
-        this.prevPlayerPos = defaultPos;
+        this.prevPlayerPos = Player.DefaultPos;
     }
 
     private void resetAbility(PlayerControl rolePlayer)

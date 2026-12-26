@@ -10,10 +10,7 @@ using ExtremeRoles.Module;
 using ExtremeRoles.Module.Ability;
 using ExtremeRoles.Module.Ability.AutoActivator;
 using ExtremeRoles.Module.Ability.Behavior;
-using ExtremeRoles.Module.Ability.Behavior.Interface;
-using ExtremeRoles.Module.CustomMonoBehaviour.Minigames;
 using ExtremeRoles.Module.CustomOption.Factory;
-using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Performance;
 using ExtremeRoles.Resources;
 using ExtremeRoles.Roles.API;
@@ -35,7 +32,6 @@ public sealed class ScannerRole :
 	private SystemTypes? selectedRoom;
 	private bool isScanning;
 	private Vector2 prevPlayerPos;
-	private static Vector2 defaultPos => new Vector2(100.0f, 100.0f);
 
 	private TextPopUpper? textPopUp;
 	private TMPro.TextMeshPro? abilityText;
@@ -74,21 +70,6 @@ public sealed class ScannerRole :
 		this.Button.SetLabelToCrewmate();
 	}
 
-	public bool IsAbilityUse()
-		=> IRoleAbility.IsCommonUse();
-
-	public bool UseAbility()
-	{
-		if (!this.selectedRoom.HasValue)
-		{
-			return false;
-		}
-
-		this.isScanning = true;
-		this.prevPlayerPos = PlayerControl.LocalPlayer.GetTruePosition();
-		return true;
-	}
-
 	public void Update(PlayerControl rolePlayer)
 	{
 		if (this.abilityText == null)
@@ -108,7 +89,7 @@ public sealed class ScannerRole :
 
 		Vector2 curPos = rolePlayer.GetTruePosition();
 
-		if (this.prevPlayerPos.IsCloseTo(defaultPos, 0.01f))
+		if (this.prevPlayerPos.IsCloseTo(Player.DefaultPos, 0.01f))
 		{
 			this.prevPlayerPos = curPos;
 		}
@@ -128,17 +109,12 @@ public sealed class ScannerRole :
 	public void ResetOnMeetingStart()
 	{
 		this.textPopUp?.Clear();
-		if (this.abilityText != null)
-		{
-			this.abilityText.gameObject.SetActive(false);
-		}
 		this.minigameWrapper?.Reset();
 		clearScanState();
 	}
 
 	public void ResetOnMeetingEnd(NetworkedPlayerInfo? exiledPlayer = null)
 	{
-
 	}
 
 	protected override void CreateSpecificOption(
@@ -153,7 +129,7 @@ public sealed class ScannerRole :
 			3, 5.0f,
 			new Vector3(-3.75f, -2.5f, -250.0f),
 			TMPro.TextAlignmentOptions.BottomLeft);
-		this.prevPlayerPos = defaultPos;
+		this.prevPlayerPos = Player.DefaultPos;
 		this.isScanning = false;
 		this.selectedRoom = null;
 	}
@@ -211,7 +187,6 @@ public sealed class ScannerRole :
 		{
 			this.abilityText.gameObject.SetActive(false);
 		}
-		this.Button?.Behavior.ForceAbilityOff();
 	}
 
 	private void finishScan()
