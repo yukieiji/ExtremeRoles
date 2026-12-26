@@ -77,6 +77,7 @@ public sealed class ScannerRole :
 			new RoleButtonActivator(),
 			KeyCode.F);
 		((IRoleAbility)this).RoleAbilityInit();
+		this.Button.SetLabelToCrewmate();
 	}
 
 	public bool IsAbilityUse()
