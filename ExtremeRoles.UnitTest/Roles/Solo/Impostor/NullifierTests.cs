@@ -3,26 +3,24 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 
-using AmongUs.GameOptions;
-using ExtremeRoles.GameMode;
+using Hazel;
+using Moq;
+using MonoMod.RuntimeDetour;
+using TMPro;
+using UnityEngine;
+using Xunit;
+
 using ExtremeRoles.Module.CustomMonoBehaviour;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Module.SystemType.Roles;
-using ExtremeRoles.Performance;
-using ExtremeRoles.Resources;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.Solo.Crewmate;
 using ExtremeRoles.Roles.Solo.Impostor.Nullifier;
+using ExtremeRoles.Roles.Solo.Neutral;
 
-using Hazel;
-using Il2CppInterop.Runtime.InteropTypes.Arrays;
-using InnerNet;
-using MonoMod.RuntimeDetour;
-using Moq;
-using UnityEngine;
-using Xunit;
+#nullable enable
 
 namespace ExtremeRoles.UnitTest.Roles.Solo.Impostor;
 
@@ -31,13 +29,11 @@ public sealed class NullifierTests : IDisposable
 {
 	private sealed class MockUnityObjectFactory : IUnityObjectFactory
 	{
-		public readonly List<GameObject> CreatedGameObjects = [];
-
 		public GameObject CreateGameObject(string name)
 		{
-			var mockGo = new Mock<GameObject>(IntPtr.Zero);
-			var mockTrans = new Mock<Transform>(IntPtr.Zero);
-			var mockSr = new Mock<SpriteRenderer>(IntPtr.Zero);
+			Mock<GameObject> mockGo = new(IntPtr.Zero);
+			Mock<Transform> mockTrans = new(IntPtr.Zero);
+			Mock<SpriteRenderer> mockSr = new(IntPtr.Zero);
 
 			mockGo.SetupGet(g => g.transform).Returns(mockTrans.Object);
 			mockSr.SetupProperty(s => s.sprite);
@@ -45,7 +41,6 @@ public sealed class NullifierTests : IDisposable
 			mockGo.Setup(g => g.AddComponent<SpriteRenderer>()).Returns(mockSr.Object);
 			mockGo.Setup(g => g.AddComponent(It.IsAny<Il2CppSystem.Type>())).Returns(mockSr.Object);
 
-			this.CreatedGameObjects.Add(mockGo.Object);
 			return mockGo.Object;
 		}
 
@@ -56,449 +51,473 @@ public sealed class NullifierTests : IDisposable
 		public Mesh CreateMesh() => new Mock<Mesh>(IntPtr.Zero).Object;
 	}
 
-	private delegate ExtremeConsole CreateConsoleObjDelegate(ExtremeConsoleSystem self, Vector3 pos, string? name);
-	private delegate GameObject ComponentGetGameObjectDelegate(ComponentOrig orig, Component self);
-	private delegate GameObject ComponentOrig(Component self);
-	private delegate Transform ComponentGetTransformDelegate(ComponentTransOrig orig, Component self);
-	private delegate Transform ComponentTransOrig(Component self);
-	private delegate Transform GameObjectGetTransformDelegate(GameObjectTransOrig orig, GameObject self);
-	private delegate Transform GameObjectTransOrig(GameObject self);
+	private sealed class TestLiberalRole : SingleRoleBase
+	{
+		public TestLiberalRole() : base(RoleArgs.BuildLiberalDove(ExtremeRoleId.Dove))
+		{
+		}
 
-	private readonly Mock<AmongUsClient> mockClient;
-	private readonly Mock<PlayerControl> mockLocalPlayer;
-	private readonly MockUnityObjectFactory mockFactory;
-	private readonly MockPlayerControlget_LocalPlayerHelper? previousLocalPlayerHelper;
-	private readonly MockMessageWriterGetHelper? previousMessageWriterGetHelper;
-	private readonly MockMessageReaderGetHelper? previousMessageReaderGetHelper;
-	private readonly MockMessageExtensionsWriteNetObjectHelper? previousWriteNetObjectHelper;
-	private readonly MockMeetingHudget_InstanceHelper? previousMeetingHudHelper;
-	private readonly MockExileControllerget_InstanceHelper? previousExileControllerHelper;
-	private readonly Hook createConsoleObjHook;
-	private readonly Hook compGetGameObjectHook;
-	private readonly Hook compGetTransformHook;
-	private readonly Hook goGetTransformHook;
+		protected override void CreateSpecificOption(ExtremeRoles.Module.CustomOption.Factory.AutoParentSetOptionCategoryFactory factory)
+		{
+		}
+
+		protected override void RoleSpecificInit()
+		{
+		}
+	}
+
+	private delegate ExtremeConsole CreateConsoleObjDelegate(ExtremeConsoleSystem self, Vector3 pos, string? name);
+	private delegate GameObject ComponentOrig(Component self);
+	private delegate GameObject ComponentGetGameObjectDelegate(ComponentOrig orig, Component self);
+	private delegate Transform ComponentTransOrig(Component self);
+	private delegate Transform ComponentGetTransformDelegate(ComponentTransOrig orig, Component self);
+	private delegate Transform GameObjectTransOrig(GameObject self);
+	private delegate Transform GameObjectGetTransformDelegate(GameObjectTransOrig orig, GameObject self);
+
+	private static readonly FieldInfo? cachedPtrField = typeof(UnityEngine.Object)
+		.GetField("m_CachedPtr", BindingFlags.NonPublic | BindingFlags.Instance);
 	private static readonly Dictionary<IntPtr, (GameObject go, Transform trans)> consoleObjects = [];
+
+	private readonly RoleTestContext context;
+	private readonly MockUnityObjectFactory mockFactory;
+	private readonly List<byte> rpcCommands = [];
+	private readonly List<float> rpcFloats = [];
+	private readonly List<int> rpcPackedInts = [];
+	private Hook? createConsoleObjHook;
+	private Hook? compGetGameObjectHook;
+	private Hook? compGetTransformHook;
+	private Hook? goGetTransformHook;
 
 	public NullifierTests()
 	{
-		this.previousLocalPlayerHelper = MockPlayerControlget_LocalPlayerHelper.Instance;
-		this.previousMessageWriterGetHelper = Hazel.MockMessageWriterGetHelper.Instance;
-		this.previousMessageReaderGetHelper = Hazel.MockMessageReaderGetHelper.Instance;
-		this.previousWriteNetObjectHelper = InnerNet.MockMessageExtensionsWriteNetObjectHelper.Instance;
-		this.previousMeetingHudHelper = MockMeetingHudget_InstanceHelper.Instance;
-		this.previousExileControllerHelper = MockExileControllerget_InstanceHelper.Instance;
-
-		MockSetupHelper.SetupExtremeSystemTypeManagerMock();
-		MockSetupHelper.SetupUnityCommonMocks();
-		MockSetupHelper.SetupUnityObjectOperators();
-		MockSetupHelper.SetupVector3Helpers();
-		MockSetupHelper.SetupPaletteHelpers();
-
-		var cachedPtrField = typeof(UnityEngine.Object).GetField("m_CachedPtr", BindingFlags.NonPublic | BindingFlags.Instance);
-
-		MockPlayerControlget_LocalPlayerHelper.Instance = null!;
-		this.mockLocalPlayer = MockSetupHelper.SetupPlayerControlMocks();
-		cachedPtrField?.SetValue(this.mockLocalPlayer.Object, (IntPtr)1);
-		this.mockLocalPlayer.SetupGet(p => p.PlayerId).Returns((byte)0);
-		this.mockLocalPlayer.SetupGet(p => p.NetId).Returns((uint)1);
-		this.mockLocalPlayer.SetupGet(p => p.CanMove).Returns(true);
-
-		var mockPlayerTransform = new Mock<Transform>(IntPtr.Zero);
-		this.mockLocalPlayer.SetupGet(p => p.transform).Returns(mockPlayerTransform.Object);
-		this.mockLocalPlayer.Setup(p => p.GetTruePosition()).Returns(new Vector2(0f, 0f));
-
-		var mockLocalData = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
-		cachedPtrField?.SetValue(mockLocalData.Object, (IntPtr)1);
-		mockLocalData.SetupGet(d => d.PlayerId).Returns((byte)0);
-		mockLocalData.SetupGet(d => d.IsDead).Returns(false);
-		mockLocalData.SetupGet(d => d.Disconnected).Returns(false);
-		mockLocalData.SetupGet(d => d.Object).Returns(this.mockLocalPlayer.Object);
-		this.mockLocalPlayer.SetupGet(p => p.Data).Returns(mockLocalData.Object);
-
-		PlayerCache.RemovePlayerControl(_ => true);
-		PlayerCache.AddPlayerControl(this.mockLocalPlayer.Object);
-
+		this.context = new RoleTestContext();
 		this.mockFactory = new MockUnityObjectFactory();
-
-		var system = new NullifierSystem(
-			2.5f,
-			10,
-			10.0f,
-			NullifierTargetTeam.AllImpostorOther,
-			this.mockFactory);
-		ExtremeSystemTypeManager.Instance.TryAdd(ExtremeSystemType.NullifierSystem, system);
-
-		var plugin = MockSetupHelper.SetupMockExtremeRolePlugin();
-		MockSetupHelper.SetupMockConfig(plugin);
-
-		if (ExtremeGameModeManager.Instance == null)
+		try
 		{
-			ExtremeGameModeManager.Create(GameModes.Normal);
-		}
+			this.context.EnsureShipState();
+			this.context.AddCachedRoleSpriteBundle(ExtremeRoleId.Nullifier);
+			cachedPtrField?.SetValue(this.context.LocalPlayerMock.Object, (IntPtr)1);
+			cachedPtrField?.SetValue(this.context.LocalPlayerInfoMock.Object, (IntPtr)1);
+			Mock<MessageWriter> dummyRpcWriter = new(IntPtr.Zero);
+			dummyRpcWriter.Setup(w => w.Write(It.IsAny<float>())).Callback((float f) => this.rpcFloats.Add(f));
+			dummyRpcWriter.Setup(w => w.WritePacked(It.IsAny<int>())).Callback((int i) => this.rpcPackedInts.Add(i));
+			this.context.ClientMock
+				.Setup(c => c.StartRpcImmediately(It.IsAny<uint>(), It.IsAny<byte>(), It.IsAny<SendOption>(), It.IsAny<int>()))
+				.Callback((uint _, byte cmd, SendOption _, int _) => this.rpcCommands.Add(cmd))
+				.Returns(dummyRpcWriter.Object);
 
-		MockSetupHelper.SetupDestroyableSingletonMock<HudManager>();
-		MockSetupHelper.SetupDestroyableSingletonMock<TranslationController>();
-		MockSetupHelper.SetupGameOptionsManagerMock();
-		MockSetupHelper.SetupOptionManager();
+			NullifierSystem system = new(
+				2.5f,
+				10,
+				10.0f,
+				NullifierTargetTeam.AllImpostorOther,
+				this.mockFactory);
+			ExtremeSystemTypeManager.Instance.TryAdd(ExtremeSystemType.NullifierSystem, system);
 
-		SetupAssetBundleMock();
-
-		this.mockClient = MockSetupHelper.SetupAmongUsClientMock();
-		this.mockClient.SetupGet(c => c.AmHost).Returns(true);
-
-		var writtenBytes = new List<byte>();
-		var mockWriter = new Mock<MessageWriter>(IntPtr.Zero);
-		mockWriter.Setup(w => w.Write(It.IsAny<byte>())).Callback((byte b) => writtenBytes.Add(b));
-		mockWriter.Setup(w => w.ToByteArray(It.IsAny<bool>())).Returns(new Mock<Il2CppStructArray<byte>>(IntPtr.Zero).Object);
-
-		this.mockClient.Setup(c => c.StartRpcImmediately(It.IsAny<uint>(), It.IsAny<byte>(), It.IsAny<SendOption>(), It.IsAny<int>()))
-			.Returns(mockWriter.Object);
-
-		var mockGet = new Mock<Hazel.MockMessageWriterGetHelper>();
-		mockGet.Setup(g => g.Invoke(It.IsAny<SendOption>())).Returns(mockWriter.Object);
-		Hazel.MockMessageWriterGetHelper.Instance = mockGet.Object;
-
-		var mockReaderHelper = new Mock<Hazel.MockMessageReaderGetHelper>();
-		mockReaderHelper.Setup(g => g.Invoke(It.IsAny<Il2CppStructArray<byte>>()))
-			.Returns(() =>
-			{
-				var mockReader = new Mock<MessageReader>();
-				if (writtenBytes.Count > 0)
+			MethodInfo compGetGameObjectMethod = typeof(Component).GetProperty(nameof(Component.gameObject))!.GetGetMethod()!;
+			this.compGetGameObjectHook = new Hook(
+				compGetGameObjectMethod,
+				new ComponentGetGameObjectDelegate((_, self) =>
 				{
-					var bytesCopy = new List<byte>(writtenBytes);
-					writtenBytes.Clear();
-					var seqByte = mockReader.SetupSequence(r => r.ReadByte());
-					foreach (var b in bytesCopy)
+					if (self != null && cachedPtrField != null)
 					{
-						seqByte.Returns(b);
+						object? val = cachedPtrField.GetValue(self);
+						if (val is IntPtr ptr && consoleObjects.TryGetValue(ptr, out var tuple))
+						{
+							return tuple.go;
+						}
 					}
-					var seqSingle = mockReader.SetupSequence(r => r.ReadSingle());
-					seqSingle.Returns(0f).Returns(0f);
-				}
-				return mockReader.Object;
-			});
-		Hazel.MockMessageReaderGetHelper.Instance = mockReaderHelper.Object;
+					foreach (var (_, value) in consoleObjects)
+					{
+						return value.go;
+					}
+					return null!;
+				}));
 
-		var mockWriteNetObj = new Mock<InnerNet.MockMessageExtensionsWriteNetObjectHelper>();
-		mockWriteNetObj.Setup(w => w.Invoke(It.IsAny<MessageWriter>(), It.IsAny<InnerNetObject>()));
-		InnerNet.MockMessageExtensionsWriteNetObjectHelper.Instance = mockWriteNetObj.Object;
+			MethodInfo compGetTransformMethod = typeof(Component).GetProperty(nameof(Component.transform))!.GetGetMethod()!;
+			this.compGetTransformHook = new Hook(
+				compGetTransformMethod,
+				new ComponentGetTransformDelegate((_, self) =>
+				{
+					if (self != null && cachedPtrField != null)
+					{
+						object? val = cachedPtrField.GetValue(self);
+						if (val is IntPtr ptr && consoleObjects.TryGetValue(ptr, out var tuple))
+						{
+							return tuple.trans;
+						}
+					}
+					return null!;
+				}));
 
-		var mockMeetingHudHelper = new Mock<MockMeetingHudget_InstanceHelper>();
-		mockMeetingHudHelper.Setup(x => x.Invoke()).Returns((MeetingHud)null!);
-		MockMeetingHudget_InstanceHelper.Instance = mockMeetingHudHelper.Object;
+			MethodInfo goGetTransformMethod = typeof(GameObject).GetProperty(nameof(GameObject.transform))!.GetGetMethod()!;
+			this.goGetTransformHook = new Hook(
+				goGetTransformMethod,
+				new GameObjectGetTransformDelegate((_, self) =>
+				{
+					if (self != null && cachedPtrField != null)
+					{
+						object? val = cachedPtrField.GetValue(self);
+						if (val is IntPtr ptr && consoleObjects.TryGetValue(ptr, out var tuple))
+						{
+							return tuple.trans;
+						}
+					}
+					return null!;
+				}));
 
-		var mockExileControllerHelper = new Mock<MockExileControllerget_InstanceHelper>();
-		mockExileControllerHelper.Setup(x => x.Invoke()).Returns((ExileController)null!);
-		MockExileControllerget_InstanceHelper.Instance = mockExileControllerHelper.Object;
+			MethodInfo targetMethod = typeof(ExtremeConsoleSystem).GetMethod(
+				nameof(ExtremeConsoleSystem.CreateConsoleObj),
+				[typeof(Vector3), typeof(string)])!;
+			this.createConsoleObjHook = new Hook(
+				targetMethod,
+				new CreateConsoleObjDelegate((_, pos, _) =>
+				{
+					Mock<GameObject> mockGo = new(IntPtr.Zero);
+					Mock<Transform> mockTrans = new(IntPtr.Zero);
+					mockTrans.SetupGet(t => t.position).Returns(pos);
+					mockTrans.SetupProperty(t => t.localScale);
+					mockGo.SetupGet(g => g.transform).Returns(mockTrans.Object);
 
-		if (ExtremeRolesPlugin.ShipState == null)
-		{
-			var shipStateProp = typeof(ExtremeRolesPlugin).GetProperty(
-				nameof(ExtremeRolesPlugin.ShipState),
-				BindingFlags.Public | BindingFlags.Static);
-			shipStateProp?.SetValue(null, new ExtremeRoles.Module.ExtremeShipStatus.ExtremeShipStatus());
+					ExtremeConsole console = (ExtremeConsole)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(ExtremeConsole));
+					IntPtr ptr = (IntPtr)100;
+					cachedPtrField?.SetValue(console, ptr);
+					cachedPtrField?.SetValue(mockGo.Object, ptr);
+					consoleObjects[ptr] = (mockGo.Object, mockTrans.Object);
+
+					Mock<CircleCollider2D> mockCollider = new(IntPtr.Zero);
+					mockCollider.SetupProperty(c => c.isTrigger);
+					mockCollider.SetupProperty(c => c.radius);
+					mockGo.Setup(g => g.AddComponent<CircleCollider2D>()).Returns(mockCollider.Object);
+
+					return console;
+				}));
 		}
-
-		var compGetGameObjectMethod = typeof(Component).GetProperty(nameof(Component.gameObject))!.GetGetMethod()!;
-		var compGetTransformMethod = typeof(Component).GetProperty(nameof(Component.transform))!.GetGetMethod()!;
-
-		this.compGetGameObjectHook = new Hook(compGetGameObjectMethod, new ComponentGetGameObjectDelegate((orig, self) =>
+		catch
 		{
-			if (self != null && cachedPtrField != null)
-			{
-				var val = cachedPtrField.GetValue(self);
-				if (val is IntPtr ptr && consoleObjects.TryGetValue(ptr, out var tuple))
-				{
-					return tuple.go;
-				}
-			}
-			foreach (var kv in consoleObjects)
-			{
-				return kv.Value.go;
-			}
-			return null!;
-		}));
-
-		this.compGetTransformHook = new Hook(compGetTransformMethod, new ComponentGetTransformDelegate((orig, self) =>
-		{
-			if (self != null && cachedPtrField != null)
-			{
-				var val = cachedPtrField.GetValue(self);
-				if (val is IntPtr ptr && consoleObjects.TryGetValue(ptr, out var tuple))
-				{
-					return tuple.trans;
-				}
-			}
-			return null!;
-		}));
-
-		var goGetTransformMethod = typeof(GameObject).GetProperty(nameof(GameObject.transform))!.GetGetMethod()!;
-		this.goGetTransformHook = new Hook(goGetTransformMethod, new GameObjectGetTransformDelegate((orig, self) =>
-		{
-			if (self != null && cachedPtrField != null)
-			{
-				var val = cachedPtrField.GetValue(self);
-				if (val is IntPtr ptr && consoleObjects.TryGetValue(ptr, out var tuple))
-				{
-					return tuple.trans;
-				}
-			}
-			return null!;
-		}));
-
-		var targetMethod = typeof(ExtremeConsoleSystem).GetMethod(
-			nameof(ExtremeConsoleSystem.CreateConsoleObj),
-			new[] { typeof(Vector3), typeof(string) })!;
-		var hookDelegate = new CreateConsoleObjDelegate((self, pos, name) =>
-		{
-			var mockGo = new Mock<GameObject>(IntPtr.Zero);
-			var mockTrans = new Mock<Transform>(IntPtr.Zero);
-			mockTrans.SetupGet(t => t.position).Returns(pos);
-			mockTrans.SetupProperty(t => t.localScale);
-			mockGo.SetupGet(g => g.transform).Returns(mockTrans.Object);
-
-			var console = (ExtremeConsole)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(ExtremeConsole));
-			var ptr = (IntPtr)100;
-			cachedPtrField?.SetValue(console, ptr);
-			cachedPtrField?.SetValue(mockGo.Object, ptr);
-			consoleObjects[ptr] = (mockGo.Object, mockTrans.Object);
-
-			var mockCollider = new Mock<CircleCollider2D>(IntPtr.Zero);
-			mockCollider.SetupProperty(c => c.isTrigger);
-			mockCollider.SetupProperty(c => c.radius);
-			mockGo.Setup(g => g.AddComponent<CircleCollider2D>()).Returns(mockCollider.Object);
-
-			return console;
-		});
-		this.createConsoleObjHook = new Hook(targetMethod, hookDelegate);
+			Dispose();
+			throw;
+		}
 	}
 
 	public void Dispose()
 	{
-		this.createConsoleObjHook?.Dispose();
-		this.compGetGameObjectHook?.Dispose();
-		this.compGetTransformHook?.Dispose();
-		this.goGetTransformHook?.Dispose();
-		consoleObjects.Clear();
-
-		MockPlayerControlget_LocalPlayerHelper.Instance = this.previousLocalPlayerHelper!;
-		Hazel.MockMessageWriterGetHelper.Instance = this.previousMessageWriterGetHelper!;
-		Hazel.MockMessageReaderGetHelper.Instance = this.previousMessageReaderGetHelper!;
-		InnerNet.MockMessageExtensionsWriteNetObjectHelper.Instance = this.previousWriteNetObjectHelper!;
-		MockMeetingHudget_InstanceHelper.Instance = this.previousMeetingHudHelper!;
-		MockExileControllerget_InstanceHelper.Instance = this.previousExileControllerHelper!;
-	}
-
-	private static void SetupAssetBundleMock()
-	{
-		var mockSprite = new Mock<Sprite>(IntPtr.Zero);
-
-		var mockAssetBundle = new Mock<AssetBundle>(IntPtr.Zero);
-		mockAssetBundle.Setup(b => b.LoadAsset(It.IsAny<string>(), It.IsAny<Il2CppSystem.Type>()))
-			.Returns(mockSprite.Object);
-
-		var field = typeof(UnityObjectLoader).GetField("cachedBundle", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
-		if (field?.GetValue(null) is Dictionary<string, AssetBundle> dict)
+		try
 		{
-			dict[ObjectPath.GetRoleAssetPath(ExtremeRoleId.Nullifier)] = mockAssetBundle.Object;
+			this.createConsoleObjHook?.Dispose();
+			this.createConsoleObjHook = null;
+			this.compGetGameObjectHook?.Dispose();
+			this.compGetGameObjectHook = null;
+			this.compGetTransformHook?.Dispose();
+			this.compGetTransformHook = null;
+			this.goGetTransformHook?.Dispose();
+			this.goGetTransformHook = null;
 		}
-	}
-
-	private static void InitializeRole(SingleRoleBase role, byte playerId = 0)
-	{
-		role.CreateRoleAllOption();
-		role.Initialize();
-		ExtremeRoleManager.GameRole[playerId] = role;
-	}
-
-	private static void AddSealForTest(NullifierSystem system, int id, Vector2 pos)
-	{
-		var mockText = new Mock<TMPro.TextMeshPro>(IntPtr.Zero);
-		var mockTextGo = new Mock<GameObject>(IntPtr.Zero);
-		mockText.SetupGet(t => t.gameObject).Returns(mockTextGo.Object);
-		mockText.SetupProperty(t => t.text);
-
-		var behavior = new NullifierSystem.NullifierConsoleBehavior(id, 10, mockText.Object);
-
-		var mockGo = new Mock<GameObject>(IntPtr.Zero);
-		var mockTrans = new Mock<Transform>(IntPtr.Zero);
-		mockTrans.SetupGet(t => t.position).Returns(new Vector3(pos.x, pos.y, 0f));
-		mockGo.SetupGet(g => g.transform).Returns(mockTrans.Object);
-
-		var sealCircle = new NullifierSystem.SealCircle(behavior, mockGo.Object);
-
-		var placedSealsField = typeof(NullifierSystem).GetField("placedSeals", BindingFlags.NonPublic | BindingFlags.Instance);
-		var placedSeals = (IDictionary)placedSealsField?.GetValue(system)!;
-		placedSeals[id] = sealCircle;
+		finally
+		{
+			consoleObjects.Clear();
+			this.context.Dispose();
+		}
 	}
 
 	[Fact]
 	public void Initialize_RegistersNullifierRoleAndImpostorTeam()
 	{
-		var role = new NullifierRole();
-		InitializeRole(role);
+		// Arrange
+		NullifierRole role = new();
+		role.CreateRoleAllOption();
 
+		// Act
+		role.Initialize();
+
+		// Assert
 		Assert.Equal(ExtremeRoleId.Nullifier, role.Core.Id);
 		Assert.True(role.IsImpostor());
 	}
 
 	[Fact]
-	public void NullifierRole_CheckAbility_ReturnsFalseIfPlayerMoves()
+	public void CreateAbility_InitializesButtonAndIsAbilityUseReflectsCanMove()
 	{
-		var role = new NullifierRole();
-		InitializeRole(role);
+		// Arrange
+		NullifierRole role = createInitializedRole(1);
+		this.context.LocalPlayerMock.SetupGet(p => p.CanMove).Returns(true);
 
-		this.mockLocalPlayer.Setup(p => p.GetTruePosition()).Returns(new Vector2(0f, 0f));
+		// Act
+		role.CreateAbility();
+
+		// Assert
+		Assert.NotNull(role.Button);
+		Assert.True(role.IsAbilityUse());
+	}
+
+	[Fact]
+	public void CheckAbility_WhenPlayerStaysAtCastOrigin_ReturnsTrue()
+	{
+		// Arrange
+		NullifierRole role = createInitializedRole(1);
+		this.context.LocalPlayerMock.Setup(p => p.GetTruePosition()).Returns(new Vector2(2f, 3f));
 		role.UseAbility();
 
-		// 静止している間はtrue
-		Assert.True(role.CheckAbility());
+		// Act
+		bool canContinue = role.CheckAbility();
 
-		// 移動した場合はfalse（詠唱中断）
-		this.mockLocalPlayer.Setup(p => p.GetTruePosition()).Returns(new Vector2(1f, 1f));
-		Assert.False(role.CheckAbility());
+		// Assert
+		Assert.True(canContinue);
+	}
+
+	[Fact]
+	public void CheckAbility_WhenPlayerMovesFromCastOrigin_ReturnsFalse()
+	{
+		// Arrange
+		NullifierRole role = createInitializedRole(1);
+		this.context.LocalPlayerMock.Setup(p => p.GetTruePosition()).Returns(new Vector2(0f, 0f));
+		role.UseAbility();
+		this.context.LocalPlayerMock.Setup(p => p.GetTruePosition()).Returns(new Vector2(1f, 1f));
+
+		// Act
+		bool canContinue = role.CheckAbility();
+
+		// Assert
+		Assert.False(canContinue);
+	}
+
+	[Fact]
+	public void CheckAbility_WhenPlayerDead_ReturnsFalse()
+	{
+		// Arrange
+		NullifierRole role = createInitializedRole(1);
+		this.context.LocalPlayerMock.Setup(p => p.GetTruePosition()).Returns(new Vector2(0f, 0f));
+		role.UseAbility();
+		this.context.LocalPlayerInfoMock.SetupGet(i => i.IsDead).Returns(true);
+
+		// Act
+		bool canContinue = role.CheckAbility();
+
+		// Assert
+		Assert.False(canContinue);
+	}
+
+	[Fact]
+	public void CleanUp_WhenAlive_SendsReserveSealRpcWithCastPosition()
+	{
+		// Arrange
+		NullifierRole role = createInitializedRole(1);
+		this.context.LocalPlayerMock.Setup(p => p.GetTruePosition()).Returns(new Vector2(3f, 4f));
+		this.context.ClientMock.SetupGet(c => c.AmHost).Returns(false);
+		role.UseAbility();
+		this.rpcCommands.Clear();
+		this.rpcFloats.Clear();
+		this.context.ResetRpcBuffers();
+
+		// Act
+		role.CleanUp();
+
+		// Assert
+		Assert.Equal([(byte)RPCOperator.Command.UpdateExtremeSystemType], this.rpcCommands);
+		Assert.Contains((byte)NullifierSystem.Ops.ReserveSeal, this.context.LastSentSystemBytes);
+		Assert.Equal([3f, 4f], this.context.LastSentSystemFloats);
+	}
+
+	[Fact]
+	public void CleanUp_WhenDead_SendsNoRpc()
+	{
+		// Arrange
+		NullifierRole role = createInitializedRole(1);
+		this.context.LocalPlayerMock.Setup(p => p.GetTruePosition()).Returns(new Vector2(3f, 4f));
+		role.UseAbility();
+		this.context.LocalPlayerInfoMock.SetupGet(i => i.IsDead).Returns(true);
+		this.rpcCommands.Clear();
+
+		// Act
+		role.CleanUp();
+
+		// Assert
+		Assert.Empty(this.rpcCommands);
 	}
 
 	[Fact]
 	public void NullifierSystem_ReserveSeal_PlacesAfterMeetingEnd()
 	{
-		var mockCoolTextTrans = new Mock<Transform>(IntPtr.Zero);
-		mockCoolTextTrans.SetupProperty(t => t.localPosition);
-		mockCoolTextTrans.SetupProperty(t => t.localScale);
-
-		var mockCoolTextGo = new Mock<GameObject>(IntPtr.Zero);
-		mockCoolTextGo.SetupGet(g => g.transform).Returns(mockCoolTextTrans.Object);
-
-		var mockCoolText = new Mock<TMPro.TextMeshPro>(IntPtr.Zero);
-		mockCoolText.SetupGet(t => t.gameObject).Returns(mockCoolTextGo.Object);
-		mockCoolText.SetupGet(t => t.transform).Returns(mockCoolTextTrans.Object);
-		mockCoolText.SetupProperty(t => t.text);
-		mockCoolText.SetupProperty(t => t.alignment);
-		mockCoolText.SetupProperty(t => t.color);
-
-		var mockKillButton = new Mock<KillButton>(IntPtr.Zero);
-		mockKillButton.SetupGet(b => b.cooldownTimerText).Returns(mockCoolText.Object);
-
-		var mockHud = MockSetupHelper.SetupDestroyableSingletonMock<HudManager>();
-		mockHud.SetupGet(h => h.KillButton).Returns(mockKillButton.Object);
-
-		var mockInstantiate5 = new Mock<MockObjectInstantiateHelper5>();
-		mockInstantiate5.Setup(x => x.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
-			.Returns((UnityEngine.Object original, Transform parent) => original);
-		MockObjectInstantiateHelper5.Instance = mockInstantiate5.Object;
-
-		var mockInstantiate6 = new Mock<MockObjectInstantiateHelper6>();
-		mockInstantiate6.Setup(x => x.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>(), It.IsAny<bool>()))
-			.Returns((UnityEngine.Object original, Transform parent, bool stay) => original);
-		MockObjectInstantiateHelper6.Instance = mockInstantiate6.Object;
-
-		var mockInstantiate10 = new Mock<MockObjectInstantiateHelper10>();
-		mockInstantiate10.Setup(x => x.Invoke(It.IsAny<Il2CppSystem.Object>(), It.IsAny<Transform>()))
-			.Returns((Il2CppSystem.Object original, Transform parent) => original);
-		MockObjectInstantiateHelper10.Instance = mockInstantiate10.Object;
-
-		var mockInstantiate11 = new Mock<MockObjectInstantiateHelper11>();
-		mockInstantiate11.Setup(x => x.Invoke(It.IsAny<Il2CppSystem.Object>(), It.IsAny<Transform>(), It.IsAny<bool>()))
-			.Returns((Il2CppSystem.Object original, Transform parent, bool stay) => original);
-		MockObjectInstantiateHelper11.Instance = mockInstantiate11.Object;
-
-		var system = new NullifierSystem(
+		// Arrange
+		NullifierSystem system = new(
 			2.5f,
 			10,
 			10.0f,
 			NullifierTargetTeam.AllImpostorOther,
 			this.mockFactory);
+		FieldInfo scheduledField = typeof(NullifierSystem).GetField("scheduledReservations", BindingFlags.NonPublic | BindingFlags.Instance)!;
+		FieldInfo placedField = typeof(NullifierSystem).GetField("placedSeals", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
+		// Act
 		system.ReserveSeal(new Vector2(1f, 2f), false);
-
-		var scheduledReservationsField = typeof(NullifierSystem).GetField("scheduledReservations", BindingFlags.NonPublic | BindingFlags.Instance);
-		var scheduledReservations = (IList)scheduledReservationsField?.GetValue(system)!;
-
-		var placedSealsField = typeof(NullifierSystem).GetField("placedSeals", BindingFlags.NonPublic | BindingFlags.Instance);
-		var placedSeals = (IDictionary)placedSealsField?.GetValue(system)!;
-
-		Assert.Single(scheduledReservations);
-		Assert.Empty(placedSeals);
-
+		int scheduledBefore = ((IList)scheduledField.GetValue(system)!).Count;
+		int placedBefore = ((IDictionary)placedField.GetValue(system)!).Count;
 		system.Reset(ResetTiming.MeetingEnd);
-		Assert.Empty(scheduledReservations);
-		Assert.Single(placedSeals);
+
+		// Assert
+		Assert.Equal(1, scheduledBefore);
+		Assert.Equal(0, placedBefore);
+		Assert.Empty((IList)scheduledField.GetValue(system)!);
+		Assert.Single((IDictionary)placedField.GetValue(system)!);
+	}
+
+	[Theory]
+	[InlineData(NullifierTargetTeam.AllImpostorOther, "Crew", true)]
+	[InlineData(NullifierTargetTeam.AllImpostorOther, "Neutral", true)]
+	[InlineData(NullifierTargetTeam.AllImpostorOther, "Liberal", true)]
+	[InlineData(NullifierTargetTeam.AllImpostorOther, "Impostor", false)]
+	[InlineData(NullifierTargetTeam.CrewmateOnly, "Crew", true)]
+	[InlineData(NullifierTargetTeam.CrewmateOnly, "Neutral", false)]
+	[InlineData(NullifierTargetTeam.NeutralOnly, "Neutral", true)]
+	[InlineData(NullifierTargetTeam.NeutralOnly, "Crew", false)]
+	[InlineData(NullifierTargetTeam.LiberalOnly, "Liberal", true)]
+	[InlineData(NullifierTargetTeam.LiberalOnly, "Crew", false)]
+	[InlineData(NullifierTargetTeam.BothCrewAndNeutral, "Crew", true)]
+	[InlineData(NullifierTargetTeam.BothCrewAndNeutral, "Neutral", true)]
+	[InlineData(NullifierTargetTeam.BothCrewAndNeutral, "Liberal", false)]
+	[InlineData(NullifierTargetTeam.BothCrewAndLiberal, "Crew", true)]
+	[InlineData(NullifierTargetTeam.BothCrewAndLiberal, "Liberal", true)]
+	[InlineData(NullifierTargetTeam.BothCrewAndLiberal, "Neutral", false)]
+	[InlineData(NullifierTargetTeam.BothLiberalAndNeutral, "Liberal", true)]
+	[InlineData(NullifierTargetTeam.BothLiberalAndNeutral, "Neutral", true)]
+	[InlineData(NullifierTargetTeam.BothLiberalAndNeutral, "Crew", false)]
+	public void NullifierSystem_IsTargetPlayer_RespectsTargetTeamMatrix(
+		NullifierTargetTeam targetTeam,
+		string playerTeam,
+		bool expected)
+	{
+		// Arrange
+		NullifierSystem system = new(2.5f, 10, 10.0f, targetTeam, this.mockFactory);
+		ExtremeRoleManager.GameRole[1] = createRoleForTeam(playerTeam);
+
+		// Act
+		bool isTarget = system.IsTargetPlayer(this.context.LocalPlayerMock.Object);
+
+		// Assert
+		Assert.Equal(expected, isTarget);
 	}
 
 	[Fact]
-	public void NullifierSystem_LocksAndUnlocksAbilityButton_ForCrewmate()
+	public void NullifierSystem_Deteriorate_LocksCrewmateInsideSealAndUnlocksOutside()
 	{
-		var system = new NullifierSystem(
-			2.5f,
-			10,
-			10.0f,
-			NullifierTargetTeam.CrewmateOnly,
-			this.mockFactory);
+		// Arrange
+		NullifierSystem system = new(2.5f, 10, 10.0f, NullifierTargetTeam.CrewmateOnly, this.mockFactory);
+		ExtremeRoleManager.GameRole[1] = new Sheriff();
+		addSealForTest(system, 0, new Vector2(0f, 0f));
 
-		// 役職をクルーメイトとして登録
-		var crewRole = new Sheriff();
-		InitializeRole(crewRole, 0);
-
-		AddSealForTest(system, 0, new Vector2(0f, 0f));
-
-		// 陣の範囲内にいるのでロックされる
-		this.mockLocalPlayer.Setup(p => p.GetTruePosition()).Returns(new Vector2(0f, 0f));
+		// Act
+		this.context.LocalPlayerMock.Setup(p => p.GetTruePosition()).Returns(new Vector2(0f, 0f));
 		system.Deteriorate(0.1f);
-		Assert.True(ButtonLockSystem.IsAbilityButtonLock());
-
-		// 陣の範囲外へ移動するとアンロック
-		this.mockLocalPlayer.Setup(p => p.GetTruePosition()).Returns(new Vector2(50f, 50f));
+		bool lockedInside = ButtonLockSystem.IsAbilityButtonLock();
+		this.context.LocalPlayerMock.Setup(p => p.GetTruePosition()).Returns(new Vector2(50f, 50f));
 		system.Deteriorate(0.1f);
+		bool lockedOutside = ButtonLockSystem.IsAbilityButtonLock();
+
+		// Assert
+		Assert.True(lockedInside);
+		Assert.False(lockedOutside);
+	}
+
+	[Fact]
+	public void NullifierSystem_Deteriorate_DoesNotLockImpostor()
+	{
+		// Arrange
+		NullifierSystem system = new(2.5f, 10, 10.0f, NullifierTargetTeam.AllImpostorOther, this.mockFactory);
+		createInitializedRole(1);
+		addSealForTest(system, 0, new Vector2(0f, 0f));
+		this.context.LocalPlayerMock.Setup(p => p.GetTruePosition()).Returns(new Vector2(0f, 0f));
+
+		// Act
+		system.Deteriorate(0.1f);
+
+		// Assert
 		Assert.False(ButtonLockSystem.IsAbilityButtonLock());
 	}
 
 	[Fact]
-	public void NullifierSystem_DoesNotLockImpostor()
+	public void NullifierConsoleBehavior_UseAndUpdateTimer_RestoresAfterRestoreTime()
 	{
-		var system = new NullifierSystem(
-			2.5f,
-			10,
-			10.0f,
-			NullifierTargetTeam.AllImpostorOther,
-			this.mockFactory);
+		// Arrange
+		Mock<TextMeshPro> mockText = createTextMock();
+		NullifierSystem.NullifierConsoleBehavior behavior = new(0, 10, mockText.Object);
+		FieldInfo remainingClicksField = typeof(NullifierSystem.NullifierConsoleBehavior).GetField("remainingClicks", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
-		// 役職をナリファイア（インポスター）として登録
-		var role = new NullifierRole();
-		InitializeRole(role, 0);
+		// Act
+		behavior.Use();
+		int afterUse = (int)remainingClicksField.GetValue(behavior)!;
+		behavior.UpdateTimer(5.0f, 10.0f);
+		int afterHalfTime = (int)remainingClicksField.GetValue(behavior)!;
+		behavior.UpdateTimer(5.0f, 10.0f);
+		int afterFullTime = (int)remainingClicksField.GetValue(behavior)!;
 
-		AddSealForTest(system, 0, new Vector2(0f, 0f));
-
-		this.mockLocalPlayer.Setup(p => p.GetTruePosition()).Returns(new Vector2(0f, 0f));
-		system.Deteriorate(0.1f);
-		Assert.False(ButtonLockSystem.IsAbilityButtonLock());
+		// Assert
+		Assert.Equal(9, afterUse);
+		Assert.Equal(9, afterHalfTime);
+		Assert.Equal(10, afterFullTime);
 	}
 
 	[Fact]
-	public void NullifierConsoleBehavior_ClickAndRestoreTimer()
+	public void NullifierConsoleBehavior_UseOnLastClick_SendsDestroySealRpc()
 	{
-		var mockText = new Mock<TMPro.TextMeshPro>(IntPtr.Zero);
-		var mockTextGo = new Mock<GameObject>(IntPtr.Zero);
+		// Arrange
+		Mock<TextMeshPro> mockText = createTextMock();
+		NullifierSystem.NullifierConsoleBehavior behavior = new(3, 1, mockText.Object);
+		this.rpcCommands.Clear();
+		this.rpcPackedInts.Clear();
+		this.context.ResetRpcBuffers();
+
+		// Act
+		behavior.Use();
+
+		// Assert
+		Assert.Equal([(byte)RPCOperator.Command.UpdateExtremeSystemType], this.rpcCommands);
+		Assert.Contains((byte)NullifierSystem.Ops.DestroySeal, this.context.LastSentSystemBytes);
+		Assert.Equal([3], this.context.LastSentSystemPackedInts);
+	}
+
+	private static NullifierRole createInitializedRole(byte playerId)
+	{
+		NullifierRole role = new();
+		role.CreateRoleAllOption();
+		role.Initialize();
+		ExtremeRoleManager.GameRole[playerId] = role;
+		return role;
+	}
+
+	private static SingleRoleBase createRoleForTeam(string team)
+	{
+		return team switch
+		{
+			"Crew" => new Sheriff(),
+			"Neutral" => new Alice(),
+			"Liberal" => new TestLiberalRole(),
+			"Impostor" => new NullifierRole(),
+			_ => throw new ArgumentOutOfRangeException(nameof(team), team, "Unsupported team"),
+		};
+	}
+
+	private static Mock<TextMeshPro> createTextMock()
+	{
+		Mock<TextMeshPro> mockText = new(IntPtr.Zero);
+		Mock<GameObject> mockTextGo = new(IntPtr.Zero);
 		mockText.SetupGet(t => t.gameObject).Returns(mockTextGo.Object);
 		mockText.SetupProperty(t => t.text);
+		return mockText;
+	}
 
-		var behavior = new NullifierSystem.NullifierConsoleBehavior(0, 10, mockText.Object);
+	private static void addSealForTest(NullifierSystem system, int id, Vector2 pos)
+	{
+		Mock<TextMeshPro> mockText = createTextMock();
+		NullifierSystem.NullifierConsoleBehavior behavior = new(id, 10, mockText.Object);
 
-		var remainingClicksField = typeof(NullifierSystem.NullifierConsoleBehavior).GetField("remainingClicks", BindingFlags.NonPublic | BindingFlags.Instance);
-		var inactiveTimerField = typeof(NullifierSystem.NullifierConsoleBehavior).GetField("inactiveTimer", BindingFlags.NonPublic | BindingFlags.Instance);
+		Mock<GameObject> mockGo = new(IntPtr.Zero);
+		Mock<Transform> mockTrans = new(IntPtr.Zero);
+		mockTrans.SetupGet(t => t.position).Returns(new Vector3(pos.x, pos.y, 0f));
+		mockGo.SetupGet(g => g.transform).Returns(mockTrans.Object);
 
-		Assert.Equal(10, (int)remainingClicksField?.GetValue(behavior)!);
-
-		behavior.Use();
-		Assert.Equal(9, (int)remainingClicksField?.GetValue(behavior)!);
-		Assert.Equal(0.0f, (float)inactiveTimerField?.GetValue(behavior)!);
-
-		// 5秒経過（まだリセットされない）
-		behavior.UpdateTimer(5.0f, 10.0f);
-		Assert.Equal(9, (int)remainingClicksField?.GetValue(behavior)!);
-
-		// さらに5秒経過（合計10秒に達したので10回に復元）
-		behavior.UpdateTimer(5.0f, 10.0f);
-		Assert.Equal(10, (int)remainingClicksField?.GetValue(behavior)!);
-		Assert.Equal(0.0f, (float)inactiveTimerField?.GetValue(behavior)!);
+		NullifierSystem.SealCircle sealCircle = new(behavior, mockGo.Object);
+		FieldInfo placedSealsField = typeof(NullifierSystem).GetField("placedSeals", BindingFlags.NonPublic | BindingFlags.Instance)!;
+		IDictionary placedSeals = (IDictionary)placedSealsField.GetValue(system)!;
+		placedSeals[id] = sealCircle;
 	}
 }

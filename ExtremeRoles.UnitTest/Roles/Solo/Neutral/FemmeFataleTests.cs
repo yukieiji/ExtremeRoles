@@ -1,8 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+
 using AmongUs.GameOptions;
-using ExtremeRoles.Module;
+using Hazel;
+using Moq;
+using UnityEngine;
+using Xunit;
+
+using ExtremeRoles.Helper;
+using ExtremeRoles.Module.Meeting;
+using ExtremeRoles.Module.SystemType;
+using ExtremeRoles.Performance;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.API.Interface;
@@ -11,515 +20,624 @@ using ExtremeRoles.Roles.Solo.Crewmate;
 using ExtremeRoles.Roles.Solo.Impostor;
 using ExtremeRoles.Roles.Solo.Neutral;
 using ExtremeRoles.Roles.Solo.Neutral.FemmeFatale;
-using Hazel;
-using Moq;
-using UnityEngine;
-using Xunit;
+
+#nullable enable
 
 namespace ExtremeRoles.UnitTest.Roles.Solo.Neutral;
 
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
-public sealed class FemmeFataleTests
+public sealed class FemmeFataleTests : IDisposable
 {
-	private readonly Mock<AmongUsClient> mockClient;
-	private readonly Mock<PlayerControl> mockLocalPlayer;
+	private readonly RoleTestContext context;
+	private readonly MockSoundManagerget_InstanceHelper? previousSoundManagerHelper;
+	private readonly MockDestroyableSingletonget_InstanceHelper<MeetingHud>? previousDestroyableMeetingHelper;
+	private readonly MockDestroyableSingletonget_InstanceHelper<ExileController>? previousDestroyableExileHelper;
 
 	public FemmeFataleTests()
 	{
-		MockSetupHelper.SetupUnityCommonMocks();
-		MockSetupHelper.SetupObjectImplicitHelpers();
-		MockSetupHelper.SetupPlayerVoteAreaMocks();
-		MockSetupHelper.SetupExtremeSystemTypeManagerMock();
-		MockSetupHelper.SetupDestroyableSingletonMock<TranslationController>();
-
-		var plugin = MockSetupHelper.SetupMockExtremeRolePlugin();
-		MockSetupHelper.SetupMockConfig(plugin);
-
-		SetupLobbyBehaviourMock();
-
-		mockClient = MockSetupHelper.SetupAmongUsClientMock();
-		var mockWriter = new Mock<MessageWriter>(IntPtr.Zero);
-		mockClient.Setup(c => c.StartRpcImmediately(It.IsAny<uint>(), It.IsAny<byte>(), It.IsAny<SendOption>(), It.IsAny<int>()))
-			.Returns(mockWriter.Object);
-
-		mockLocalPlayer = MockSetupHelper.SetupPlayerControlMocks();
-		mockLocalPlayer.SetupGet(p => p.PlayerId).Returns((byte)1);
-		mockLocalPlayer.SetupProperty(p => p.killTimer);
-
-		MockSetupHelper.SetupDestroyableSingletonMock<HudManager>();
-
-		ExtremeRoles.Performance.PlayerCache.RemovePlayerControl(_ => true);
-		MockSetupHelper.SetupGameDataMock();
-
-		var mockMeetingHelper = new Mock<MockMeetingHudget_InstanceHelper>();
-		mockMeetingHelper.Setup(h => h.Invoke()).Returns((MeetingHud)null!);
-		MockMeetingHudget_InstanceHelper.Instance = mockMeetingHelper.Object;
-
-		var mockDestroyableMeetingHelper = new Mock<MockDestroyableSingletonget_InstanceHelper<MeetingHud>>();
-		mockDestroyableMeetingHelper.Setup(x => x.Invoke()).Returns((MeetingHud)null!);
-		MockDestroyableSingletonget_InstanceHelper<MeetingHud>.Instance = mockDestroyableMeetingHelper.Object;
-
-		var mockExileControllerHelper = new Mock<MockExileControllerget_InstanceHelper>();
-		mockExileControllerHelper.Setup(x => x.Invoke()).Returns((ExileController)null!);
-		MockExileControllerget_InstanceHelper.Instance = mockExileControllerHelper.Object;
-
-		var mockDestroyableExileHelper = new Mock<MockDestroyableSingletonget_InstanceHelper<ExileController>>();
-		mockDestroyableExileHelper.Setup(x => x.Invoke()).Returns((ExileController)null!);
-		MockDestroyableSingletonget_InstanceHelper<ExileController>.Instance = mockDestroyableExileHelper.Object;
-
-		var mockShip = new Mock<ShipStatus>(IntPtr.Zero);
-		mockShip.SetupGet(s => s.enabled).Returns(true);
-		var mockShipHelper = new Mock<MockShipStatusget_InstanceHelper>();
-		mockShipHelper.Setup(h => h.Invoke()).Returns(mockShip.Object);
-		MockShipStatusget_InstanceHelper.Instance = mockShipHelper.Object;
-
-		var mockSoundManager = new Mock<SoundManager>(IntPtr.Zero);
-		var mockSoundInstanceHelper = new Mock<MockSoundManagerget_InstanceHelper>();
-		mockSoundInstanceHelper.Setup(x => x.Invoke()).Returns(mockSoundManager.Object);
-		MockSoundManagerget_InstanceHelper.Instance = mockSoundInstanceHelper.Object;
-
-		var cachedAudioField = typeof(ExtremeRoles.Helper.Sound).GetField("cachedAudio", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
-		if (cachedAudioField?.GetValue(null) is Dictionary<ExtremeRoles.Helper.Sound.Type, AudioClip> cachedAudio)
+		this.previousSoundManagerHelper = MockSoundManagerget_InstanceHelper.Instance;
+		this.previousDestroyableMeetingHelper = MockDestroyableSingletonget_InstanceHelper<MeetingHud>.Instance;
+		this.previousDestroyableExileHelper = MockDestroyableSingletonget_InstanceHelper<ExileController>.Instance;
+		this.context = new RoleTestContext();
+		try
 		{
-			var mockClip = new Mock<AudioClip>(IntPtr.Zero);
-			cachedAudio[ExtremeRoles.Helper.Sound.Type.GuardianAngleGuard] = mockClip.Object;
+			MockSetupHelper.SetupPlayerVoteAreaMocks();
+			this.context.EnsureShipState();
+			this.context.AddCachedAudio(Sound.Type.GuardianAngleGuard);
+			this.context.SetShipStatus(new Mock<ShipStatus>(IntPtr.Zero).Object);
+
+			Mock<MockDestroyableSingletonget_InstanceHelper<MeetingHud>> mockDestroyableMeetingHelper = new();
+			mockDestroyableMeetingHelper.Setup(x => x.Invoke()).Returns((MeetingHud)null!);
+			MockDestroyableSingletonget_InstanceHelper<MeetingHud>.Instance = mockDestroyableMeetingHelper.Object;
+
+			Mock<MockDestroyableSingletonget_InstanceHelper<ExileController>> mockDestroyableExileHelper = new();
+			mockDestroyableExileHelper.Setup(x => x.Invoke()).Returns((ExileController)null!);
+			MockDestroyableSingletonget_InstanceHelper<ExileController>.Instance = mockDestroyableExileHelper.Object;
+
+			Mock<SoundManager> mockSoundManager = new(IntPtr.Zero);
+			Mock<MockSoundManagerget_InstanceHelper> mockSoundInstanceHelper = new();
+			mockSoundInstanceHelper.Setup(x => x.Invoke()).Returns(mockSoundManager.Object);
+			MockSoundManagerget_InstanceHelper.Instance = mockSoundInstanceHelper.Object;
 		}
-
-		var mockSfxHelper = new Mock<MockConstantsShouldPlaySfxHelper>();
-		mockSfxHelper.Setup(x => x.Invoke()).Returns(false);
-		MockConstantsShouldPlaySfxHelper.Instance = mockSfxHelper.Object;
-
-		if (ExtremeRoles.GameMode.ExtremeGameModeManager.Instance == null)
+		catch
 		{
-			ExtremeRoles.GameMode.ExtremeGameModeManager.Create(GameModes.Normal);
-		}
-		MockSetupHelper.SetupGameOptionsManagerMock();
-		MockSetupHelper.SetupOptionManager();
-
-		if (ExtremeRolesPlugin.ShipState == null)
-		{
-			var shipStateProp = typeof(ExtremeRolesPlugin).GetProperty(nameof(ExtremeRolesPlugin.ShipState), System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-			shipStateProp?.SetValue(null, new ExtremeRoles.Module.ExtremeShipStatus.ExtremeShipStatus());
+			Dispose();
+			throw;
 		}
 	}
 
-	private static void SetupLobbyBehaviourMock()
+	public void Dispose()
 	{
-		var mockLobby = new Mock<LobbyBehaviour>(IntPtr.Zero);
-		var mockLobbyHelper = new Mock<MockLobbyBehaviourget_InstanceHelper>();
-		mockLobbyHelper.Setup(x => x.Invoke()).Returns(mockLobby.Object);
-		MockLobbyBehaviourget_InstanceHelper.Instance = mockLobbyHelper.Object;
+		MockSoundManagerget_InstanceHelper.Instance = this.previousSoundManagerHelper!;
+		MockDestroyableSingletonget_InstanceHelper<MeetingHud>.Instance = this.previousDestroyableMeetingHelper!;
+		MockDestroyableSingletonget_InstanceHelper<ExileController>.Instance = this.previousDestroyableExileHelper!;
+		this.context.Dispose();
 	}
 
-	private static void InitializeRole(SingleRoleBase role, byte playerId = 1)
+	private static void initializeRole(SingleRoleBase role, byte playerId)
 	{
 		role.CreateRoleAllOption();
 		role.Initialize();
-
 		ExtremeRoleManager.GameRole[playerId] = role;
 	}
 
-	private static Mock<NetworkedPlayerInfo> SetupLivingPlayer(byte playerId)
+	private Mock<NetworkedPlayerInfo> setupLivingPlayer(byte playerId)
 	{
-		var cachedPtrField = typeof(UnityEngine.Object).GetField("m_CachedPtr", BindingFlags.NonPublic | BindingFlags.Instance);
+		var (mockControl, mockInfo) = RoleTestContext.CreatePlayerMock(
+			playerId, $"P{playerId}", Vector3.zero, false, false);
 
-		var mockControl = new Mock<PlayerControl>(IntPtr.Zero);
-		cachedPtrField?.SetValue(mockControl.Object, (IntPtr)playerId);
-		mockControl.SetupGet(p => p.PlayerId).Returns(playerId);
-
-		var mockInfo = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
-		cachedPtrField?.SetValue(mockInfo.Object, (IntPtr)(playerId + 100));
-		mockInfo.SetupGet(p => p.PlayerId).Returns(playerId);
-		mockInfo.SetupGet(p => p.IsDead).Returns(false);
-		mockInfo.SetupGet(p => p.Disconnected).Returns(false);
-		mockInfo.SetupGet(p => p.Object).Returns(mockControl.Object);
-		mockControl.SetupGet(p => p.Data).Returns(mockInfo.Object);
-
-		// バニラロール差し替え分岐(Crewmate/Impostor)を踏まないロールでRoleManager不要にする
-		var mockRoleBehaviour = new Mock<RoleBehaviour>(IntPtr.Zero);
-		cachedPtrField?.SetValue(mockRoleBehaviour.Object, (IntPtr)(playerId + 200));
+		Mock<RoleBehaviour> mockRoleBehaviour = new(IntPtr.Zero);
 		mockRoleBehaviour.SetupGet(r => r.Role).Returns(RoleTypes.Scientist);
 		mockInfo.SetupGet(p => p.Role).Returns(mockRoleBehaviour.Object);
 
-		var mockGameData = MockSetupHelper.SetupGameDataMock();
-		mockGameData.Setup(g => g.GetPlayerById(playerId)).Returns(mockInfo.Object);
-
-		ExtremeRoles.Performance.PlayerCache.AddPlayerControl(mockControl.Object);
+		this.context.SetupGameData(this.context.LocalPlayerInfoMock.Object, mockInfo.Object);
+		this.context.SetAllPlayerControls(this.context.LocalPlayerMock.Object, mockControl.Object);
+		PlayerCache.AddPlayerControl(mockControl.Object);
 
 		return mockInfo;
 	}
 
-	private static void SetupJosePlayerOptions(
-		FemmeFataleRole femme,
-		bool killDefense,
-		bool candidateKillDefense)
+	private static FemmeFataleRole createInitializedFemme(byte femmePlayerId)
 	{
-		var handler = femme.AbilityClass;
-		Assert.NotNull(handler);
-
-		var killDefenseField = typeof(FemmeFataleKillBlockHandler).GetField("killDefense", BindingFlags.NonPublic | BindingFlags.Instance);
-		Assert.NotNull(killDefenseField);
-
-		var candidateField = typeof(FemmeFataleKillBlockHandler).GetField("candidateKillDefense", BindingFlags.NonPublic | BindingFlags.Instance);
-		Assert.NotNull(candidateField);
-
-		killDefenseField.SetValue(handler, killDefense);
-		candidateField.SetValue(handler, candidateKillDefense);
-	}
-
-	private FemmeFataleRole CreateInitializedFemme(byte femmePlayerId = 1)
-	{
-		var femme = new FemmeFataleRole();
-		InitializeRole(femme, femmePlayerId);
-
+		FemmeFataleRole femme = new();
+		initializeRole(femme, femmePlayerId);
 		return femme;
 	}
 
-	private static PlayerControl CreateMockPlayerControl(byte playerId)
+	private static PlayerControl createMockPlayerControl(byte playerId)
 	{
-		var mockPlayer = new Mock<PlayerControl>(IntPtr.Zero);
-		mockPlayer.SetupGet(p => p.PlayerId).Returns(playerId);
-
-		return mockPlayer.Object;
+		var (playerMock, _) = RoleTestContext.CreatePlayerMock(playerId, $"P{playerId}", Vector3.zero, false, false);
+		return playerMock.Object;
 	}
 
-	private static void SetAbilityTarget(FemmeFataleRole femme, PlayerControl target)
+	private static void setAbilityTarget(FemmeFataleRole femme, PlayerControl target)
 	{
-		var targetField = typeof(FemmeFataleRole).GetField("target", BindingFlags.NonPublic | BindingFlags.Instance);
-		targetField?.SetValue(femme, target);
+		typeof(FemmeFataleRole)
+			.GetField("target", BindingFlags.NonPublic | BindingFlags.Instance)!
+			.SetValue(femme, target);
 	}
 
 	[Fact]
-	public void JoseRole_PreservesOriginalTeam()
+	public void JoseRole_PreservesCrewmateTeam()
 	{
-		var femme = CreateInitializedFemme();
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		SpecialCrew crewRole = new();
+		initializeRole(crewRole, 2);
 
-		// Crewmate base role
-		var crewRole = new SpecialCrew();
-		InitializeRole(crewRole, 2);
-		var crewJose = new JoseRole(2, 1, femme, crewRole);
+		// Act
+		JoseRole crewJose = new(2, 1, femme, crewRole);
+
+		// Assert
 		Assert.Equal(ExtremeRoleType.Crewmate, crewJose.Core.Team);
+	}
 
-		// Impostor base role
-		var impRole = new SpecialImpostor();
-		InitializeRole(impRole, 3);
-		var impJose = new JoseRole(3, 1, femme, impRole);
+	[Fact]
+	public void JoseRole_PreservesImpostorTeam()
+	{
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		SpecialImpostor impRole = new();
+		initializeRole(impRole, 3);
+
+		// Act
+		JoseRole impJose = new(3, 1, femme, impRole);
+
+		// Assert
 		Assert.Equal(ExtremeRoleType.Impostor, impJose.Core.Team);
+	}
 
-		// Neutral base role
-		var neutralRole = new Jester();
-		InitializeRole(neutralRole, 4);
-		var neutralJose = new JoseRole(4, 1, femme, neutralRole);
+	[Fact]
+	public void JoseRole_PreservesNeutralTeam()
+	{
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		Jester neutralRole = new();
+		initializeRole(neutralRole, 4);
+
+		// Act
+		JoseRole neutralJose = new(4, 1, femme, neutralRole);
+
+		// Assert
 		Assert.Equal(ExtremeRoleType.Neutral, neutralJose.Core.Team);
 	}
 
 	[Fact]
-	public void JoseStatusModel_SelfKillTimer_And_Resets_WorkCorrectly()
+	public void JoseStatusModel_BeforeTimerExpires_DoesNotExplode()
 	{
-		var femme = CreateInitializedFemme();
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		JoseStatusModel statusModel = new(2, 1, femme);
+		this.context.SetProgressState(GameProgressSystem.Progress.Task);
 
-		// ホセ側(2P)で生成するとローカルプレイヤー表示周りはスキップされる
-		var statusModel = new JoseStatusModel(2, 1, femme);
-
-		ExtremeRoles.Module.SystemType.ExtremeSystemTypeManager.Instance.CreateOrGet<ExtremeRoles.Module.SystemType.GameProgressSystem>(ExtremeRoles.Module.SystemType.ExtremeSystemType.GameProgress);
-		ExtremeRoles.Module.SystemType.GameProgressSystem.Current = ExtremeRoles.Module.SystemType.GameProgressSystem.Progress.RoleSetUpEnd;
-		ExtremeRoles.Module.SystemType.GameProgressSystem.Current = ExtremeRoles.Module.SystemType.GameProgressSystem.Progress.Task;
-
-		// Act: 初期タイマー(45秒)より短い経過では爆発しない
+		// Act
 		bool explode = statusModel.UpdateTimer(40f);
-
-		// Assert
-		Assert.False(explode);
-
-		// Act: リセットがなければ45-80で爆発する経過時間も、OnKill()のリセット後なので爆発しない
-		statusModel.OnKill();
-		explode = statusModel.UpdateTimer(40f);
-
-		// Assert: OnKill()によるリセットを検証
-		Assert.False(explode);
-
-		// Act: OnMeetingStart()でも同様にリセットされる
-		statusModel.OnMeetingStart();
-		explode = statusModel.UpdateTimer(40f);
-
-		// Assert
-		Assert.False(explode);
-
-		// Act: OnMeetingEnd()でも同様にリセットされる
-		statusModel.OnMeetingEnd();
-		explode = statusModel.UpdateTimer(40f);
-
-		// Assert
-		Assert.False(explode);
-
-		// Act: 残り45-40=5秒なので10秒経過で爆発する
-		explode = statusModel.UpdateTimer(10f);
-
-		// Assert
-		Assert.True(explode);
-
-		// Act: 爆発は一度のみ発生する
-		explode = statusModel.UpdateTimer(100f);
 
 		// Assert
 		Assert.False(explode);
 	}
 
 	[Fact]
-	public void FemmeFatale_CreateJose_MarksLocallyAndConvertsAtMeetingEnd()
+	public void JoseStatusModel_OnKill_ResetsTimer()
 	{
-		var femme = CreateInitializedFemme();
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		JoseStatusModel statusModel = new(2, 1, femme);
+		this.context.SetProgressState(GameProgressSystem.Progress.Task);
+		statusModel.UpdateTimer(40f);
 
-		var crewRole = new SpecialCrew();
-		InitializeRole(crewRole, 2);
+		// Act
+		statusModel.OnKill();
+		bool explode = statusModel.UpdateTimer(40f);
 
-		var mockTarget = CreateMockPlayerControl(2);
-		SetAbilityTarget(femme, mockTarget);
+		// Assert
+		Assert.False(explode);
+	}
 
-		// Use ability marks target locally without RPC
+	[Fact]
+	public void JoseStatusModel_OnMeetingStart_ResetsTimer()
+	{
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		JoseStatusModel statusModel = new(2, 1, femme);
+		this.context.SetProgressState(GameProgressSystem.Progress.Task);
+		statusModel.UpdateTimer(40f);
+
+		// Act
+		statusModel.OnMeetingStart();
+		bool explode = statusModel.UpdateTimer(40f);
+
+		// Assert
+		Assert.False(explode);
+	}
+
+	[Fact]
+	public void JoseStatusModel_OnMeetingEnd_ResetsTimer()
+	{
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		JoseStatusModel statusModel = new(2, 1, femme);
+		this.context.SetProgressState(GameProgressSystem.Progress.Task);
+		statusModel.UpdateTimer(40f);
+
+		// Act
+		statusModel.OnMeetingEnd();
+		bool explode = statusModel.UpdateTimer(40f);
+
+		// Assert
+		Assert.False(explode);
+	}
+
+	[Fact]
+	public void JoseStatusModel_WhenTimerExpires_ExplodesOnce()
+	{
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		JoseStatusModel statusModel = new(2, 1, femme);
+		this.context.SetProgressState(GameProgressSystem.Progress.Task);
+
+		// Act
+		bool firstExplode = statusModel.UpdateTimer(50f);
+		bool secondExplode = statusModel.UpdateTimer(100f);
+
+		// Assert
+		Assert.True(firstExplode);
+		Assert.False(secondExplode);
+	}
+
+	[Fact]
+	public void UseAbility_SendsAddCandidateRpcAndAddsTag()
+	{
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		SpecialCrew crewRole = new();
+		initializeRole(crewRole, 2);
+		setupLivingPlayer(2);
+		femme.IsAbilityUse();
+		this.context.ResetRpcBuffers();
+
+		// Act
 		bool used = femme.UseAbility();
-		Assert.True(used);
 
-		// 候補には専用タグ、非候補には通常タグが付く
+		// Assert
+		Assert.True(used);
+		Assert.Equal(1, this.context.StartRpcCallCount);
+		Assert.Equal((byte)FemmeFataleRole.RpcOps.AddCandidate, this.context.WrittenBytes[0]);
+		Assert.Equal((byte)1, this.context.WrittenBytes[1]);
+		Assert.Equal((byte)2, this.context.WrittenBytes[2]);
 		Assert.NotEqual(
 			femme.GetRolePlayerNameTag(crewRole, 3),
 			femme.GetRolePlayerNameTag(crewRole, 2));
 	}
 
 	[Fact]
-	public void FemmeFatale_SpecialVote_ResetModifier_ClearsVotes()
+	public void ResetModifier_ClearsSpecialVotes()
 	{
-		var femme = CreateInitializedFemme();
-
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
 		femme.SetTargetVote(3);
+		VoteInfoCollector collector = new();
 
-		var collector = new VoteInfoCollector();
-		var mockInfo = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
-		mockInfo.SetupGet(p => p.PlayerId).Returns((byte)1);
-
+		// Act
 		femme.ResetModifier();
-		var resetVotes = new List<ExtremeRoles.Module.Meeting.VoteInfo>(femme.GetModdedVoteInfo(collector, mockInfo.Object));
+		List<VoteInfo> resetVotes = [.. femme.GetModdedVoteInfo(collector, this.context.LocalPlayerInfoMock.Object)];
+
+		// Assert
 		Assert.Empty(resetVotes);
 	}
 
 	[Fact]
-	public void FemmeFatale_SpecialVote_JoseCandidateCountsAsLivingJose()
+	public void SpecialVote_JoseCandidateCountsAsLivingJose()
 	{
-		var femme = CreateInitializedFemme();
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		SpecialCrew crewRole = new();
+		initializeRole(crewRole, 2);
+		setupLivingPlayer(2);
+		femme.AddJoseCandidate(2);
+		femme.SetTargetVote(3);
+		VoteInfoCollector collector = new();
 
-		var crewRole = new SpecialCrew();
-		InitializeRole(crewRole, 2);
-		SetupLivingPlayer(2);
-
-		// Act: ホセ候補を登録する
-		SetAbilityTarget(femme, CreateMockPlayerControl(2));
-		bool used = femme.UseAbility();
+		// Act
+		List<VoteInfo> votes = [.. femme.GetModdedVoteInfo(collector, this.context.LocalPlayerInfoMock.Object)];
 
 		// Assert
-		Assert.True(used);
-
-		// ホセが0人でも候補だけで特殊投票が発生する(下のvotes.Countで検証)
-
-		femme.SetTargetVote(3);
-		var collector = new VoteInfoCollector();
-		var mockInfo = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
-		mockInfo.SetupGet(p => p.PlayerId).Returns((byte)1);
-
-		var votes = new List<ExtremeRoles.Module.Meeting.VoteInfo>(femme.GetModdedVoteInfo(collector, mockInfo.Object));
 		Assert.Single(votes);
 		Assert.Equal(3, votes[0].TargetId);
 		Assert.Equal(1, votes[0].Count);
 	}
 
 	[Fact]
-	public void FemmeFatale_KillDefense_SacrificesLivingJose()
+	public void KillDefense_SacrificesLivingJoseAndSendsCoverDeadRpc()
 	{
-		var femme = CreateInitializedFemme();
-
-		var crewRole = new SpecialCrew();
-		InitializeRole(crewRole, 2);
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		SpecialCrew crewRole = new();
+		initializeRole(crewRole, 2);
 		femme.AddJosePlayer(2);
+		setupLivingPlayer(2);
+		IKilledFrom killedFrom = (IKilledFrom)femme.AbilityClass!;
+		this.context.ResetRpcBuffers();
 
-		SetupLivingPlayer(2);
+		// Act
+		bool killable = killedFrom.TryKilledFrom(this.context.LocalPlayerMock.Object, createMockPlayerControl(3));
 
-		// Act: キラー(3)からファム(local=1)へキルを試行する
-		var killedFrom = (IKilledFrom)femme.AbilityClass!;
-		bool killable = killedFrom.TryKilledFrom(mockLocalPlayer.Object, CreateMockPlayerControl(3));
-
-		// Assert: ホセの身代わりで防がれキルは許可されない
+		// Assert
 		Assert.False(killable);
+		Assert.Equal(1, this.context.StartRpcCallCount);
+		Assert.Equal((byte)FemmeFataleRole.RpcOps.CoverDead, this.context.WrittenBytes[0]);
+		Assert.Equal((byte)3, this.context.WrittenBytes[1]);
+		Assert.Equal((byte)1, this.context.WrittenBytes[2]);
+		Assert.Equal((byte)2, this.context.WrittenBytes[3]);
 	}
 
 	[Fact]
-	public void FemmeFatale_KillDefense_JoseCandidateSacrifice_OptionOn()
+	public void KillDefense_JoseCandidateSacrifice_WhenOptionOn_BlocksKillAndSendsRpc()
 	{
-		var femme = CreateInitializedFemme();
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		SpecialCrew crewRole = new();
+		initializeRole(crewRole, 2);
+		setupLivingPlayer(2);
+		femme.AddJoseCandidate(2);
+		IKilledFrom killedFrom = (IKilledFrom)femme.AbilityClass!;
+		this.context.ResetRpcBuffers();
 
-		var crewRole = new SpecialCrew();
-		InitializeRole(crewRole, 2);
-		SetupLivingPlayer(2);
-
-		// Act: ホセ候補を登録する
-		SetAbilityTarget(femme, CreateMockPlayerControl(2));
-		bool usedOn = femme.UseAbility();
+		// Act
+		bool killable = killedFrom.TryKilledFrom(this.context.LocalPlayerMock.Object, createMockPlayerControl(3));
 
 		// Assert
-		Assert.True(usedOn);
-
-		// Act: デフォルトオプションオンなら身代わりが発生する
-		var killedFromOn = (IKilledFrom)femme.AbilityClass!;
-		bool killableOn = killedFromOn.TryKilledFrom(mockLocalPlayer.Object, CreateMockPlayerControl(3));
-
-		// Assert: キルは許可されない
-		Assert.False(killableOn);
+		Assert.False(killable);
+		Assert.Equal(1, this.context.StartRpcCallCount);
+		Assert.Equal((byte)FemmeFataleRole.RpcOps.CoverDead, this.context.WrittenBytes[0]);
+		Assert.Equal((byte)2, this.context.WrittenBytes[3]);
 	}
 
 	[Fact]
-	public void FemmeFatale_KillDefense_JoseCandidateSacrifice_OptionOff()
+	public void KillDefense_WhenKillDefenseOptionOff_AllowsKillWithoutRpc()
 	{
-		var femme = CreateInitializedFemme();
+		// Arrange
+		FemmeFataleRole femme = new();
+		femme.CreateRoleAllOption();
+		this.context.SetOptionSelection(femme.Loader, FemmeFataleRole.FemmeFataleOption.KillDefense, 0);
+		femme.Initialize();
+		ExtremeRoleManager.GameRole[1] = femme;
+		SpecialCrew crewRole = new();
+		initializeRole(crewRole, 2);
+		setupLivingPlayer(2);
+		femme.AddJoseCandidate(2);
+		IKilledFrom killedFrom = (IKilledFrom)femme.AbilityClass!;
+		this.context.ResetRpcBuffers();
 
-		var crewRole = new SpecialCrew();
-		InitializeRole(crewRole, 2);
-		SetupLivingPlayer(2);
-
-		// Act: ホセ候補を登録する
-		SetAbilityTarget(femme, CreateMockPlayerControl(2));
-		bool usedOff = femme.UseAbility();
+		// Act
+		bool killable = killedFrom.TryKilledFrom(this.context.LocalPlayerMock.Object, createMockPlayerControl(3));
 
 		// Assert
-		Assert.True(usedOff);
-
-		SetupJosePlayerOptions(femme, killDefense: false, candidateKillDefense: false);
-
-		// Act: 防御オフでキルを試行する
-		var killedFromOff = (IKilledFrom)femme.AbilityClass!;
-		bool killableOff = killedFromOff.TryKilledFrom(mockLocalPlayer.Object, CreateMockPlayerControl(3));
-
-		// Assert: 身代わりせずキルが許可される
-		Assert.True(killableOff);
+		Assert.True(killable);
+		Assert.Equal(0, this.context.StartRpcCallCount);
 	}
 
 	[Fact]
-	public void FemmeFatale_CandidatePromotion_PromotesAfterConfiguredMeetingCount()
+	public void CandidatePromotion_BeforeConfiguredMeetingCount_DoesNotPromote()
 	{
-		var femme = CreateInitializedFemme();
+		// Arrange
+		FemmeFataleRole femme = createFemmeWithPromoteCount(2);
+		SpecialCrew crewRole = new();
+		initializeRole(crewRole, 2);
+		setupLivingPlayer(2);
+		setAbilityTarget(femme, createMockPlayerControl(2));
+		femme.UseAbility();
 
-		var crewRole = new SpecialCrew();
-		InitializeRole(crewRole, 2);
-		SetupLivingPlayer(2);
-
-		// Act: ホセ候補を登録する
-		SetAbilityTarget(femme, CreateMockPlayerControl(2));
-		bool used = femme.UseAbility();
-
-		// Assert
-		Assert.True(used);
-
-		// 昇格に必要な会議回数を2に設定
-		var handlerField = typeof(FemmeFataleRole).GetField("josePromotionHandler", BindingFlags.NonPublic | BindingFlags.Instance);
-		var promotionHandler = handlerField?.GetValue(femme);
-		var countField = typeof(FemmeFataleJosePromotionHandler).GetField("promoteMeetingCount", BindingFlags.NonPublic | BindingFlags.Instance);
-		Assert.NotNull(promotionHandler);
-		Assert.NotNull(countField);
-
-		countField.SetValue(promotionHandler, 2);
-
-		// Act: 1回目の会議終了
+		// Act
 		femme.ResetOnMeetingEnd();
 
-		// Assert: 昇格せず候補のまま(ホセに交代していない)
+		// Assert
 		Assert.IsNotType<JoseRole>(ExtremeRoleManager.GameRole[2]);
+	}
 
-		// Act: 2回目の会議終了
+	[Fact]
+	public void CandidatePromotion_AtConfiguredMeetingCount_PromotesToJoseRole()
+	{
+		// Arrange
+		FemmeFataleRole femme = createFemmeWithPromoteCount(2);
+		SpecialCrew crewRole = new();
+		initializeRole(crewRole, 2);
+		setupLivingPlayer(2);
+		setAbilityTarget(femme, createMockPlayerControl(2));
+		femme.UseAbility();
 		femme.ResetOnMeetingEnd();
 
-		// Assert: 昇格してホセに交代する
-		Assert.IsType<JoseRole>(ExtremeRoleManager.GameRole[2]);
-
-		// Act: 昇格後も会議が終わる
+		// Act
 		femme.ResetOnMeetingEnd();
 
-		// Assert: 二重昇格せずホセのまま
+		// Assert
 		Assert.IsType<JoseRole>(ExtremeRoleManager.GameRole[2]);
 	}
 
 	[Fact]
-	public void FemmeFatale_CandidatePromotion_DeadCandidateIsAlsoPromoted()
+	public void CandidatePromotion_DeadCandidateIsAlsoPromoted()
 	{
-		var femme = CreateInitializedFemme();
-
-		var crewRole = new SpecialCrew();
-		InitializeRole(crewRole, 2);
-		var mockInfo = SetupLivingPlayer(2);
-
-		// Act: ホセ候補を登録する
-		SetAbilityTarget(femme, CreateMockPlayerControl(2));
-		bool used = femme.UseAbility();
-
-		// Assert
-		Assert.True(used);
-
-		// Act: 候補を死亡させたまま会議を終了する(昇格条件はデフォルト1回)
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		SpecialCrew crewRole = new();
+		initializeRole(crewRole, 2);
+		Mock<NetworkedPlayerInfo> mockInfo = setupLivingPlayer(2);
+		setAbilityTarget(femme, createMockPlayerControl(2));
+		femme.UseAbility();
 		mockInfo.SetupGet(p => p.IsDead).Returns(true);
+
+		// Act
 		femme.ResetOnMeetingEnd();
 
-		// Assert: 死亡候補でも昇格してホセに交代する(仕様)
+		// Assert
 		Assert.IsType<JoseRole>(ExtremeRoleManager.GameRole[2]);
 	}
 
 	[Fact]
-	public void FemmeFatale_KillCoolBoost_JoseCandidateKillReducesCool()
+	public void KillCoolBoost_JoseCandidateKillReducesCool()
 	{
-		var femme = CreateInitializedFemme();
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		setupLivingPlayer(2);
+		femme.AddJoseCandidate(2);
+		this.context.LocalPlayerMock.Object.killTimer = 40.0f;
 
-		SetupLivingPlayer(2);
-
-		// Act: ホセ候補を登録する
-		SetAbilityTarget(femme, CreateMockPlayerControl(2));
-		bool used = femme.UseAbility();
+		// Act
+		femme.HookMurderPlayer(createMockPlayerControl(2), createMockPlayerControl(3));
 
 		// Assert
-		Assert.True(used);
-
-		var victim = CreateMockPlayerControl(3);
-
-		// ホセ候補のキルでファムのキルクールが短縮される(デフォルト40%減少)
-		mockLocalPlayer.Object.killTimer = 40.0f;
-
-		femme.HookMurderPlayer(CreateMockPlayerControl(2), victim);
-
-		Assert.Equal(40.0f * 0.6f, mockLocalPlayer.Object.killTimer, 3);
+		Assert.Equal(40.0f * 0.6f, this.context.LocalPlayerMock.Object.killTimer, 3);
 	}
 
 	[Fact]
-	public void FemmeFatale_KillCoolBoost_NeitherJoseNorCandidate_DoesNothing()
+	public void KillCoolBoost_NeitherJoseNorCandidate_DoesNothing()
 	{
-		var femme = CreateInitializedFemme();
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		this.context.LocalPlayerMock.Object.killTimer = 40.0f;
 
-		var killer = CreateMockPlayerControl(2);
-		var victim = CreateMockPlayerControl(3);
+		// Act
+		femme.HookMurderPlayer(createMockPlayerControl(2), createMockPlayerControl(3));
 
-		mockLocalPlayer.Object.killTimer = 40.0f;
-
-		femme.HookMurderPlayer(killer, victim);
-
-		Assert.Equal(40.0f, mockLocalPlayer.Object.killTimer, 3);
+		// Assert
+		Assert.Equal(40.0f, this.context.LocalPlayerMock.Object.killTimer, 3);
 	}
 
 	[Fact]
 	public void JoseRole_RemoveJose_RevertsRole()
 	{
-		var femme = CreateInitializedFemme();
-
-		var crewRole = new SpecialCrew();
-		var jose = new JoseRole(2, 1, femme, crewRole);
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		SpecialCrew crewRole = new();
+		JoseRole jose = new(2, 1, femme, crewRole);
 		jose.CanHasAnotherRole = true;
 		jose.SetAnotherRole(crewRole);
 		ExtremeRoleManager.GameRole[2] = jose;
 
+		// Act
 		JoseRole.RemoveJose(2);
 
+		// Assert
 		Assert.Equal(crewRole, ExtremeRoleManager.GameRole[2]);
+	}
+
+	[Fact]
+	public void HandleRpc_AddCandidate_AddsTagForCandidate()
+	{
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		SpecialCrew crewRole = new();
+		initializeRole(crewRole, 2);
+		setupLivingPlayer(2);
+		Mock<MessageReader> addCandReaderMock = new();
+		addCandReaderMock.SetupSequence(r => r.ReadByte())
+			.Returns((byte)FemmeFataleRole.RpcOps.AddCandidate)
+			.Returns((byte)1)
+			.Returns((byte)2);
+		MessageReader addCandReader = addCandReaderMock.Object;
+
+		// Act
+		FemmeFataleRole.HandleRpc(ref addCandReader);
+
+		// Assert
+		Assert.Contains("♡", femme.GetRolePlayerNameTag(crewRole, 2));
+	}
+
+	[Fact]
+	public void HandleRpc_SpecialVote_SetsTargetVote()
+	{
+		// Arrange
+		FemmeFataleRole femme = createInitializedFemme(1);
+		setupLivingPlayer(2);
+		femme.AddJosePlayer(2);
+		Mock<MessageReader> voteReaderMock = new();
+		voteReaderMock.SetupSequence(r => r.ReadByte())
+			.Returns((byte)FemmeFataleRole.RpcOps.SpecialVote)
+			.Returns((byte)1)
+			.Returns((byte)3);
+		MessageReader voteReader = voteReaderMock.Object;
+
+		// Act
+		FemmeFataleRole.HandleRpc(ref voteReader);
+
+		// Assert
+		NetworkedPlayerInfo rolePlayerInfo = this.context.LocalPlayerInfoMock.Object;
+		List<VoteInfo> votes = [.. femme.GetModdedVoteInfo(new VoteInfoCollector(), rolePlayerInfo)];
+		Assert.Single(votes);
+		Assert.Equal(3, votes[0].TargetId);
+	}
+
+	[Fact]
+	public void HandleRpc_CoverDead_PlaysGuardSoundForLocalFemme()
+	{
+		// Arrange
+		Mock<SoundManager> soundMock = new(IntPtr.Zero);
+		Mock<MockSoundManagerget_InstanceHelper> soundHelper = new();
+		soundHelper.Setup(x => x.Invoke()).Returns(soundMock.Object);
+		MockSoundManagerget_InstanceHelper.Instance = soundHelper.Object;
+		var prevSfx = MockConstantsShouldPlaySfxHelper.Instance;
+		Mock<MockConstantsShouldPlaySfxHelper> sfxHelper = new();
+		sfxHelper.Setup(x => x.Invoke()).Returns(true);
+		MockConstantsShouldPlaySfxHelper.Instance = sfxHelper.Object;
+		Mock<MessageReader> coverReaderMock = new();
+		coverReaderMock.SetupSequence(r => r.ReadByte())
+			.Returns((byte)FemmeFataleRole.RpcOps.CoverDead)
+			.Returns((byte)3)
+			.Returns((byte)1)
+			.Returns((byte)2);
+		MessageReader coverReader = coverReaderMock.Object;
+		try
+		{
+			// Act
+			FemmeFataleRole.HandleRpc(ref coverReader);
+
+			// Assert
+			soundMock.Verify(s => s.PlaySound(It.IsAny<AudioClip>(), false, 0.6f), Times.Once);
+		}
+		finally
+		{
+			MockConstantsShouldPlaySfxHelper.Instance = prevSfx!;
+		}
+	}
+
+	[Fact]
+	public void UseAbility_WhenNoTargetSet_ReturnsFalse()
+	{
+		// Arrange
+		FemmeFataleRole self = createInitializedFemme(1);
+
+		// Act
+		bool nullTargetUse = self.UseAbility();
+
+		// Assert
+		Assert.False(nullTargetUse);
+	}
+
+	[Fact]
+	public void IsBlockMeetingButtonAbility_WhenUninitialized_ReturnsTrue()
+	{
+		// Arrange
+		FemmeFataleRole uninit = new();
+		PlayerVoteArea dummyArea = new Mock<PlayerVoteArea>(IntPtr.Zero).Object;
+
+		// Act
+		bool uninitBlocked = uninit.IsBlockMeetingButtonAbility(dummyArea);
+
+		// Assert
+		Assert.True(uninitBlocked);
+	}
+
+	[Fact]
+	public void GetModdedVoteInfo_WhenUninitialized_ReturnsEmpty()
+	{
+		// Arrange
+		FemmeFataleRole uninit = new();
+
+		// Act
+		List<VoteInfo> uninitVotes = [.. uninit.GetModdedVoteInfo(new VoteInfoCollector(), this.context.LocalPlayerInfoMock.Object)];
+
+		// Assert
+		Assert.Empty(uninitVotes);
+	}
+
+	[Fact]
+	public void IsSameTeam_WhenSameControlId_ReturnsTrue()
+	{
+		// Arrange
+		FemmeFataleRole self = createInitializedFemme(1);
+		self.SetControlId(1);
+
+		// Act
+		bool same = self.IsSameTeam(self);
+
+		// Assert
+		Assert.True(same);
+	}
+
+	[Fact]
+	public void IsSameTeam_WhenDifferentControlId_ReturnsFalse()
+	{
+		// Arrange
+		FemmeFataleRole self = createInitializedFemme(1);
+		self.SetControlId(1);
+		FemmeFataleRole other = createInitializedFemme(2);
+		other.SetControlId(2);
+
+		// Act
+		bool diff = self.IsSameTeam(other);
+
+		// Assert
+		Assert.False(diff);
+	}
+
+	private FemmeFataleRole createFemmeWithPromoteCount(int count)
+	{
+		FemmeFataleRole femme = new();
+		femme.CreateRoleAllOption();
+		this.context.SetOptionSelection(
+			femme.Loader, FemmeFataleRole.FemmeFataleOption.JoseCandidatePromoteMeetingCount, count - 1);
+		femme.Initialize();
+		ExtremeRoleManager.GameRole[1] = femme;
+		return femme;
 	}
 }

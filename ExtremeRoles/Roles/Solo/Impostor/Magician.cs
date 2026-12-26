@@ -1,6 +1,7 @@
 using System;
-using System.Linq;
+using System.Collections.Generic;
 using System.Data;
+using System.Linq;
 
 using UnityEngine;
 
@@ -67,53 +68,65 @@ public sealed class Magician : SingleRoleBase, IRoleAutoBuildAbility
 	public static bool UseAbility(AbilityParameter param)
 	{
 		// まずはテレポート先とかにも設定できるプレヤーを取得
-		var validPlayer = PlayerCache.AllPlayerControl.Where(x =>
-			x.IsAlive() &&
-			!x.inVent && // ベント入ってない
-			x.moveable &&  // 移動できる状態か
-			!x.inMovingPlat && // なんか乗ってないか
-			(PlayerControl.LocalPlayer.PlayerId != x.PlayerId || param.IncludeRolePlayer));
+		PlayerControl[] validPlayer = PlayerCache.AllPlayerControl
+			.Where(x =>
+				x.IsAlive() &&
+				!x.inVent && // ベント入ってない
+				x.moveable &&  // 移動できる状態か
+				!x.inMovingPlat && // なんか乗ってないか
+				(PlayerControl.LocalPlayer.PlayerId != x.PlayerId || param.IncludeRolePlayer))
+			.ToArray();
 
-		var teleportPlayer = validPlayer.OrderBy(
-			x => RandomGenerator.Instance.Next()).Take(
-				(int)Math.Ceiling(validPlayer.Count() * param.TeleportTargetRate));
+		PlayerControl[] teleportPlayer = validPlayer
+			.OrderBy(x => RandomGenerator.Instance.Next())
+			.Take((int)Math.Ceiling(validPlayer.Length * param.TeleportTargetRate))
+			.ToArray();
 
 		// テレポートする人が存在しない場合
-		if (!teleportPlayer.Any()) { return false; }
+		if (teleportPlayer.Length == 0)
+		{
+			return false;
+		}
 
-		var targetPos = validPlayer.Select(x =>
-		(
-			new Vector2(x.transform.position.x, x.transform.position.y)
-		));
+		List<Vector2> targetPos = validPlayer
+			.Select(x => new Vector2(x.transform.position.x, x.transform.position.y))
+			.Where(item => !ExtremeSpawnSelectorMinigame.IsCloseWaitPos(item))
+			.ToList();
 
-		targetPos = targetPos.Where(item => !ExtremeSpawnSelectorMinigame.IsCloseWaitPos(item));
-
-		byte randomPlayer = teleportPlayer.First().PlayerId;
+		byte randomPlayer = teleportPlayer[0].PlayerId;
 
 		if (param.IncludeSpawnPoint)
 		{
 			Map.AddSpawnPoint(targetPos, randomPlayer);
 		}
 
-		if (!targetPos.Any()) { return false; }
+		if (targetPos.Count == 0)
+		{
+			return false;
+		}
 
 		if (param.DupeTeleportTarget)
 		{
-			int size = targetPos.Count();
-			foreach (var player in teleportPlayer)
+			int size = targetPos.Count;
+			foreach (PlayerControl player in teleportPlayer)
 			{
-				Player.RpcUncheckSnap(player.PlayerId, targetPos.ElementAt(
-					RandomGenerator.Instance.Next(size)));
+				Player.RpcUncheckSnap(player.PlayerId, targetPos[RandomGenerator.Instance.Next(size)]);
 			}
 		}
 		else
 		{
-			teleportPlayer = teleportPlayer.OrderBy(x => RandomGenerator.Instance.Next());
-			foreach (var item in targetPos.Select((pos, index) => new { pos, index }))
+			PlayerControl[] shuffledPlayers = teleportPlayer
+				.OrderBy(x => RandomGenerator.Instance.Next())
+				.ToArray();
+			int index = 0;
+			foreach (Vector2 pos in targetPos)
 			{
-				var player = teleportPlayer.ElementAtOrDefault(item.index);
-				if (player == null) { break; }
-				Player.RpcUncheckSnap(player.PlayerId, item.pos);
+				if (index >= shuffledPlayers.Length)
+				{
+					break;
+				}
+				Player.RpcUncheckSnap(shuffledPlayers[index].PlayerId, pos);
+				++index;
 			}
 		}
 		return true;

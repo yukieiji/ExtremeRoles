@@ -20,8 +20,13 @@ using Xunit;
 namespace ExtremeRoles.UnitTest.Module.SpecialWinChecker;
 
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
-public sealed class KidsWinCheckerTests
+public sealed class KidsWinCheckerTests : IDisposable
 {
+    private static readonly FieldInfo playerCacheField = typeof(PlayerCache)
+        .GetField("allPlayerControlCache", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+    private readonly List<PlayerControl> previousPlayerCache = [];
+
     private static Delinquent CreateDelinquent(bool winCheckEnable, float range, int gameControlId = 1)
     {
         var delinquent = (Delinquent)RuntimeHelpers.GetUninitializedObject(typeof(Delinquent));
@@ -41,7 +46,23 @@ public sealed class KidsWinCheckerTests
     public KidsWinCheckerTests()
     {
         MockSetupHelper.SetupUnityCommonMocks();
+        var cacheList = (List<PlayerControl>)playerCacheField.GetValue(null)!;
+        lock (cacheList)
+        {
+            this.previousPlayerCache.AddRange(cacheList);
+            cacheList.Clear();
+        }
         SetupGameModeManager();
+    }
+
+    public void Dispose()
+    {
+        var cacheList = (List<PlayerControl>)playerCacheField.GetValue(null)!;
+        lock (cacheList)
+        {
+            cacheList.Clear();
+            cacheList.AddRange(this.previousPlayerCache);
+        }
     }
 
     private static void SetupGameModeManager()

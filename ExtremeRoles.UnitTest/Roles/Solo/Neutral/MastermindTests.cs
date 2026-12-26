@@ -4,6 +4,7 @@ using System.Reflection;
 
 using AmongUs.GameOptions;
 using Hazel;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Moq;
 using TMPro;
 using UnityEngine;
@@ -22,6 +23,8 @@ using ExtremeRoles.Roles.Solo.Impostor;
 using ExtremeRoles.Roles.Solo.Liberal;
 using ExtremeRoles.Roles.Solo.Neutral;
 
+#nullable enable
+
 namespace ExtremeRoles.UnitTest.Roles.Solo.Neutral;
 
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
@@ -29,195 +32,92 @@ public sealed class MastermindTests : IDisposable
 {
 	private static readonly FieldInfo playerIdValueField = typeof(InnerNet.PlayerId).GetField("Value")!;
 
+	private static readonly FieldInfo playerIconsField = typeof(Mastermind)
+		.GetField("playerIcons", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+	private static readonly FieldInfo gridField = typeof(Mastermind)
+		.GetField("grid", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+	private readonly RoleTestContext context;
 	private readonly InnerNet.MockPlayerIdop_ImplicitHelper? prevPlayerIdToByte;
 	private readonly InnerNet.MockPlayerIdop_ImplicitHelper2? prevByteToPlayerId;
-	private readonly Mock<AmongUsClient> mockClient;
-	private readonly Mock<MessageWriter> mockWriter;
-	private readonly Mock<PlayerControl> mockLocalPlayer;
+	private readonly MockTimeget_deltaTimeHelper? prevTimeDeltaHelper;
+	private readonly MockDestroyableSingletonget_InstanceHelper<MeetingHud>? prevDestroyableMeetingHelper;
 
 	public MastermindTests()
 	{
 		this.prevPlayerIdToByte = InnerNet.MockPlayerIdop_ImplicitHelper.Instance;
 		this.prevByteToPlayerId = InnerNet.MockPlayerIdop_ImplicitHelper2.Instance;
+		this.prevTimeDeltaHelper = MockTimeget_deltaTimeHelper.Instance;
+		this.prevDestroyableMeetingHelper = MockDestroyableSingletonget_InstanceHelper<MeetingHud>.Instance;
 
-		MockSetupHelper.SetupUnityCommonMocks();
-		MockSetupHelper.SetupObjectImplicitHelpers();
-		MockSetupHelper.SetupPlayerVoteAreaMocks();
-		MockSetupHelper.SetupExtremeSystemTypeManagerMock();
-
-		var mockPlayerIdToByte = new Mock<InnerNet.MockPlayerIdop_ImplicitHelper>();
-		mockPlayerIdToByte.Setup(h => h.Invoke(It.IsAny<InnerNet.PlayerId>()))
-			.Returns((InnerNet.PlayerId id) => id.Value);
-		InnerNet.MockPlayerIdop_ImplicitHelper.Instance = mockPlayerIdToByte.Object;
-
-		var mockByteToPlayerId = new Mock<InnerNet.MockPlayerIdop_ImplicitHelper2>();
-		mockByteToPlayerId.Setup(h => h.Invoke(It.IsAny<byte>()))
-			.Returns(createPlayerId);
-		InnerNet.MockPlayerIdop_ImplicitHelper2.Instance = mockByteToPlayerId.Object;
-
-		var plugin = MockSetupHelper.SetupMockExtremeRolePlugin();
-		MockSetupHelper.SetupMockConfig(plugin);
-
-		SetupLobbyBehaviourMock();
-
-		this.mockClient = MockSetupHelper.SetupAmongUsClientMock();
-		this.mockWriter = new Mock<MessageWriter>(IntPtr.Zero);
-		this.mockClient.Setup(c => c.StartRpcImmediately(It.IsAny<uint>(), It.IsAny<byte>(), It.IsAny<SendOption>(), It.IsAny<int>()))
-			.Returns(this.mockWriter.Object);
-
-		this.mockLocalPlayer = MockSetupHelper.SetupPlayerControlMocks();
-		this.mockLocalPlayer.SetupGet(p => p.PlayerId).Returns((byte)1);
-
-		MockSetupHelper.SetupGameDataMock();
-
-		var mockMeetingHelper = new Mock<MockMeetingHudget_InstanceHelper>();
-		mockMeetingHelper.Setup(h => h.Invoke()).Returns((MeetingHud)null!);
-		MockMeetingHudget_InstanceHelper.Instance = mockMeetingHelper.Object;
-
-		var mockDestroyableMeetingHelper = new Mock<MockDestroyableSingletonget_InstanceHelper<MeetingHud>>();
-		mockDestroyableMeetingHelper.Setup(x => x.Invoke()).Returns((MeetingHud)null!);
-		MockDestroyableSingletonget_InstanceHelper<MeetingHud>.Instance = mockDestroyableMeetingHelper.Object;
-
-		var mockExileHelper = new Mock<MockExileControllerget_InstanceHelper>();
-		mockExileHelper.Setup(h => h.Invoke()).Returns((ExileController)null!);
-		MockExileControllerget_InstanceHelper.Instance = mockExileHelper.Object;
-
-		if (ExtremeRoles.GameMode.ExtremeGameModeManager.Instance == null)
+		this.context = new RoleTestContext();
+		try
 		{
-			ExtremeRoles.GameMode.ExtremeGameModeManager.Create(GameModes.Normal);
-		}
-		MockSetupHelper.SetupGameOptionsManagerMock();
-		MockSetupHelper.SetupOptionManager();
+			MockSetupHelper.SetupPlayerVoteAreaMocks();
+			this.context.EnsureShipState();
+			this.context.SetLobbyMode(true);
+			this.context.SetProgressState(GameProgressSystem.Progress.Task);
 
-		if (ExtremeRolesPlugin.ShipState == null)
+			Mock<InnerNet.MockPlayerIdop_ImplicitHelper> mockPlayerIdToByte = new();
+			mockPlayerIdToByte
+				.Setup(h => h.Invoke(It.IsAny<InnerNet.PlayerId>()))
+				.Returns((InnerNet.PlayerId id) => id.Value);
+			InnerNet.MockPlayerIdop_ImplicitHelper.Instance = mockPlayerIdToByte.Object;
+
+			Mock<InnerNet.MockPlayerIdop_ImplicitHelper2> mockByteToPlayerId = new();
+			mockByteToPlayerId
+				.Setup(h => h.Invoke(It.IsAny<byte>()))
+				.Returns(createPlayerId);
+			InnerNet.MockPlayerIdop_ImplicitHelper2.Instance = mockByteToPlayerId.Object;
+
+			Mock<MockDestroyableSingletonget_InstanceHelper<MeetingHud>> mockDestroyableMeeting = new();
+			mockDestroyableMeeting.Setup(x => x.Invoke()).Returns((MeetingHud)null!);
+			MockDestroyableSingletonget_InstanceHelper<MeetingHud>.Instance = mockDestroyableMeeting.Object;
+
+			Mock<MockTimeget_deltaTimeHelper> mockTimeHelper = new();
+			mockTimeHelper.Setup(x => x.Invoke()).Returns(1.0f);
+			MockTimeget_deltaTimeHelper.Instance = mockTimeHelper.Object;
+
+			this.context.AddCachedSprite(ObjectPath.CaptainSpecialVote);
+			this.context.AddCachedSprite(ObjectPath.CaptainSpecialVoteCheck);
+		}
+		catch
 		{
-			var shipStateProp = typeof(ExtremeRolesPlugin).GetProperty(
-				nameof(ExtremeRolesPlugin.ShipState),
-				BindingFlags.Public | BindingFlags.Static);
-			shipStateProp?.SetValue(null, new ExtremeRoles.Module.ExtremeShipStatus.ExtremeShipStatus());
+			Dispose();
+			throw;
 		}
-
-		ExtremeRoleManager.GameRole.Clear();
 	}
 
 	public void Dispose()
 	{
-		ExtremeRoleManager.GameRole.Clear();
-		InnerNet.MockPlayerIdop_ImplicitHelper.Instance = this.prevPlayerIdToByte!;
-		InnerNet.MockPlayerIdop_ImplicitHelper2.Instance = this.prevByteToPlayerId!;
-	}
-
-	private static InnerNet.PlayerId createPlayerId(byte value)
-	{
-		object boxed = default(InnerNet.PlayerId);
-		playerIdValueField.SetValue(boxed, value);
-		return (InnerNet.PlayerId)boxed;
-	}
-
-	private static void SetupLobbyBehaviourMock()
-	{
-		var mockLobby = new Mock<LobbyBehaviour>(IntPtr.Zero);
-		var mockLobbyHelper = new Mock<MockLobbyBehaviourget_InstanceHelper>();
-		mockLobbyHelper.Setup(x => x.Invoke()).Returns(mockLobby.Object);
-		MockLobbyBehaviourget_InstanceHelper.Instance = mockLobbyHelper.Object;
-	}
-
-	private static void InitializeRole(SingleRoleBase role, byte playerId)
-	{
-		role.CreateRoleAllOption();
-		role.Initialize();
-
-		ExtremeRoleManager.GameRole[playerId] = role;
-	}
-
-	private static void InitializeMastermindWithInfiniteTasksDisabled(Mastermind mastermind, byte playerId)
-	{
-		mastermind.CreateRoleAllOption();
-		if (mastermind.Loader.TryGet(Mastermind.MastermindOption.InfiniteTasks, out var infiniteTaskOpt) &&
-			infiniteTaskOpt != null)
+		try
 		{
-			infiniteTaskOpt.Selection = 0;
+			MockTimeget_deltaTimeHelper.Instance = this.prevTimeDeltaHelper!;
+			MockDestroyableSingletonget_InstanceHelper<MeetingHud>.Instance = this.prevDestroyableMeetingHelper!;
+			InnerNet.MockPlayerIdop_ImplicitHelper.Instance = this.prevPlayerIdToByte!;
+			InnerNet.MockPlayerIdop_ImplicitHelper2.Instance = this.prevByteToPlayerId!;
 		}
-		if (mastermind.Loader.TryGet(Mastermind.MastermindOption.VoteGainPerTask, out var voteGainOpt) &&
-			voteGainOpt != null)
+		finally
 		{
-			voteGainOpt.Selection = 9;
+			this.context.Dispose();
 		}
-		mastermind.Initialize();
-
-		ExtremeRoleManager.GameRole[playerId] = mastermind;
-	}
-
-	private static NetworkedPlayerInfo CreateMockNetworkedPlayerInfo(byte playerId)
-	{
-		var mockPlayerInfo = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
-		mockPlayerInfo.SetupGet(p => p.PlayerId).Returns(playerId);
-		return mockPlayerInfo.Object;
-	}
-
-	private static void ChargeVotesViaCompletedTasks(Mastermind mastermind, byte playerId, int completedTaskCount)
-	{
-		ExtremeSystemTypeManager.Instance.CreateOrGet<GameProgressSystem>(ExtremeSystemType.GameProgress);
-		GameProgressSystem.Current = GameProgressSystem.Progress.RoleSetUpEnd;
-		GameProgressSystem.Current = GameProgressSystem.Progress.Task;
-
-		var mockTimeHelper = new Mock<MockTimeget_deltaTimeHelper>();
-		mockTimeHelper.Setup(x => x.Invoke()).Returns(1.0f);
-		MockTimeget_deltaTimeHelper.Instance = mockTimeHelper.Object;
-
-		var mockPlayerControl = new Mock<PlayerControl>(IntPtr.Zero);
-		mockPlayerControl.SetupGet(p => p.PlayerId).Returns(playerId);
-
-		var tasks = new NetworkedPlayerInfo.TaskInfo[completedTaskCount];
-		for (int i = 0; i < completedTaskCount; i++)
-		{
-			var mockTask = new Mock<NetworkedPlayerInfo.TaskInfo>(IntPtr.Zero);
-			mockTask.SetupGet(t => t.Complete).Returns(true);
-			mockTask.SetupGet(t => t.Id).Returns((uint)(i + 1));
-			tasks[i] = mockTask.Object;
-		}
-
-		var mockTasksList = new Mock<Il2CppSystem.Collections.Generic.List<NetworkedPlayerInfo.TaskInfo>>(IntPtr.Zero);
-		mockTasksList.SetupGet(l => l.Count).Returns(tasks.Length);
-		mockTasksList.Setup(l => l[It.IsAny<int>()]).Returns((int i) => tasks[i]);
-
-		var mockEnum = new Mock<Il2CppSystem.Collections.Generic.List<NetworkedPlayerInfo.TaskInfo>.Enumerator>(IntPtr.Zero);
-		int enumIndex = -1;
-		mockEnum.Setup(e => e.MoveNext()).Returns(() =>
-		{
-			enumIndex++;
-			return enumIndex < tasks.Length;
-		});
-		mockEnum.SetupGet(e => e.Current).Returns(() => tasks[enumIndex]);
-		mockTasksList.Setup(l => l.GetEnumerator()).Returns(mockEnum.Object);
-
-		var mockPlayerInfo = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
-		mockPlayerInfo.SetupGet(p => p.PlayerId).Returns(playerId);
-		mockPlayerInfo.SetupGet(p => p.IsDead).Returns(false);
-		mockPlayerInfo.SetupGet(p => p.Disconnected).Returns(false);
-		mockPlayerInfo.SetupGet(p => p.Object).Returns(mockPlayerControl.Object);
-		mockPlayerInfo.SetupGet(p => p.Tasks).Returns(mockTasksList.Object);
-
-		var mockGameData = MockSetupHelper.SetupGameDataMock();
-		mockGameData.Setup(g => g.GetPlayerById(playerId)).Returns(mockPlayerInfo.Object);
-
-		mastermind.Update(mockPlayerControl.Object);
-		mastermind.Update(mockPlayerControl.Object);
 	}
 
 	[Fact]
 	public void Initialize_RegistersMastermindRoleProperties()
 	{
 		// Arrange
-		var mastermind = new Mastermind();
+		Mastermind mastermind = new();
 
 		// Act
-		InitializeRole(mastermind, 1);
+		initializeRole(mastermind, 1);
 
 		// Assert
 		Assert.Equal(ExtremeRoleId.Mastermind, mastermind.Core.Id);
 		Assert.True(mastermind.IsNeutral());
 		Assert.False(mastermind.CanKill);
+		Assert.Equal((int)IRoleVoteModifier.ModOrder.MastermindSpecialVote, mastermind.Order);
 	}
 
 	[Theory]
@@ -229,7 +129,7 @@ public sealed class MastermindTests : IDisposable
 	public void SpecialVoteInfo_IsValid_ReturnsExpected(byte targetId, int voteNum, bool expected)
 	{
 		// Arrange
-		var voteInfo = new Mastermind.SpecialVoteInfo(targetId, voteNum);
+		Mastermind.SpecialVoteInfo voteInfo = new(targetId, voteNum);
 
 		// Act
 		bool actual = voteInfo.IsValid;
@@ -239,19 +139,29 @@ public sealed class MastermindTests : IDisposable
 	}
 
 	[Fact]
-	public void SpecialVoteInfo_InvalidAndDefault_AreInvalid()
+	public void SpecialVoteInfo_Invalid_IsInvalid()
 	{
 		// Arrange
-		var invalidInfo = Mastermind.SpecialVoteInfo.Invalid;
+		Mastermind.SpecialVoteInfo invalidInfo = Mastermind.SpecialVoteInfo.Invalid;
+
+		// Act
+		bool isValid = invalidInfo.IsValid;
+
+		// Assert
+		Assert.False(isValid);
+	}
+
+	[Fact]
+	public void SpecialVoteInfo_Default_IsInvalid()
+	{
+		// Arrange
 		Mastermind.SpecialVoteInfo defaultInfo = default;
 
 		// Act
-		bool invalidIsValid = invalidInfo.IsValid;
-		bool defaultIsValid = defaultInfo.IsValid;
+		bool isValid = defaultInfo.IsValid;
 
 		// Assert
-		Assert.False(invalidIsValid);
-		Assert.False(defaultIsValid);
+		Assert.False(isValid);
 	}
 
 	[Fact]
@@ -262,29 +172,24 @@ public sealed class MastermindTests : IDisposable
 		byte targetPlayerId = 2;
 		int sharedVoteNum = 3;
 
-		var mastermind = new Mastermind();
-		InitializeRole(mastermind, rolePlayerId);
+		Mastermind mastermind = new();
+		initializeRole(mastermind, rolePlayerId);
 
-		var mockReader = new Mock<MessageReader>();
+		Mock<MessageReader> mockReader = new();
 		mockReader.SetupSequence(r => r.ReadByte())
 			.Returns(rolePlayerId)
 			.Returns(targetPlayerId);
 		mockReader.Setup(r => r.ReadPackedInt32()).Returns(sharedVoteNum);
-		var reader = mockReader.Object;
+		MessageReader reader = mockReader.Object;
 
-		var voteTargets = new Dictionary<byte, byte> { { rolePlayerId, targetPlayerId } };
-		var voteResults = new Dictionary<byte, int>();
-		var rolePlayer = CreateMockNetworkedPlayerInfo(rolePlayerId);
-		var collector = new VoteInfoCollector();
+		NetworkedPlayerInfo rolePlayer = createMockNetworkedPlayerInfo(rolePlayerId);
+		VoteInfoCollector collector = new();
 
 		// Act
 		Mastermind.UseAbility(ref reader);
-		mastermind.ModifiedVote(rolePlayerId, ref voteTargets, ref voteResults);
-		var moddedVotes = new List<VoteInfo>(mastermind.GetModdedVoteInfo(collector, rolePlayer));
 
 		// Assert
-		Assert.True(voteResults.ContainsKey(targetPlayerId));
-		Assert.Equal(sharedVoteNum, voteResults[targetPlayerId]);
+		List<VoteInfo> moddedVotes = [.. mastermind.GetModdedVoteInfo(collector, rolePlayer)];
 		Assert.Single(moddedVotes);
 		Assert.Equal(new VoteInfo(rolePlayerId, targetPlayerId, sharedVoteNum), moddedVotes[0]);
 	}
@@ -297,24 +202,24 @@ public sealed class MastermindTests : IDisposable
 		byte otherPlayerId = 99;
 		byte targetPlayerId = 2;
 
-		var mastermind = new Mastermind();
-		InitializeRole(mastermind, mastermindId);
+		Mastermind mastermind = new();
+		initializeRole(mastermind, mastermindId);
 
-		var mockReader = new Mock<MessageReader>();
+		Mock<MessageReader> mockReader = new();
 		mockReader.SetupSequence(r => r.ReadByte())
 			.Returns(otherPlayerId)
 			.Returns(targetPlayerId);
 		mockReader.Setup(r => r.ReadPackedInt32()).Returns(3);
-		var reader = mockReader.Object;
+		MessageReader reader = mockReader.Object;
 
-		var rolePlayer = CreateMockNetworkedPlayerInfo(mastermindId);
-		var collector = new VoteInfoCollector();
+		NetworkedPlayerInfo rolePlayer = createMockNetworkedPlayerInfo(mastermindId);
+		VoteInfoCollector collector = new();
 
 		// Act
 		Mastermind.UseAbility(ref reader);
-		var moddedVotes = new List<VoteInfo>(mastermind.GetModdedVoteInfo(collector, rolePlayer));
 
 		// Assert
+		List<VoteInfo> moddedVotes = [.. mastermind.GetModdedVoteInfo(collector, rolePlayer)];
 		Assert.Empty(moddedVotes);
 	}
 
@@ -325,12 +230,12 @@ public sealed class MastermindTests : IDisposable
 		byte rolePlayerId = 1;
 		byte targetPlayerId = 2;
 
-		var mastermind = new Mastermind();
-		InitializeRole(mastermind, rolePlayerId);
+		Mastermind mastermind = new();
+		initializeRole(mastermind, rolePlayerId);
 		mastermind.SetTargetVote(new Mastermind.SpecialVoteInfo(targetPlayerId, 3));
 
-		var voteTargets = new Dictionary<byte, byte> { { rolePlayerId, targetPlayerId } };
-		var voteResults = new Dictionary<byte, int> { { targetPlayerId, 2 } };
+		Dictionary<byte, byte> voteTargets = new() { [rolePlayerId] = targetPlayerId };
+		Dictionary<byte, int> voteResults = new() { [targetPlayerId] = 2 };
 
 		// Act
 		mastermind.ModifiedVote(rolePlayerId, ref voteTargets, ref voteResults);
@@ -346,12 +251,12 @@ public sealed class MastermindTests : IDisposable
 		byte rolePlayerId = 1;
 		byte targetPlayerId = 2;
 
-		var mastermind = new Mastermind();
-		InitializeRole(mastermind, rolePlayerId);
+		Mastermind mastermind = new();
+		initializeRole(mastermind, rolePlayerId);
 		mastermind.SetTargetVote(new Mastermind.SpecialVoteInfo(targetPlayerId, 3));
 
-		var voteTargets = new Dictionary<byte, byte> { { rolePlayerId, targetPlayerId } };
-		var voteResults = new Dictionary<byte, int>();
+		Dictionary<byte, byte> voteTargets = new() { [rolePlayerId] = targetPlayerId };
+		Dictionary<byte, int> voteResults = [];
 
 		// Act
 		mastermind.ModifiedVote(rolePlayerId, ref voteTargets, ref voteResults);
@@ -369,12 +274,12 @@ public sealed class MastermindTests : IDisposable
 		// Arrange
 		byte rolePlayerId = 1;
 
-		var mastermind = new Mastermind();
-		InitializeRole(mastermind, rolePlayerId);
+		Mastermind mastermind = new();
+		initializeRole(mastermind, rolePlayerId);
 		mastermind.SetTargetVote(new Mastermind.SpecialVoteInfo(targetId, voteNum));
 
-		var voteTargets = new Dictionary<byte, byte> { { rolePlayerId, 2 } };
-		var voteResults = new Dictionary<byte, int>();
+		Dictionary<byte, byte> voteTargets = new() { [rolePlayerId] = 2 };
+		Dictionary<byte, int> voteResults = [];
 
 		// Act
 		mastermind.ModifiedVote(rolePlayerId, ref voteTargets, ref voteResults);
@@ -391,15 +296,15 @@ public sealed class MastermindTests : IDisposable
 		byte targetPlayerId = 2;
 		int voteNum = 4;
 
-		var mastermind = new Mastermind();
-		InitializeRole(mastermind, rolePlayerId);
+		Mastermind mastermind = new();
+		initializeRole(mastermind, rolePlayerId);
 		mastermind.SetTargetVote(new Mastermind.SpecialVoteInfo(targetPlayerId, voteNum));
 
-		var rolePlayer = CreateMockNetworkedPlayerInfo(rolePlayerId);
-		var collector = new VoteInfoCollector();
+		NetworkedPlayerInfo rolePlayer = createMockNetworkedPlayerInfo(rolePlayerId);
+		VoteInfoCollector collector = new();
 
 		// Act
-		var moddedVotes = new List<VoteInfo>(mastermind.GetModdedVoteInfo(collector, rolePlayer));
+		List<VoteInfo> moddedVotes = [.. mastermind.GetModdedVoteInfo(collector, rolePlayer)];
 
 		// Assert
 		Assert.Single(moddedVotes);
@@ -414,15 +319,15 @@ public sealed class MastermindTests : IDisposable
 		// Arrange
 		byte rolePlayerId = 1;
 
-		var mastermind = new Mastermind();
-		InitializeRole(mastermind, rolePlayerId);
+		Mastermind mastermind = new();
+		initializeRole(mastermind, rolePlayerId);
 		mastermind.SetTargetVote(new Mastermind.SpecialVoteInfo(targetId, voteNum));
 
-		var rolePlayer = CreateMockNetworkedPlayerInfo(rolePlayerId);
-		var collector = new VoteInfoCollector();
+		NetworkedPlayerInfo rolePlayer = createMockNetworkedPlayerInfo(rolePlayerId);
+		VoteInfoCollector collector = new();
 
 		// Act
-		var moddedVotes = new List<VoteInfo>(mastermind.GetModdedVoteInfo(collector, rolePlayer));
+		List<VoteInfo> moddedVotes = [.. mastermind.GetModdedVoteInfo(collector, rolePlayer)];
 
 		// Assert
 		Assert.Empty(moddedVotes);
@@ -435,24 +340,21 @@ public sealed class MastermindTests : IDisposable
 		byte rolePlayerId = 1;
 		byte targetPlayerId = 2;
 
-		var mastermind = new Mastermind();
-		InitializeMastermindWithInfiniteTasksDisabled(mastermind, rolePlayerId);
-		ChargeVotesViaCompletedTasks(mastermind, rolePlayerId, 2);
-
-		var mockArea = new Mock<PlayerVoteArea>(IntPtr.Zero);
-		bool blockedBeforeReset = mastermind.IsBlockMeetingButtonAbility(mockArea.Object);
-		Assert.False(blockedBeforeReset);
-
+		Mastermind mastermind = new();
+		initializeMastermindWithInfiniteTasksDisabled(mastermind, rolePlayerId);
+		chargeVotesViaCompletedTasks(mastermind, rolePlayerId, 2);
 		mastermind.SetTargetVote(new Mastermind.SpecialVoteInfo(targetPlayerId, 2));
-		var rolePlayer = CreateMockNetworkedPlayerInfo(rolePlayerId);
-		var collector = new VoteInfoCollector();
+
+		Mock<PlayerVoteArea> mockArea = new(IntPtr.Zero);
+		NetworkedPlayerInfo rolePlayer = createMockNetworkedPlayerInfo(rolePlayerId);
+		VoteInfoCollector collector = new();
 
 		// Act
 		mastermind.ResetModifier();
-		var moddedVotes = new List<VoteInfo>(mastermind.GetModdedVoteInfo(collector, rolePlayer));
-		bool blockedAfterReset = mastermind.IsBlockMeetingButtonAbility(mockArea.Object);
 
 		// Assert
+		List<VoteInfo> moddedVotes = [.. mastermind.GetModdedVoteInfo(collector, rolePlayer)];
+		bool blockedAfterReset = mastermind.IsBlockMeetingButtonAbility(mockArea.Object);
 		Assert.Empty(moddedVotes);
 		Assert.True(blockedAfterReset);
 	}
@@ -463,19 +365,16 @@ public sealed class MastermindTests : IDisposable
 		// Arrange
 		byte rolePlayerId = 1;
 
-		var mastermind = new Mastermind();
-		InitializeMastermindWithInfiniteTasksDisabled(mastermind, rolePlayerId);
-		ChargeVotesViaCompletedTasks(mastermind, rolePlayerId, 2);
-
-		var mockArea = new Mock<PlayerVoteArea>(IntPtr.Zero);
-		bool blockedBeforeReset = mastermind.IsBlockMeetingButtonAbility(mockArea.Object);
-		Assert.False(blockedBeforeReset);
+		Mastermind mastermind = new();
+		initializeMastermindWithInfiniteTasksDisabled(mastermind, rolePlayerId);
+		chargeVotesViaCompletedTasks(mastermind, rolePlayerId, 2);
+		Mock<PlayerVoteArea> mockArea = new(IntPtr.Zero);
 
 		// Act
 		mastermind.ResetModifier();
-		bool blockedAfterReset = mastermind.IsBlockMeetingButtonAbility(mockArea.Object);
 
 		// Assert
+		bool blockedAfterReset = mastermind.IsBlockMeetingButtonAbility(mockArea.Object);
 		Assert.False(blockedAfterReset);
 	}
 
@@ -487,132 +386,392 @@ public sealed class MastermindTests : IDisposable
 		byte targetPlayerId = 2;
 		int expectedVoteNum = 2;
 
-		var mastermind = new Mastermind();
-		InitializeMastermindWithInfiniteTasksDisabled(mastermind, rolePlayerId);
-		ChargeVotesViaCompletedTasks(mastermind, rolePlayerId, expectedVoteNum);
+		Mastermind mastermind = new();
+		initializeMastermindWithInfiniteTasksDisabled(mastermind, rolePlayerId);
+		chargeVotesViaCompletedTasks(mastermind, rolePlayerId, expectedVoteNum);
 
-		var mockBackground = new Mock<SpriteRenderer>(IntPtr.Zero);
-		var mockLevelText = new Mock<TextMeshPro>(IntPtr.Zero);
-		var mockLevelTransform = new Mock<Transform>(IntPtr.Zero);
+		Mock<SpriteRenderer> mockBackground = new(IntPtr.Zero);
+		Mock<TextMeshPro> mockLevelText = new(IntPtr.Zero);
+		Mock<Transform> mockLevelTransform = new(IntPtr.Zero);
 		mockLevelText.SetupGet(t => t.transform).Returns(mockLevelTransform.Object);
 
-		var mockCheckMark = new Mock<SpriteRenderer>(IntPtr.Zero);
-		var mockCheckMarkTransform = new Mock<Transform>(IntPtr.Zero);
-		var mockCheckMarkGameObject = new Mock<GameObject>(IntPtr.Zero);
+		Mock<SpriteRenderer> mockCheckMark = new(IntPtr.Zero);
+		Mock<Transform> mockCheckMarkTransform = new(IntPtr.Zero);
+		Mock<GameObject> mockCheckMarkGameObject = new(IntPtr.Zero);
 		mockCheckMark.SetupGet(r => r.transform).Returns(mockCheckMarkTransform.Object);
 		mockCheckMark.SetupGet(r => r.gameObject).Returns(mockCheckMarkGameObject.Object);
 
-		var mockInstantiate5 = new Mock<MockObjectInstantiateHelper5>();
-		mockInstantiate5.Setup(x => x.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
-			.Returns(mockCheckMark.Object);
-		MockObjectInstantiateHelper5.Instance = mockInstantiate5.Object;
+		MockObjectInstantiateHelper5 prevInst5 = MockObjectInstantiateHelper5.Instance;
+		MockObjectInstantiateHelper10 prevInst10 = MockObjectInstantiateHelper10.Instance;
+		try
+		{
+			Mock<MockObjectInstantiateHelper5> mockInstantiate5 = new();
+			mockInstantiate5
+				.Setup(x => x.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
+				.Returns(mockCheckMark.Object);
+			MockObjectInstantiateHelper5.Instance = mockInstantiate5.Object;
 
-		var mockInstantiate10 = new Mock<MockObjectInstantiateHelper10>();
-		mockInstantiate10.Setup(x => x.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
-			.Returns(mockCheckMark.Object);
-		MockObjectInstantiateHelper10.Instance = mockInstantiate10.Object;
+			Mock<MockObjectInstantiateHelper10> mockInstantiate10 = new();
+			mockInstantiate10
+				.Setup(x => x.Invoke(It.IsAny<Il2CppSystem.Object>(), It.IsAny<Transform>()))
+				.Returns(mockCheckMark.Object);
+			MockObjectInstantiateHelper10.Instance = mockInstantiate10.Object;
 
-		var mockSprite = new Mock<Sprite>(IntPtr.Zero);
-		LruCache<string, Sprite>.Add($"{ObjectPath.CaptainSpecialVoteCheck}115", mockSprite.Object);
+			Mock<PlayerVoteArea> mockArea = new(IntPtr.Zero);
+			mockArea.SetupGet(a => a.PlayerId).Returns(targetPlayerId);
+			mockArea.SetupGet(a => a.Background).Returns(mockBackground.Object);
+			mockArea.SetupGet(a => a.LevelNumberText).Returns(mockLevelText.Object);
 
-		var mockArea = new Mock<PlayerVoteArea>(IntPtr.Zero);
-		mockArea.SetupGet(a => a.PlayerId).Returns(targetPlayerId);
-		mockArea.SetupGet(a => a.Background).Returns(mockBackground.Object);
-		mockArea.SetupGet(a => a.LevelNumberText).Returns(mockLevelText.Object);
+			NetworkedPlayerInfo rolePlayer = createMockNetworkedPlayerInfo(rolePlayerId);
+			VoteInfoCollector collector = new();
+			this.context.ResetRpcBuffers();
+			this.context.ClientMock.Invocations.Clear();
+			Action action = mastermind.CreateAbilityAction(mockArea.Object);
 
-		var rolePlayer = CreateMockNetworkedPlayerInfo(rolePlayerId);
-		var collector = new VoteInfoCollector();
+			// Act
+			action();
 
-		this.mockClient.Invocations.Clear();
-		this.mockWriter.Invocations.Clear();
-
-		// Act
-		Action action = mastermind.CreateAbilityAction(mockArea.Object);
-		action();
-		var moddedVotes = new List<VoteInfo>(mastermind.GetModdedVoteInfo(collector, rolePlayer));
-
-		// Assert
-		this.mockClient.Verify(
-			c => c.StartRpcImmediately(
-				It.IsAny<uint>(),
-				(byte)RPCOperator.Command.MastermindAbility,
-				SendOption.Reliable,
-				-1),
-			Times.Once);
-		this.mockWriter.Verify(w => w.Write(rolePlayerId), Times.Once);
-		this.mockWriter.Verify(w => w.Write(targetPlayerId), Times.Once);
-		this.mockWriter.Verify(w => w.WritePacked(expectedVoteNum), Times.Once);
-		Assert.Single(moddedVotes);
-		Assert.Equal(new VoteInfo(rolePlayerId, targetPlayerId, expectedVoteNum), moddedVotes[0]);
+			// Assert
+			this.context.ClientMock.Verify(
+				c => c.StartRpcImmediately(
+					It.IsAny<uint>(),
+					(byte)RPCOperator.Command.MastermindAbility,
+					SendOption.Reliable,
+					-1),
+				Times.Once);
+			Assert.Equal([rolePlayerId, targetPlayerId], this.context.WrittenBytes);
+			Assert.Equal([expectedVoteNum], this.context.WrittenPackedInts);
+			List<VoteInfo> moddedVotes = [.. mastermind.GetModdedVoteInfo(collector, rolePlayer)];
+			Assert.Single(moddedVotes);
+			Assert.Equal(new VoteInfo(rolePlayerId, targetPlayerId, expectedVoteNum), moddedVotes[0]);
+		}
+		finally
+		{
+			MockObjectInstantiateHelper5.Instance = prevInst5;
+			MockObjectInstantiateHelper10.Instance = prevInst10;
+		}
 	}
 
 	[Fact]
-	public void GetTargetRoleSeeColor_ReturnsTargetColorsWhenEnabled()
+	public void GetTargetRoleSeeColor_WhenImpostorVisionEnabled_ReturnsImpostorRed()
 	{
 		// Arrange
-		var mastermind = new Mastermind();
-		InitializeRole(mastermind, 1);
-
-		var impRole = new SpecialImpostor();
-		InitializeRole(impRole, 2);
-
-		var neutralRole = new Jester();
-		InitializeRole(neutralRole, 3);
-
-		var liberalRole = new SpecialDove();
-		InitializeRole(liberalRole, 4);
+		Mastermind mastermind = new();
+		initializeRole(mastermind, 1);
+		SpecialImpostor impRole = new();
+		initializeRole(impRole, 2);
 
 		// Act
 		Color impColor = mastermind.GetTargetRoleSeeColor(impRole, 2);
-		Color neutralColor = mastermind.GetTargetRoleSeeColor(neutralRole, 3);
-		Color liberalColor = mastermind.GetTargetRoleSeeColor(liberalRole, 4);
 
 		// Assert
 		Assert.Equal(Palette.ImpostorRed, impColor);
+	}
+
+	[Fact]
+	public void GetTargetRoleSeeColor_WhenNeutralVisionEnabled_ReturnsNeutralColor()
+	{
+		// Arrange
+		Mastermind mastermind = new();
+		initializeRole(mastermind, 1);
+		Jester neutralRole = new();
+		initializeRole(neutralRole, 3);
+
+		// Act
+		Color neutralColor = mastermind.GetTargetRoleSeeColor(neutralRole, 3);
+
+		// Assert
 		Assert.Equal(ColorPalette.NeutralColor, neutralColor);
+	}
+
+	[Fact]
+	public void GetTargetRoleSeeColor_WhenLiberalVisionEnabled_ReturnsLiberalColor()
+	{
+		// Arrange
+		Mastermind mastermind = new();
+		initializeRole(mastermind, 1);
+		SpecialDove liberalRole = new();
+		initializeRole(liberalRole, 4);
+
+		// Act
+		Color liberalColor = mastermind.GetTargetRoleSeeColor(liberalRole, 4);
+
+		// Assert
 		Assert.Equal(ColorPalette.LiberalColor, liberalColor);
+	}
+
+	[Fact]
+	public void GetTargetRoleSeeColor_WhenVisionFlagsDisabled_ReturnsWhite()
+	{
+		// Arrange
+		Mastermind mastermind = new();
+		mastermind.CreateRoleAllOption();
+		this.context.SetOptionSelection(mastermind.Loader, Mastermind.MastermindOption.CanSeeImpostor, 0);
+		this.context.SetOptionSelection(mastermind.Loader, Mastermind.MastermindOption.CanSeeNeutral, 0);
+		this.context.SetOptionSelection(mastermind.Loader, Mastermind.MastermindOption.CanSeeLiberal, 0);
+		mastermind.Initialize();
+		ExtremeRoleManager.GameRole[1] = mastermind;
+
+		// Act
+		Color fallback = mastermind.GetTargetRoleSeeColor(new SpecialImpostor(), 2);
+
+		// Assert
+		Assert.Equal(Palette.White, fallback);
 	}
 
 	[Fact]
 	public void ModifiedWinPlayer_TriggersWinWhenThreeOrFewerAlive()
 	{
 		// Arrange
-		var mastermind = new Mastermind();
-		InitializeRole(mastermind, 1);
-
-		var mockPlayerControl = MockSetupHelper.SetupPlayerControlMocks();
-
-		var mockMastermindInfo = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
-		mockMastermindInfo.SetupGet(p => p.PlayerId).Returns((byte)1);
-		mockMastermindInfo.SetupGet(p => p.IsDead).Returns(false);
-		mockMastermindInfo.SetupGet(p => p.Disconnected).Returns(false);
-		mockMastermindInfo.SetupGet(p => p.Object).Returns(mockPlayerControl.Object);
-
-		var mockGameData = MockSetupHelper.SetupGameDataMock();
-
-		var players = new[] { mockMastermindInfo.Object };
-		var mockList = new Mock<Il2CppSystem.Collections.Generic.List<NetworkedPlayerInfo>>(IntPtr.Zero);
-		mockList.SetupGet(l => l.Count).Returns(players.Length);
-		mockList.Setup(l => l[It.IsAny<int>()]).Returns((int i) => players[i]);
-
-		var mockEnum = new Mock<Il2CppSystem.Collections.Generic.List<NetworkedPlayerInfo>.Enumerator>(IntPtr.Zero);
-		int enumIndex = -1;
-		mockEnum.Setup(e => e.MoveNext()).Returns(() =>
-		{
-			enumIndex++;
-			return enumIndex < players.Length;
-		});
-		mockEnum.SetupGet(e => e.Current).Returns(() => players[enumIndex]);
-		mockList.Setup(l => l.GetEnumerator()).Returns(mockEnum.Object);
-
-		mockGameData.SetupGet(g => g.AllPlayers).Returns(mockList.Object);
-
-		var winners = new WinnerContainer();
+		Mastermind mastermind = new();
+		initializeRole(mastermind, 1);
+		ExtremeRoleManager.GameRole[1] = mastermind;
+		Mock<NetworkedPlayerInfo.PlayerOutfit> outfit = new(IntPtr.Zero);
+		outfit.SetupGet(o => o.PlayerName).Returns("LocalPlayer");
+		this.context.LocalPlayerInfoMock.SetupGet(d => d.DefaultOutfit).Returns(outfit.Object);
+		this.context.SetupGameData(this.context.LocalPlayerInfoMock.Object);
+		WinnerContainer winners = new();
+		Mock<CachedPlayerData> cachedWinner = new(IntPtr.Zero);
+		cachedWinner.SetupGet(c => c.PlayerName).Returns("LocalPlayer");
+		Dictionary<byte, CachedPlayerData> pool = (Dictionary<byte, CachedPlayerData>)typeof(WinnerContainer)
+			.GetField("allWinnerPool", BindingFlags.NonPublic | BindingFlags.Instance)!
+			.GetValue(winners)!;
+		pool[1] = cachedWinner.Object;
 
 		// Act
-		mastermind.ModifiedWinPlayer(mockMastermindInfo.Object, GameOverReason.CrewmatesByTask, winners);
+		mastermind.ModifiedWinPlayer(this.context.LocalPlayerInfoMock.Object, GameOverReason.CrewmatesByTask, winners);
 
 		// Assert
 		Assert.Equal(RoleGameOverReason.MastermindDeathGame, (RoleGameOverReason)ExtremeRolesPlugin.ShipState.EndReason);
+		Assert.True(winners.Contains(this.context.LocalPlayerInfoMock.Object.PlayerName));
+	}
+
+	[Fact]
+	public void ModifiedWinPlayer_WhenMoreThanThreeAlive_DoesNotOverrideWinners()
+	{
+		// Arrange
+		Mastermind mastermind = new();
+		initializeRole(mastermind, 1);
+		List<NetworkedPlayerInfo> players = [];
+		for (byte i = 1; i <= 4; i++)
+		{
+			var (_, info) = RoleTestContext.CreatePlayerMock(i, $"P{i}", Vector3.zero, false, false);
+			players.Add(info.Object);
+		}
+		this.context.SetupGameData([.. players]);
+		WinnerContainer winners = new();
+		Mock<CachedPlayerData> cachedWinner = new(IntPtr.Zero);
+		cachedWinner.SetupGet(c => c.PlayerName).Returns("LocalPlayer");
+		Dictionary<byte, CachedPlayerData> pool = (Dictionary<byte, CachedPlayerData>)typeof(WinnerContainer)
+			.GetField("allWinnerPool", BindingFlags.NonPublic | BindingFlags.Instance)!
+			.GetValue(winners)!;
+		pool[1] = cachedWinner.Object;
+		winners.AddPlusWinner(players[0]);
+
+		// Act
+		mastermind.ModifiedWinPlayer(players[0], GameOverReason.CrewmatesByVote, winners);
+
+		// Assert
+		Assert.Single(winners.PlusedWinner);
+		Assert.NotEqual(RoleGameOverReason.MastermindDeathGame, (RoleGameOverReason)ExtremeRolesPlugin.ShipState.EndReason);
+	}
+
+	[Fact]
+	public void Update_DuringMeeting_CreatesAndUpdatesMeetingVoteText()
+	{
+		// Arrange
+		Mock<GameObject> go = new(IntPtr.Zero);
+		go.Setup(g => g.SetActive(It.IsAny<bool>()));
+		Mock<Transform> tf = new(IntPtr.Zero);
+		tf.SetupProperty(t => t.localPosition);
+		tf.SetupProperty(t => t.localScale);
+		tf.SetupProperty(t => t.position);
+		Mock<TextMeshPro> text = new(IntPtr.Zero);
+		text.SetupGet(t => t.gameObject).Returns(go.Object);
+		text.SetupGet(t => t.transform).Returns(tf.Object);
+		text.SetupProperty(t => t.alignment);
+		text.SetupProperty(t => t.color);
+		text.SetupProperty(t => t.text);
+		Mock<TaskPanelBehaviour> panel = new(IntPtr.Zero);
+		panel.SetupGet(p => p.taskText).Returns(text.Object);
+		this.context.HudMock.SetupGet(h => h.TaskPanel).Returns(panel.Object);
+
+		Mock<MeetingHud> meeting = new(IntPtr.Zero);
+		meeting.SetupGet(m => m.transform).Returns(tf.Object);
+		this.context.SetMeetingHud(meeting.Object);
+		this.context.SetProgressState(GameProgressSystem.Progress.Meeting);
+
+		Mastermind mastermind = new();
+		initializeRole(mastermind, 1);
+
+		// Act
+		mastermind.Update(this.context.LocalPlayerMock.Object);
+
+		// Assert
+		Assert.NotEmpty(text.Object.text);
+		go.Verify(g => g.SetActive(true), Times.Once);
+	}
+
+	[Fact]
+	public void Update_WhenInfiniteTasksEnabledAndThresholdMet_ReplacesTasksViaRpc()
+	{
+		// Arrange
+		Mock<IGameOptions> opts = new(IntPtr.Zero);
+		opts.Setup(o => o.GetInt(Int32OptionNames.NumShortTasks)).Returns(1);
+		opts.Setup(o => o.GetInt(Int32OptionNames.NumCommonTasks)).Returns(1);
+		opts.Setup(o => o.GetInt(Int32OptionNames.NumLongTasks)).Returns(1);
+		Mock<GameOptionsManager> optsMgr = new(IntPtr.Zero);
+		optsMgr.SetupGet(m => m.CurrentGameOptions).Returns(opts.Object);
+		Mock<MockGameOptionsManagerget_InstanceHelper> optsHelper = new();
+		optsHelper.Setup(h => h.Invoke()).Returns(optsMgr.Object);
+		MockGameOptionsManagerget_InstanceHelper.Instance = optsHelper.Object;
+
+		Mock<NormalPlayerTask> taskPrefab = new(IntPtr.Zero);
+		taskPrefab.SetupGet(t => t.Index).Returns(1);
+		Il2CppReferenceArray<NormalPlayerTask> taskArr = new([taskPrefab.Object]);
+		Mock<ShipStatus> ship = new(IntPtr.Zero);
+		ship.SetupGet(s => s.ShortTasks).Returns(taskArr);
+		ship.SetupGet(s => s.CommonTasks).Returns(taskArr);
+		ship.SetupGet(s => s.LongTasks).Returns(taskArr);
+		this.context.SetShipStatus(ship.Object);
+
+		Mastermind mastermind = new();
+		mastermind.CreateRoleAllOption();
+		this.context.SetOptionSelection(mastermind.Loader, Mastermind.MastermindOption.InfiniteTasks, 1);
+		this.context.SetOptionSelection(mastermind.Loader, Mastermind.MastermindOption.TaskAddProgressThreshold, 0);
+		mastermind.Initialize();
+		ExtremeRoleManager.GameRole[1] = mastermind;
+
+		PlayerControl player = RoleTestContext.CreatePlayerWithTasks(1, 1, 1, false, false);
+		this.context.SetupGameData(player.Data);
+		mastermind.Update(player);
+		this.context.ResetRpcBuffers();
+		this.context.ClientMock.Invocations.Clear();
+
+		// Act
+		mastermind.Update(player);
+
+		// Assert
+		this.context.ClientMock.Verify(
+			c => c.StartRpcImmediately(
+				It.IsAny<uint>(),
+				(byte)RPCOperator.Command.ReplaceTask,
+				SendOption.Reliable,
+				-1),
+			Times.Once);
+		Assert.Equal([(byte)1], this.context.WrittenBytes);
+	}
+
+	[Fact]
+	public void Update_WhenTaskPhaseInactive_DoesNotChargeVote()
+	{
+		// Arrange
+		Mastermind mastermind = new();
+		initializeMastermindWithInfiniteTasksDisabled(mastermind, 1);
+		this.context.SetProgressState(GameProgressSystem.Progress.None);
+		PlayerControl player = RoleTestContext.CreatePlayerWithTasks(1, 2, 2, false, false);
+		this.context.SetupGameData(player.Data);
+		Mock<PlayerVoteArea> mockArea = new(IntPtr.Zero);
+
+		// Act
+		mastermind.Update(player);
+		mastermind.Update(player);
+
+		// Assert
+		Assert.True(mastermind.IsBlockMeetingButtonAbility(mockArea.Object));
+	}
+
+	[Fact]
+	public void ResetOnMeetingStart_HidesPlayerIcons()
+	{
+		// Arrange
+		Mastermind mastermind = new();
+		initializeRole(mastermind, 1);
+		Mock<GameObject> poolGo = new(IntPtr.Zero);
+		Mock<PoolablePlayer> poolMock = new(IntPtr.Zero);
+		poolMock.SetupGet(p => p.gameObject).Returns(poolGo.Object);
+		playerIconsField.SetValue(mastermind, new Dictionary<byte, PoolablePlayer> { [2] = poolMock.Object });
+
+		// Act
+		mastermind.ResetOnMeetingStart();
+
+		// Assert
+		poolGo.Verify(g => g.SetActive(false), Times.Once);
+	}
+
+	[Fact]
+	public void ResetOnMeetingEnd_ShowsOnlyVisibleRoleIconsAndArrangesGrid()
+	{
+		// Arrange
+		Mastermind mastermind = new();
+		initializeRole(mastermind, 1);
+		ExtremeRoleManager.GameRole[2] = new SpecialCrew();
+		ExtremeRoleManager.GameRole[3] = new SpecialImpostor();
+
+		Mock<GameObject> crewGo = new(IntPtr.Zero);
+		Mock<Transform> crewTf = new(IntPtr.Zero);
+		Mock<PoolablePlayer> crewPool = new(IntPtr.Zero);
+		crewPool.SetupGet(p => p.gameObject).Returns(crewGo.Object);
+		crewPool.SetupGet(p => p.transform).Returns(crewTf.Object);
+
+		Mock<GameObject> impGo = new(IntPtr.Zero);
+		Mock<Transform> impTf = new(IntPtr.Zero);
+		Mock<PoolablePlayer> impPool = new(IntPtr.Zero);
+		impPool.SetupGet(p => p.gameObject).Returns(impGo.Object);
+		impPool.SetupGet(p => p.transform).Returns(impTf.Object);
+
+		Mock<GridArrange> gridMock = new(IntPtr.Zero);
+		gridField.SetValue(mastermind, gridMock.Object);
+		playerIconsField.SetValue(mastermind, new Dictionary<byte, PoolablePlayer>
+		{
+			[2] = crewPool.Object,
+			[3] = impPool.Object,
+		});
+
+		// Act
+		mastermind.ResetOnMeetingEnd(null);
+
+		// Assert
+		crewGo.Verify(g => g.SetActive(false), Times.Once);
+		impGo.Verify(g => g.SetActive(true), Times.Once);
+		gridMock.Verify(g => g.ArrangeChilds(), Times.Once);
+	}
+
+	private static InnerNet.PlayerId createPlayerId(byte value)
+	{
+		object boxed = default(InnerNet.PlayerId);
+		playerIdValueField.SetValue(boxed, value);
+		return (InnerNet.PlayerId)boxed;
+	}
+
+	private static void initializeRole(SingleRoleBase role, byte playerId)
+	{
+		role.CreateRoleAllOption();
+		role.Initialize();
+		ExtremeRoleManager.GameRole[playerId] = role;
+	}
+
+	private void initializeMastermindWithInfiniteTasksDisabled(Mastermind mastermind, byte playerId)
+	{
+		mastermind.CreateRoleAllOption();
+		this.context.SetOptionSelection(mastermind.Loader, Mastermind.MastermindOption.InfiniteTasks, 0);
+		this.context.SetOptionSelection(mastermind.Loader, Mastermind.MastermindOption.VoteGainPerTask, 9);
+		mastermind.Initialize();
+		ExtremeRoleManager.GameRole[playerId] = mastermind;
+	}
+
+	private static NetworkedPlayerInfo createMockNetworkedPlayerInfo(byte playerId)
+	{
+		var (_, info) = RoleTestContext.CreatePlayerMock(playerId, $"P{playerId}", Vector3.zero, false, false);
+		return info.Object;
+	}
+
+	private void chargeVotesViaCompletedTasks(Mastermind mastermind, byte playerId, int completedTaskCount)
+	{
+		this.context.SetProgressState(GameProgressSystem.Progress.Task);
+		PlayerControl player = RoleTestContext.CreatePlayerWithTasks(playerId, completedTaskCount, completedTaskCount, false, false);
+		this.context.SetupGameData(player.Data);
+		mastermind.Update(player);
+		mastermind.Update(player);
 	}
 }

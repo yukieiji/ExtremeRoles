@@ -5,15 +5,11 @@ using AmongUs.GameOptions;
 using Hazel;
 using Moq;
 using UnityEngine;
-using UnityEngine.Events;
 using Xunit;
 
 using ExtremeRoles.Module;
-using ExtremeRoles.Module.Ability;
-using ExtremeRoles.Module.Ability.Behavior;
-using ExtremeRoles.Module.Ability.Behavior.Interface;
 using ExtremeRoles.Module.Event;
-using ExtremeRoles.Module.Interface;
+using ExtremeRoles.Performance;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.Combination.Avalon;
@@ -29,369 +25,82 @@ using ExtremeRoles.Roles.Solo.Neutral;
 namespace ExtremeRoles.UnitTest.Roles.Solo.Neutral;
 
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
-public sealed class ImitaterTests
+public sealed class ImitaterTests : IDisposable
 {
-	private readonly Mock<AmongUsClient> mockClient;
-	private readonly Mock<PlayerControl> mockLocalPlayer;
+	private static readonly FieldInfo eventManagerInstanceField = typeof(EventManager)
+		.GetField("instance", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+	private readonly RoleTestContext context;
+	private readonly MockDestroyableSingletonget_InstanceHelper<RoleManager>? previousRoleManagerHelper;
+	private readonly Il2CppSystem.MockObjectop_ImplicitHelper6? previousObjectImplicitIntHelper;
+	private readonly object? previousEventManager;
 
 	public ImitaterTests()
 	{
-		MockSetupHelper.SetupUnityCommonMocks();
-		MockSetupHelper.SetupPaletteHelpers();
-		var plugin = MockSetupHelper.SetupMockExtremeRolePlugin();
-		MockSetupHelper.SetupMockConfig(plugin);
-
-		SetupLobbyBehaviourMock();
-
-		mockClient = MockSetupHelper.SetupAmongUsClientMock();
-		var mockWriter = new Mock<MessageWriter>(IntPtr.Zero);
-		mockClient.Setup(c => c.StartRpcImmediately(It.IsAny<uint>(), It.IsAny<byte>(), It.IsAny<SendOption>(), It.IsAny<int>()))
-			.Returns(mockWriter.Object);
-
-		mockLocalPlayer = MockSetupHelper.SetupPlayerControlMocks();
-		mockLocalPlayer.SetupGet(p => p.PlayerId).Returns((byte)1);
-
-		MockSetupHelper.SetupGameDataMock();
-
-		var mockMeetingHelper = new Mock<MockMeetingHudget_InstanceHelper>();
-		mockMeetingHelper.Setup(h => h.Invoke()).Returns((MeetingHud)null!);
-		MockMeetingHudget_InstanceHelper.Instance = mockMeetingHelper.Object;
-
-		var mockTranslation = MockSetupHelper.SetupDestroyableSingletonMock<TranslationController>();
-		mockTranslation.Setup(t => t.GetString(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Il2CppSystem.Object[]>()))
-			.Returns((string id, string defaultStr, Il2CppSystem.Object[] parts) => defaultStr ?? id);
-
-		MockSetupHelper.SetupDestroyableSingletonMock<HudManager>();
-		MockSetupHelper.SetupDestroyableSingletonMock<RoleManager>();
-		MockSetupHelper.SetupExtremeSystemTypeManagerMock();
-
-		SetupGameOptionsManagerMock();
-		MockSetupHelper.SetupOptionManager();
-
-		ExtremeRoleManager.CreateNormalRoleOptions();
-		ExtremeRoleManager.CreateCombinationRoleOptions();
-
-		var eventManagerField = typeof(EventManager).GetField("instance", BindingFlags.NonPublic | BindingFlags.Static);
-		eventManagerField?.SetValue(null, new EventManager());
-
-		ExtremeRoleManager.GameRole.Clear();
-
-		if (ExtremeRoles.GameMode.ExtremeGameModeManager.Instance == null)
+		this.previousRoleManagerHelper = MockDestroyableSingletonget_InstanceHelper<RoleManager>.Instance;
+		this.previousObjectImplicitIntHelper = Il2CppSystem.MockObjectop_ImplicitHelper6.Instance;
+		this.previousEventManager = eventManagerInstanceField.GetValue(null);
+		this.context = new RoleTestContext();
+		try
 		{
-			ExtremeRoles.GameMode.ExtremeGameModeManager.Create(GameModes.Normal);
-		}
+			MockSetupHelper.SetupPaletteHelpers();
+			this.context.EnsureShipState();
+			this.context.AddCachedRoleSpriteBundle(ExtremeRoleId.Imitater);
 
-		if (ExtremeRolesPlugin.ShipState == null)
+			Mock<RoleManager> roleMgr = new(IntPtr.Zero);
+			Mock<MockDestroyableSingletonget_InstanceHelper<RoleManager>> roleMgrHelper = new();
+			roleMgrHelper.Setup(h => h.Invoke()).Returns(roleMgr.Object);
+			MockDestroyableSingletonget_InstanceHelper<RoleManager>.Instance = roleMgrHelper.Object;
+
+			Mock<Il2CppSystem.MockObjectop_ImplicitHelper6> mockObjectImplicitInt = new();
+			mockObjectImplicitInt
+				.Setup(x => x.Invoke(It.IsAny<int>()))
+				.Returns(new Mock<Il2CppSystem.Object>(IntPtr.Zero).Object);
+			Il2CppSystem.MockObjectop_ImplicitHelper6.Instance = mockObjectImplicitInt.Object;
+
+			ExtremeRoleManager.CreateNormalRoleOptions();
+			ExtremeRoleManager.CreateCombinationRoleOptions();
+			eventManagerInstanceField.SetValue(null, new EventManager());
+
+			Mock<ShipStatus> mockShipStatus = new(IntPtr.Zero);
+			var emptyTasks = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<NormalPlayerTask>(0);
+			mockShipStatus.SetupGet(s => s.CommonTasks).Returns(emptyTasks);
+			mockShipStatus.SetupGet(s => s.LongTasks).Returns(emptyTasks);
+			mockShipStatus.SetupGet(s => s.ShortTasks).Returns(emptyTasks);
+			this.context.SetShipStatus(mockShipStatus.Object);
+
+			attachDummyPhysics(this.context.LocalPlayerMock);
+		}
+		catch
 		{
-			var shipStateProp = typeof(ExtremeRolesPlugin).GetProperty(nameof(ExtremeRolesPlugin.ShipState), System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-			shipStateProp?.SetValue(null, new ExtremeRoles.Module.ExtremeShipStatus.ExtremeShipStatus());
+			Dispose();
+			throw;
 		}
-
-		var mockShipStatus = new Mock<ShipStatus>(IntPtr.Zero);
-		var emptyTasks = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<NormalPlayerTask>(0);
-
-		mockShipStatus.SetupGet(s => s.CommonTasks).Returns(emptyTasks);
-		mockShipStatus.SetupGet(s => s.LongTasks).Returns(emptyTasks);
-		mockShipStatus.SetupGet(s => s.ShortTasks).Returns(emptyTasks);
-
-		var mockShipHelper = new Mock<MockShipStatusget_InstanceHelper>();
-		mockShipHelper.Setup(h => h.Invoke()).Returns(mockShipStatus.Object);
-		MockShipStatusget_InstanceHelper.Instance = mockShipHelper.Object;
 	}
 
-	private static void SetupLobbyBehaviourMock()
+	public void Dispose()
 	{
-		var mockLobby = new Mock<LobbyBehaviour>(IntPtr.Zero);
-		var mockLobbyHelper = new Mock<MockLobbyBehaviourget_InstanceHelper>();
-		mockLobbyHelper.Setup(x => x.Invoke()).Returns(mockLobby.Object);
-		MockLobbyBehaviourget_InstanceHelper.Instance = mockLobbyHelper.Object;
+		eventManagerInstanceField.SetValue(null, this.previousEventManager);
+		Il2CppSystem.MockObjectop_ImplicitHelper6.Instance = this.previousObjectImplicitIntHelper!;
+		MockDestroyableSingletonget_InstanceHelper<RoleManager>.Instance = this.previousRoleManagerHelper!;
+		this.context.Dispose();
 	}
 
-	private static void SetupGameOptionsManagerMock()
-	{
-		var mockGameOptions = new Mock<IGameOptions>(IntPtr.Zero);
-		mockGameOptions.Setup(g => g.GetFloat(It.IsAny<FloatOptionNames>())).Returns(1.0f);
-		mockGameOptions.Setup(g => g.GetInt(It.IsAny<Int32OptionNames>())).Returns(1);
-		mockGameOptions.Setup(g => g.GetBool(It.IsAny<BoolOptionNames>())).Returns(false);
-
-		var mockGameOptionsManager = new Mock<GameOptionsManager>(IntPtr.Zero);
-		mockGameOptionsManager.SetupGet(g => g.CurrentGameOptions).Returns(mockGameOptions.Object);
-
-		var mockOptionsMgrHelper = new Mock<MockGameOptionsManagerget_InstanceHelper>();
-		mockOptionsMgrHelper.Setup(h => h.Invoke()).Returns(mockGameOptionsManager.Object);
-		MockGameOptionsManagerget_InstanceHelper.Instance = mockOptionsMgrHelper.Object;
-	}
-
-	private static void InitializeRole(SingleRoleBase role, byte playerId = 1)
+	private static void initializeRole(SingleRoleBase role, byte playerId)
 	{
 		role.CreateRoleAllOption();
 		role.Initialize();
-
 		ExtremeRoleManager.GameRole[playerId] = role;
 	}
 
-	[Fact]
-	public void Initialize_RegistersOptionsAndProperties()
+	private static void attachDummyPhysics(Mock<PlayerControl> playerMock)
 	{
-		// Arrange
-		var role = new Imitater();
-
-		// Act
-		InitializeRole(role);
-
-		// Assert
-		Assert.Equal(ExtremeRoleId.Imitater, role.Core.Id);
-		Assert.True(role.IsNeutral());
-		Assert.NotNull(role.AbilityClass);
-	}
-
-	private static ExtremeAbilityButton CreateDummyButton()
-	{
-		SetupHudManagerMock();
-		var mockBehavior = new Mock<BehaviorBase>("Test", null!);
-		var mockActivator = new Mock<IButtonAutoActivator>();
-		return new ExtremeAbilityButton(mockBehavior.Object, mockActivator.Object, KeyCode.F);
-	}
-
-	private static void SetupHudManagerMock()
-	{
-		if (MockVector3get_oneHelper.Instance == null)
-		{
-			var mockOne = new Mock<MockVector3get_oneHelper>();
-			mockOne.Setup(x => x.Invoke()).Returns(new Vector3(1f, 1f, 1f));
-			MockVector3get_oneHelper.Instance = mockOne.Object;
-		}
-
-		var mockObjectImplicitInt = new Mock<Il2CppSystem.MockObjectop_ImplicitHelper6>();
-		mockObjectImplicitInt.Setup(x => x.Invoke(It.IsAny<int>())).Returns(new Mock<Il2CppSystem.Object>(IntPtr.Zero).Object);
-		Il2CppSystem.MockObjectop_ImplicitHelper6.Instance = mockObjectImplicitInt.Object;
-
-		var mockGameObject = new Mock<GameObject>(IntPtr.Zero);
-		mockGameObject.Setup(g => g.SetActive(It.IsAny<bool>()));
-
-		var mockGridArrange = new Mock<GridArrange>(IntPtr.Zero);
-		mockGridArrange.Setup(g => g.ArrangeChilds());
-
-		var mockParentGameObject = new Mock<GameObject>(IntPtr.Zero);
-		mockParentGameObject.Setup(g => g.GetComponent<GridArrange>()).Returns(mockGridArrange.Object);
-
-		var mockParentTransform = new Mock<Transform>(IntPtr.Zero);
-		mockParentTransform.SetupGet(t => t.gameObject).Returns(mockParentGameObject.Object);
-
-		var mockTransform = new Mock<Transform>(IntPtr.Zero);
-		mockTransform.SetupGet(t => t.parent).Returns(mockParentTransform.Object);
-		mockTransform.Setup(t => t.FindChild(It.IsAny<string>())).Returns((Transform)null!);
-
-		var mockMaterial = new Mock<Material>(IntPtr.Zero);
-		mockMaterial.Setup(m => m.SetFloat(It.IsAny<string>(), It.IsAny<float>()));
-
-		var mockSpriteRenderer = new Mock<SpriteRenderer>(IntPtr.Zero);
-		mockSpriteRenderer.SetupProperty(s => s.sprite);
-		mockSpriteRenderer.SetupProperty(s => s.color);
-		mockSpriteRenderer.SetupProperty(s => s.enabled);
-		mockSpriteRenderer.SetupGet(s => s.material).Returns(mockMaterial.Object);
-
-		var mockLabelText = new Mock<TMPro.TextMeshPro>(IntPtr.Zero);
-		mockLabelText.SetupProperty(t => t.color);
-		mockLabelText.SetupProperty(t => t.fontMaterial);
-		mockLabelText.SetupProperty(t => t.text);
-		mockLabelText.SetupGet(t => t.transform).Returns(mockTransform.Object);
-
-		var mockCoolText = new Mock<TMPro.TextMeshPro>(IntPtr.Zero);
-		mockCoolText.SetupProperty(t => t.color);
-		mockCoolText.SetupProperty(t => t.enableWordWrapping);
-		mockCoolText.SetupProperty(t => t.text);
-		mockCoolText.SetupGet(t => t.gameObject).Returns(mockGameObject.Object);
-		mockCoolText.SetupGet(t => t.transform).Returns(mockTransform.Object);
-
-		var mockPersistentCallGroup = new Mock<PersistentCallGroup>(IntPtr.Zero);
-		mockPersistentCallGroup.Setup(p => p.Clear());
-
-		var mockOnClick = new Mock<UnityEngine.UI.Button.ButtonClickedEvent>(IntPtr.Zero);
-		mockOnClick.Setup(e => e.RemoveAllListeners());
-		mockOnClick.Setup(e => e.AddListener(It.IsAny<UnityAction>()));
-		mockOnClick.SetupGet(e => e.m_PersistentCalls).Returns(mockPersistentCallGroup.Object);
-
-		var mockPassiveButton = new Mock<PassiveButton>(IntPtr.Zero);
-		mockPassiveButton.SetupGet(p => p.OnClick).Returns(mockOnClick.Object);
-
-		var mockKillButton = new Mock<KillButton>(IntPtr.Zero);
-		mockKillButton.SetupGet(b => b.transform).Returns(mockTransform.Object);
-		mockKillButton.SetupGet(b => b.gameObject).Returns(mockGameObject.Object);
-		mockKillButton.SetupGet(b => b.graphic).Returns(mockSpriteRenderer.Object);
-		mockKillButton.SetupGet(b => b.buttonLabelText).Returns(mockLabelText.Object);
-		mockKillButton.SetupGet(b => b.cooldownTimerText).Returns(mockCoolText.Object);
-		mockKillButton.Setup(b => b.GetComponent<PassiveButton>()).Returns(mockPassiveButton.Object);
-		mockKillButton.SetupGet(b => b.isActiveAndEnabled).Returns(true);
-
-		var mockUseButton = new Mock<UseButton>(IntPtr.Zero);
-		mockUseButton.SetupGet(b => b.buttonLabelText).Returns(mockLabelText.Object);
-		mockUseButton.SetupGet(b => b.transform).Returns(mockTransform.Object);
-
-		var mockInstantiate5 = new Mock<MockObjectInstantiateHelper5>();
-		mockInstantiate5.Setup(x => x.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
-			.Returns((UnityEngine.Object original, Transform parent) => original);
-		MockObjectInstantiateHelper5.Instance = mockInstantiate5.Object;
-
-		var mockInstantiate10 = new Mock<MockObjectInstantiateHelper10>();
-		mockInstantiate10.Setup(x => x.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
-			.Returns((UnityEngine.Object original, Transform parent) => original);
-		MockObjectInstantiateHelper10.Instance = mockInstantiate10.Object;
-
-		var mockUnityActionImplicit = new Mock<MockUnityActionop_ImplicitHelper>();
-		mockUnityActionImplicit.Setup(x => x.Invoke(It.IsAny<Action>()))
-			.Returns((Action action) => action != null ? new UnityAction(IntPtr.Zero) : null!);
-		MockUnityActionop_ImplicitHelper.Instance = mockUnityActionImplicit.Object;
-
-		var mockHud = MockSetupHelper.SetupDestroyableSingletonMock<HudManager>();
-		mockHud.SetupGet(h => h.KillButton).Returns(mockKillButton.Object);
-		mockHud.SetupGet(h => h.UseButton).Returns(mockUseButton.Object);
-	}
-
-	[Fact]
-	public void TryKilledFrom_WhenAttackerValid_BlocksKillAndReturnsFalse()
-	{
-		// Arrange
-		var role = new Imitater();
-		InitializeRole(role, 1);
-		role.Button = CreateDummyButton();
-
-		var attackerRole = new SpecialImpostor();
-		InitializeRole(attackerRole, 2);
-
-		var mockRolePlayer = new Mock<PlayerControl>(IntPtr.Zero);
-		mockRolePlayer.SetupGet(p => p.PlayerId).Returns((byte)1);
-
-		var mockAttackerPlayer = new Mock<PlayerControl>(IntPtr.Zero);
-		mockAttackerPlayer.SetupGet(p => p.PlayerId).Returns((byte)2);
-
-		var handler = (ImitaterAbilityHandler)role.AbilityClass!;
-
-		// Act
-		bool result = handler.TryKilledFrom(mockRolePlayer.Object, mockAttackerPlayer.Object);
-
-		// Assert
-		Assert.False(result);
-	}
-
-	[Fact]
-	public void TryKilledFrom_WhenAttackerNull_ReturnsTrue()
-	{
-		// Arrange
-		var role = new Imitater();
-		InitializeRole(role, 1);
-
-		var mockRolePlayer = new Mock<PlayerControl>(IntPtr.Zero);
-		mockRolePlayer.SetupGet(p => p.PlayerId).Returns((byte)1);
-
-		var handler = (ImitaterAbilityHandler)role.AbilityClass!;
-
-		// Act
-		bool result = handler.TryKilledFrom(mockRolePlayer.Object, null!);
-
-		// Assert
-		Assert.True(result);
-	}
-
-	[Fact]
-	public void TryGetExtractInheritedRole_ValidRoles_ReturnsTrue()
-	{
-		// Arrange & Act & Assert
-		Assert.True(Imitater.TryGetExtractInheritedRole(new Sheriff(), out var extractedSheriff));
-		Assert.NotNull(extractedSheriff);
-
-		Assert.True(Imitater.TryGetExtractInheritedRole(new VanillaRoleWrapper(RoleTypes.Crewmate), out var extractedVanilla));
-		Assert.NotNull(extractedVanilla);
-	}
-
-	[Fact]
-	public void CheckAbility_WhenNoTargetSet_ReturnsFalse()
-	{
-		// Arrange
-		var role = new Imitater();
-		InitializeRole(role, 1);
-
-		// Act
-		bool canUse = role.CheckAbility();
-
-		// Assert
-		Assert.False(canUse);
-	}
-
-	[Fact]
-	public void TryGetExtractInheritedRole_WhenTargetIsEvilGuesserWithDarkpointer_ReturnsImpostorGuesser()
-	{
-		// Arrange
-		var evilGuesser = (Guesser)ExtremeRoleManager.CombRole[(byte)CombinationRoleType.Guesser]
-			.GetRole((int)ExtremeRoleId.Guesser, RoleTypes.Impostor);
-		evilGuesser.CanHasAnotherRole = true;
-		evilGuesser.Initialize();
-
-		var darkpointer = new DarkpointerRole();
-		darkpointer.Initialize();
-		evilGuesser.SetAnotherRole(darkpointer);
-
-		// Act
-		bool result = Imitater.TryGetExtractInheritedRole(evilGuesser, out var extractedRole);
-
-		// Assert
-		Assert.True(result);
-		Assert.NotNull(extractedRole);
-		Assert.IsType<Guesser>(extractedRole);
-		Assert.True(extractedRole.IsImpostor());
-		Assert.True(extractedRole.CanKill);
-		Assert.True(extractedRole.UseVent);
-		Assert.True(extractedRole.UseSabotage);
-		Assert.False(extractedRole.HasTask);
-	}
-
-	[Fact]
-	public void TryGetExtractInheritedRole_WhenTargetIsNiceGuesser_ReturnsCrewmateGuesser()
-	{
-		// Arrange
-		var niceGuesser = (Guesser)ExtremeRoleManager.CombRole[(byte)CombinationRoleType.Guesser]
-			.GetRole((int)ExtremeRoleId.Guesser, RoleTypes.Crewmate);
-		niceGuesser.Initialize();
-
-		// Act
-		bool result = Imitater.TryGetExtractInheritedRole(niceGuesser, out var extractedRole);
-
-		// Assert
-		Assert.True(result);
-		Assert.NotNull(extractedRole);
-		Assert.IsType<Guesser>(extractedRole);
-		Assert.True(extractedRole.IsCrewmate());
-		Assert.False(extractedRole.CanKill);
-	}
-
-	[Fact]
-	public void TryGetExtractInheritedRole_WhenTargetIsImpostorConstCombRole_ReturnsImpostorRole()
-	{
-		// Arrange
-		var assassin = new Assassin();
-
-		// Act
-		bool result = Imitater.TryGetExtractInheritedRole(assassin, out var extractedRole);
-
-		// Assert
-		Assert.True(result);
-		Assert.NotNull(extractedRole);
-		Assert.Equal(ExtremeRoleId.Assassin, extractedRole.Core.Id);
-		Assert.True(extractedRole.IsImpostor());
-	}
-
-	[Fact]
-	public void TryGetExtractInheritedRole_WhenTargetIsNull_ReturnsFalse()
-	{
-		// Arrange
-		SingleRoleBase? targetRole = null;
-
-		// Act
-		bool result = Imitater.TryGetExtractInheritedRole(targetRole, out var extractedRole);
-
-		// Assert
-		Assert.False(result);
-		Assert.Null(extractedRole);
+		Mock<PlayerPhysics> physicsMock = new(IntPtr.Zero);
+		Mock<PlayerAnimations> animMock = new(IntPtr.Zero);
+		animMock.Setup(a => a.IsPlayingAnyLadderAnimation()).Returns(false);
+		animMock.Setup(a => a.IsPlayingEnterVentAnimation()).Returns(false);
+		physicsMock.SetupGet(p => p.Animations).Returns(animMock.Object);
+		playerMock.SetupGet(p => p.MyPhysics).Returns(physicsMock.Object);
 	}
 
 	private sealed class UnknownTestRole : SingleRoleBase
@@ -411,13 +120,217 @@ public sealed class ImitaterTests
 	}
 
 	[Fact]
+	public void TryKilledFrom_WhenAttackerValid_BlocksKillAndSendsReplaceRoleRpc()
+	{
+		// Arrange
+		Imitater role = new();
+		initializeRole(role, 1);
+		role.CreateAbility();
+		SpecialImpostor attackerRole = new();
+		initializeRole(attackerRole, 2);
+		var (attacker, _) = RoleTestContext.CreatePlayerMock(2, "Attacker", Vector3.zero, false, false);
+		ImitaterAbilityHandler handler = (ImitaterAbilityHandler)role.AbilityClass!;
+		this.context.ResetRpcBuffers();
+
+		// Act
+		bool result = handler.TryKilledFrom(this.context.LocalPlayerMock.Object, attacker.Object);
+
+		// Assert
+		Assert.False(result);
+		Assert.Equal(1, this.context.StartRpcCallCount);
+		Assert.Contains((byte)1, this.context.WrittenBytes);
+		Assert.Contains((byte)2, this.context.WrittenBytes);
+		Assert.Contains((byte)ExtremeRoleManager.ReplaceOperation.ImitaterInherit, this.context.WrittenBytes);
+	}
+
+	[Fact]
+	public void TryKilledFrom_WhenAttackerIsLocalPlayer_SetsKillTimerToTen()
+	{
+		// Arrange
+		Imitater role = new();
+		initializeRole(role, 2);
+		role.CreateAbility();
+		SpecialImpostor attackerRole = new();
+		initializeRole(attackerRole, 1);
+		var (imitaterPc, _) = RoleTestContext.CreatePlayerMock(2, "Imitater", Vector3.zero, false, false);
+		this.context.LocalPlayerMock.Setup(p => p.SetKillTimer(It.IsAny<float>()));
+		ImitaterAbilityHandler handler = (ImitaterAbilityHandler)role.AbilityClass!;
+		this.context.ResetRpcBuffers();
+
+		// Act
+		bool result = handler.TryKilledFrom(imitaterPc.Object, this.context.LocalPlayerMock.Object);
+
+		// Assert
+		Assert.False(result);
+		this.context.LocalPlayerMock.Verify(p => p.SetKillTimer(10.0f), Times.Once);
+		Assert.Equal(1, this.context.StartRpcCallCount);
+	}
+
+	[Fact]
+	public void TryKilledFrom_WhenAttackerNull_ReturnsTrueWithoutRpc()
+	{
+		// Arrange
+		Imitater role = new();
+		initializeRole(role, 1);
+		role.CreateAbility();
+		ImitaterAbilityHandler handler = (ImitaterAbilityHandler)role.AbilityClass!;
+		this.context.ResetRpcBuffers();
+
+		// Act
+		bool result = handler.TryKilledFrom(this.context.LocalPlayerMock.Object, null!);
+
+		// Assert
+		Assert.True(result);
+		Assert.Equal(0, this.context.StartRpcCallCount);
+	}
+
+	[Fact]
+	public void TryKilledFrom_WhenAttackerRoleNotExtractable_ReturnsTrueWithoutRpc()
+	{
+		// Arrange
+		Imitater role = new();
+		initializeRole(role, 1);
+		role.CreateAbility();
+		ExtremeRoleManager.GameRole[3] = new UnknownTestRole();
+		var (attacker, _) = RoleTestContext.CreatePlayerMock(3, "Unk", Vector3.zero, false, false);
+		ImitaterAbilityHandler handler = (ImitaterAbilityHandler)role.AbilityClass!;
+		this.context.ResetRpcBuffers();
+
+		// Act
+		bool result = handler.TryKilledFrom(this.context.LocalPlayerMock.Object, attacker.Object);
+
+		// Assert
+		Assert.True(result);
+		Assert.Equal(0, this.context.StartRpcCallCount);
+	}
+
+	[Fact]
+	public void TryGetExtractInheritedRole_WhenTargetIsSheriff_ReturnsTrue()
+	{
+		// Arrange
+		Sheriff sheriff = new();
+
+		// Act
+		bool result = Imitater.TryGetExtractInheritedRole(sheriff, out SingleRoleBase? extracted);
+
+		// Assert
+		Assert.True(result);
+		Assert.NotNull(extracted);
+	}
+
+	[Fact]
+	public void TryGetExtractInheritedRole_WhenTargetIsVanillaCrewmate_ReturnsTrue()
+	{
+		// Arrange
+		VanillaRoleWrapper vanilla = new(RoleTypes.Crewmate);
+
+		// Act
+		bool result = Imitater.TryGetExtractInheritedRole(vanilla, out SingleRoleBase? extracted);
+
+		// Assert
+		Assert.True(result);
+		Assert.NotNull(extracted);
+	}
+
+	[Fact]
+	public void CheckAbility_WhenNoTargetSet_ReturnsFalse()
+	{
+		// Arrange
+		Imitater role = new();
+		initializeRole(role, 1);
+		role.CreateAbility();
+
+		// Act
+		bool canUse = role.CheckAbility();
+
+		// Assert
+		Assert.False(canUse);
+	}
+
+	[Fact]
+	public void TryGetExtractInheritedRole_WhenTargetIsEvilGuesserWithDarkpointer_ReturnsImpostorGuesser()
+	{
+		// Arrange
+		Guesser evilGuesser = (Guesser)ExtremeRoleManager.CombRole[(byte)CombinationRoleType.Guesser]
+			.GetRole((int)ExtremeRoleId.Guesser, RoleTypes.Impostor);
+		evilGuesser.CanHasAnotherRole = true;
+		evilGuesser.Initialize();
+
+		DarkpointerRole darkpointer = new();
+		darkpointer.Initialize();
+		evilGuesser.SetAnotherRole(darkpointer);
+
+		// Act
+		bool result = Imitater.TryGetExtractInheritedRole(evilGuesser, out SingleRoleBase? extractedRole);
+
+		// Assert
+		Assert.True(result);
+		Assert.NotNull(extractedRole);
+		Assert.IsType<Guesser>(extractedRole);
+		Assert.True(extractedRole.IsImpostor());
+		Assert.True(extractedRole.CanKill);
+		Assert.True(extractedRole.UseVent);
+		Assert.True(extractedRole.UseSabotage);
+		Assert.False(extractedRole.HasTask);
+	}
+
+	[Fact]
+	public void TryGetExtractInheritedRole_WhenTargetIsNiceGuesser_ReturnsCrewmateGuesser()
+	{
+		// Arrange
+		Guesser niceGuesser = (Guesser)ExtremeRoleManager.CombRole[(byte)CombinationRoleType.Guesser]
+			.GetRole((int)ExtremeRoleId.Guesser, RoleTypes.Crewmate);
+		niceGuesser.Initialize();
+
+		// Act
+		bool result = Imitater.TryGetExtractInheritedRole(niceGuesser, out SingleRoleBase? extractedRole);
+
+		// Assert
+		Assert.True(result);
+		Assert.NotNull(extractedRole);
+		Assert.IsType<Guesser>(extractedRole);
+		Assert.True(extractedRole.IsCrewmate());
+		Assert.False(extractedRole.CanKill);
+	}
+
+	[Fact]
+	public void TryGetExtractInheritedRole_WhenTargetIsImpostorConstCombRole_ReturnsImpostorRole()
+	{
+		// Arrange
+		Assassin assassin = new();
+
+		// Act
+		bool result = Imitater.TryGetExtractInheritedRole(assassin, out SingleRoleBase? extractedRole);
+
+		// Assert
+		Assert.True(result);
+		Assert.NotNull(extractedRole);
+		Assert.Equal(ExtremeRoleId.Assassin, extractedRole.Core.Id);
+		Assert.True(extractedRole.IsImpostor());
+	}
+
+	[Fact]
+	public void TryGetExtractInheritedRole_WhenTargetIsNull_ReturnsFalse()
+	{
+		// Arrange
+		SingleRoleBase? targetRole = null;
+
+		// Act
+		bool result = Imitater.TryGetExtractInheritedRole(targetRole, out SingleRoleBase? extractedRole);
+
+		// Assert
+		Assert.False(result);
+		Assert.Null(extractedRole);
+	}
+
+	[Fact]
 	public void TryGetExtractInheritedRole_WhenTargetIsUnknownRole_ReturnsFalse()
 	{
 		// Arrange
-		var unknownRole = new UnknownTestRole();
+		UnknownTestRole unknownRole = new();
 
 		// Act
-		bool result = Imitater.TryGetExtractInheritedRole(unknownRole, out var extractedRole);
+		bool result = Imitater.TryGetExtractInheritedRole(unknownRole, out SingleRoleBase? extractedRole);
 
 		// Assert
 		Assert.False(result);
@@ -432,18 +345,19 @@ public sealed class ImitaterTests
 		byte targetPlayerId = 2;
 		int expectedControlId = 42;
 
-		var imitater = new Imitater();
+		Imitater imitater = new();
 		imitater.SetControlId(expectedControlId);
+		imitater.CreateRoleAllOption();
 		imitater.Initialize();
-		imitater.Button = CreateDummyButton();
+		imitater.CreateAbility();
 		ExtremeRoleManager.GameRole[imitaterPlayerId] = imitater;
 
-		var evilGuesser = (Guesser)ExtremeRoleManager.CombRole[(byte)CombinationRoleType.Guesser]
+		Guesser evilGuesser = (Guesser)ExtremeRoleManager.CombRole[(byte)CombinationRoleType.Guesser]
 			.GetRole((int)ExtremeRoleId.Guesser, RoleTypes.Impostor);
 		evilGuesser.CanHasAnotherRole = true;
 		evilGuesser.Initialize();
 
-		var darkpointer = new DarkpointerRole();
+		DarkpointerRole darkpointer = new();
 		darkpointer.Initialize();
 		evilGuesser.SetAnotherRole(darkpointer);
 		ExtremeRoleManager.GameRole[targetPlayerId] = evilGuesser;
@@ -452,8 +366,8 @@ public sealed class ImitaterTests
 		Imitater.InheritTargetRole(imitaterPlayerId, targetPlayerId);
 
 		// Assert
-		var newRole = ExtremeRoleManager.GameRole[imitaterPlayerId];
-		var newGuesser = Assert.IsType<Guesser>(newRole);
+		SingleRoleBase newRole = ExtremeRoleManager.GameRole[imitaterPlayerId];
+		Guesser newGuesser = Assert.IsType<Guesser>(newRole);
 		Assert.True(newGuesser.IsImpostor());
 		Assert.Equal("EvilGuesser", newGuesser.RoleName);
 		Assert.True(newGuesser.CanKill);
@@ -469,14 +383,15 @@ public sealed class ImitaterTests
 		byte imitaterPlayerId = 1;
 		byte targetPlayerId = 2;
 
-		var imitater = new Imitater();
+		Imitater imitater = new();
+		imitater.CreateRoleAllOption();
 		imitater.Initialize();
-		imitater.Button = CreateDummyButton();
+		imitater.CreateAbility();
 		ExtremeRoleManager.GameRole[imitaterPlayerId] = imitater;
 
-		var vanillaRole = new VanillaRoleWrapper(RoleTypes.Shapeshifter);
+		VanillaRoleWrapper vanillaRole = new(RoleTypes.Shapeshifter);
 		vanillaRole.CanHasAnotherRole = true;
-		var darkpointer = new DarkpointerRole();
+		DarkpointerRole darkpointer = new();
 		darkpointer.Initialize();
 		vanillaRole.SetAnotherRole(darkpointer);
 		ExtremeRoleManager.GameRole[targetPlayerId] = vanillaRole;
@@ -485,12 +400,142 @@ public sealed class ImitaterTests
 		Imitater.InheritTargetRole(imitaterPlayerId, targetPlayerId);
 
 		// Assert
-		var newRole = ExtremeRoleManager.GameRole[imitaterPlayerId];
-		var newVanillaRole = Assert.IsType<VanillaRoleWrapper>(newRole);
+		SingleRoleBase newRole = ExtremeRoleManager.GameRole[imitaterPlayerId];
+		VanillaRoleWrapper newVanillaRole = Assert.IsType<VanillaRoleWrapper>(newRole);
 		Assert.NotSame(vanillaRole, newVanillaRole);
 		Assert.Equal(RoleTypes.Shapeshifter, newVanillaRole.VanilaRoleId);
 		Assert.True(newVanillaRole.IsImpostor());
 		Assert.Null(newVanillaRole.AnotherRole);
 		Assert.False(newVanillaRole.CanHasAnotherRole);
+	}
+
+	[Fact]
+	public void UseAbility_WhenNoTargetSelected_ReturnsFalse()
+	{
+		// Arrange
+		Imitater role = new();
+		initializeRole(role, 1);
+		role.CreateAbility();
+
+		// Act
+		bool used = role.UseAbility();
+
+		// Assert
+		Assert.False(used);
+	}
+
+	[Fact]
+	public void IsAbilityUse_UseAbility_AndCheckAbility_WhenTargetInRange_ReturnTrue()
+	{
+		// Arrange
+		Imitater role = new();
+		initializeRole(role, 1);
+		role.CreateAbility();
+		var (p2, p2Info) = RoleTestContext.CreatePlayerMock(2, "ImpTarget", new Vector3(0.2f, 0f, 0f), false, false);
+		attachDummyPhysics(p2);
+		ExtremeRoleManager.GameRole[2] = new SpecialImpostor();
+		PlayerCache.AddPlayerControl(p2.Object);
+		this.context.SetAllPlayerControls(this.context.LocalPlayerMock.Object, p2.Object);
+		this.context.SetupGameData(this.context.LocalPlayerInfoMock.Object, p2Info.Object);
+
+		// Act
+		bool canUse = role.IsAbilityUse();
+		bool used = role.UseAbility();
+		bool checkOk = role.CheckAbility();
+
+		// Assert
+		Assert.True(canUse);
+		Assert.True(used);
+		Assert.True(checkOk);
+	}
+
+	[Fact]
+	public void CleanUp_WhenTargetIsValidKiller_SendsKyugenKillAndUncheckedMurderRpcs()
+	{
+		// Arrange
+		Imitater role = new();
+		initializeRole(role, 1);
+		role.CreateAbility();
+		var (p2, p2Info) = RoleTestContext.CreatePlayerMock(2, "ImpTarget", new Vector3(0.2f, 0f, 0f), false, false);
+		attachDummyPhysics(p2);
+		ExtremeRoleManager.GameRole[2] = new SpecialImpostor();
+		ExtremeRoleManager.GameRole[1] = role;
+		PlayerCache.AddPlayerControl(this.context.LocalPlayerMock.Object);
+		PlayerCache.AddPlayerControl(p2.Object);
+		this.context.SetAllPlayerControls(this.context.LocalPlayerMock.Object, p2.Object);
+		this.context.SetupGameData(this.context.LocalPlayerInfoMock.Object, p2Info.Object);
+		role.IsAbilityUse();
+		role.UseAbility();
+		this.context.ResetRpcBuffers();
+
+		// Act
+		role.CleanUp();
+
+		// Assert
+		this.context.ClientMock.Verify(
+			c => c.StartRpcImmediately(
+				It.IsAny<uint>(),
+				(byte)RPCOperator.Command.ImitaterKyugenKill,
+				It.IsAny<SendOption>(),
+				It.IsAny<int>()),
+			Times.Once);
+		this.context.ClientMock.Verify(
+			c => c.StartRpcImmediately(
+				It.IsAny<uint>(),
+				(byte)RPCOperator.Command.ReplaceRole,
+				It.IsAny<SendOption>(),
+				It.IsAny<int>()),
+			Times.Once);
+		Assert.Contains((byte)2, this.context.WrittenBytes);
+		Assert.Contains((byte)1, this.context.WrittenBytes);
+	}
+
+	[Fact]
+	public void KyugenKill_WhenKillerIsLocalPlayer_DoesNotSendMurderRpc()
+	{
+		// Arrange
+		ExtremeRoleManager.GameRole[1] = new SpecialImpostor();
+		ExtremeRoleManager.GameRole[2] = new Imitater();
+		var (p2, _) = RoleTestContext.CreatePlayerMock(2, "Imitater", Vector3.zero, false, false);
+		attachDummyPhysics(p2);
+		PlayerCache.AddPlayerControl(this.context.LocalPlayerMock.Object);
+		PlayerCache.AddPlayerControl(p2.Object);
+		this.context.ResetRpcBuffers();
+
+		// Act
+		Imitater.KyugenKill(1, 2);
+
+		// Assert
+		Assert.Equal(0, this.context.StartRpcCallCount);
+	}
+
+	[Fact]
+	public void IsSameTeam_WhenSameControlId_ReturnsTrue()
+	{
+		// Arrange
+		Imitater self = new();
+		self.SetControlId(1);
+
+		// Act
+		bool same = self.IsSameTeam(self);
+
+		// Assert
+		Assert.True(same);
+	}
+
+	[Fact]
+	public void IsSameTeam_WhenDifferentControlId_ReturnsFalse()
+	{
+		// Arrange
+		Imitater self = new();
+		self.SetControlId(1);
+		Imitater other = new();
+		other.SetControlId(2);
+
+		// Act
+		bool diff = self.IsSameTeam(other);
+
+		// Assert
+		Assert.False(diff);
 	}
 }

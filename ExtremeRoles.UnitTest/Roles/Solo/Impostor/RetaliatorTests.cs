@@ -1,326 +1,564 @@
 using System;
-using AmongUs.GameOptions;
+using System.Collections.Generic;
+using System.Reflection;
+
+using Hazel;
+using Moq;
+using TMPro;
+using UnityEngine;
+using Xunit;
+
 using ExtremeRoles.Module.ExtremeShipStatus;
+using ExtremeRoles.Module.Interface;
+using ExtremeRoles.Resources;
 using ExtremeRoles.Roles;
-using ExtremeRoles.Roles.API.Interface;
+using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.Solo.Crewmate;
 using ExtremeRoles.Roles.Solo.Impostor;
 using ExtremeRoles.Roles.Solo.Impostor.Retaliator;
-using ExtremeRoles.Extension.Player;
 using ExtremeRoles.Roles.Solo.Neutral;
-using Hazel;
-using Il2CppInterop.Runtime.InteropTypes.Arrays;
-using Moq;
-using UnityEngine;
-using Xunit;
+
+#nullable enable
 
 namespace ExtremeRoles.UnitTest.Roles.Solo.Impostor;
 
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
-public sealed class RetaliatorTests
+public sealed class RetaliatorTests : IDisposable
 {
-    private readonly Mock<AmongUsClient> mockClient;
-    private readonly Mock<PlayerControl> mockLocalPlayer;
+	private sealed class TestLiberalRole : SingleRoleBase
+	{
+		public TestLiberalRole() : base(RoleArgs.BuildLiberalDove(ExtremeRoleId.Dove))
+		{
+		}
 
-    public RetaliatorTests()
-    {
-        MockSetupHelper.SetupUnityCommonMocks();
-        var plugin = MockSetupHelper.SetupMockExtremeRolePlugin();
-        MockSetupHelper.SetupMockConfig(plugin);
+		protected override void CreateSpecificOption(ExtremeRoles.Module.CustomOption.Factory.AutoParentSetOptionCategoryFactory factory)
+		{
+		}
 
-        SetupTranslationControllerMock();
-        MockSetupHelper.SetupConstantsHelpers();
-        MockSetupHelper.SetupObjectImplicitHelpers();
-        MockSetupHelper.SetupPlayerVoteAreaMocks();
-        MockSetupHelper.SetupDestroyableSingletonMock<RoleManager>();
-
-        mockClient = MockSetupHelper.SetupAmongUsClientMock();
-        var mockWriter = new Mock<MessageWriter>(IntPtr.Zero);
-        mockClient.Setup(c => c.StartRpcImmediately(It.IsAny<uint>(), It.IsAny<byte>(), It.IsAny<SendOption>(), It.IsAny<int>()))
-            .Returns(mockWriter.Object);
-
-        mockLocalPlayer = MockSetupHelper.SetupPlayerControlMocks();
-        mockLocalPlayer.SetupGet(p => p.PlayerId).Returns((byte)1);
-
-        MockSetupHelper.SetupGameDataMock();
-        MockSetupHelper.SetupGameOptionsManagerMock();
-        MockSetupHelper.SetupOptionManager();
-
-        if (ExtremeRolesPlugin.ShipState == null)
-        {
-            var shipStateProp = typeof(ExtremeRolesPlugin).GetProperty(
-                nameof(ExtremeRolesPlugin.ShipState),
-                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-            shipStateProp?.SetValue(null, new ExtremeRoles.Module.ExtremeShipStatus.ExtremeShipStatus());
-        }
-    }
-
-    private static void SetupTranslationControllerMock()
-    {
-        var mockTranslation = MockSetupHelper.SetupDestroyableSingletonMock<TranslationController>();
-        mockTranslation.Setup(t => t.GetString(It.IsAny<StringNames>())).Returns("TestString");
-        mockTranslation.Setup(t => t.GetString(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Il2CppReferenceArray<Il2CppSystem.Object>>())).Returns("TestString");
-        mockTranslation.Setup(t => t.GetString(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Il2CppSystem.Object[]>())).Returns("TestString");
-        mockTranslation.Setup(t => t.GetString(It.IsAny<StringNames>(), It.IsAny<Il2CppReferenceArray<Il2CppSystem.Object>>())).Returns("TestString");
-    }
-
-    private static RetaliatorRole CreateAndInitRole(byte playerId = 1)
-    {
-        var role = new RetaliatorRole();
-        role.CreateRoleAllOption();
-        role.Initialize();
-        ExtremeRoleManager.GameRole[playerId] = role;
-        return role;
-    }
-
-    [Fact]
-    public void StatusModel_TargetPlayer_DecrementsUsesAndIncrementsMeetingCount()
-    {
-        // Arrange
-        var status = new RetaliatorStatusModel(0, 3, 2, RetaliatorTargetTeam.CrewmateOnly, true);
-
-        // Act
-        status.TargetPlayer(2);
-
-        // Assert
-        Assert.Equal(2, status.RemainingAbilityUses);
-        Assert.Equal(1, status.CurrentMeetingTargetCount);
-        Assert.True(status.IsTargeted(2));
-    }
-
-    [Fact]
-    public void RetaliatorRole_TryRolePlayerKillTo_WhenPreAwake_IncrementsKillCountAndAwakesWhenThresholdReached()
-    {
-        // Arrange
-        var role = CreateAndInitRole(1);
-        var status = new RetaliatorStatusModel(2, 3, 1, RetaliatorTargetTeam.CrewmateOnly, true);
-        typeof(RetaliatorRole).GetField("status", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(role, status);
-
-        var killer = new Mock<PlayerControl>().Object;
-        var target = new Mock<PlayerControl>().Object;
-
-        // Act 1
-        role.TryRolePlayerKillTo(killer, target);
-
-        // Assert 1
-        Assert.Equal(1, status.AwakeKillCount);
-        Assert.False(status.IsAwake);
-
-        // Act 2
-        role.TryRolePlayerKillTo(killer, target);
-
-        // Assert 2
-        Assert.Equal(0, status.AwakeKillCount);
-        Assert.True(status.IsAwake);
-    }
-
-    [Fact]
-    public void AbilityHandler_TryKilledFrom_WhenTargetedMatchingTeam_BlocksKill()
-    {
-        // Arrange
-        var status = new RetaliatorStatusModel(0, 3, 1, RetaliatorTargetTeam.CrewmateOnly, true);
-        status.TargetPlayer(2);
-        var handler = new RetaliatorAbilityHandler(status);
-
-        var crewmateRole = new Sheriff();
-        crewmateRole.CreateRoleAllOption();
-        crewmateRole.Initialize();
-        ExtremeRoleManager.GameRole[2] = crewmateRole;
-
-        var mockRetaliatorPlayer = new Mock<PlayerControl>(IntPtr.Zero);
-        mockRetaliatorPlayer.SetupGet(p => p.PlayerId).Returns((byte)1);
-        var mockRetaliatorData = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
-        mockRetaliatorData.SetupGet(d => d.PlayerId).Returns((byte)1);
-        mockRetaliatorData.SetupGet(d => d.Disconnected).Returns(false);
-        mockRetaliatorData.SetupGet(d => d.Object).Returns(mockRetaliatorPlayer.Object);
-        mockRetaliatorPlayer.SetupGet(p => p.Data).Returns(mockRetaliatorData.Object);
-
-        var mockAttackerPlayer = new Mock<PlayerControl>(IntPtr.Zero);
-        mockAttackerPlayer.SetupGet(p => p.PlayerId).Returns((byte)2);
-        var mockAttackerData = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
-        mockAttackerData.SetupGet(d => d.PlayerId).Returns((byte)2);
-        mockAttackerData.SetupGet(d => d.Disconnected).Returns(false);
-        mockAttackerData.SetupGet(d => d.Object).Returns(mockAttackerPlayer.Object);
-        mockAttackerPlayer.SetupGet(p => p.Data).Returns(mockAttackerData.Object);
-
-        ExtremeRoles.Performance.PlayerCache.AddPlayerControl(mockRetaliatorPlayer.Object);
-        ExtremeRoles.Performance.PlayerCache.AddPlayerControl(mockAttackerPlayer.Object);
-
-        // Act
-        bool result = handler.TryKilledFrom(mockRetaliatorPlayer.Object, mockAttackerPlayer.Object);
-
-        // Assert
-        Assert.False(result); // Kill blocked
-    }
-
-    [Fact]
-    public void AbilityHandler_TryKilledFrom_WhenTargetedNonMatchingTeam_AllowsKill()
-    {
-        // Arrange: Retaliator target team is CrewmateOnly, but attacker is Impostor
-        var status = new RetaliatorStatusModel(0, 3, 1, RetaliatorTargetTeam.CrewmateOnly, true);
-        status.TargetPlayer(2);
-        var handler = new RetaliatorAbilityHandler(status);
-
-        var impostorRole = new YoYo();
-        impostorRole.CreateRoleAllOption();
-        impostorRole.Initialize();
-        ExtremeRoleManager.GameRole[2] = impostorRole;
-
-        var mockRetaliatorPlayer = new Mock<PlayerControl>(IntPtr.Zero);
-        mockRetaliatorPlayer.SetupGet(p => p.PlayerId).Returns((byte)1);
-        var mockRetaliatorData = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
-        mockRetaliatorData.SetupGet(d => d.PlayerId).Returns((byte)1);
-        mockRetaliatorData.SetupGet(d => d.Disconnected).Returns(false);
-        mockRetaliatorData.SetupGet(d => d.Object).Returns(mockRetaliatorPlayer.Object);
-        mockRetaliatorPlayer.SetupGet(p => p.Data).Returns(mockRetaliatorData.Object);
-
-        var mockAttackerPlayer = new Mock<PlayerControl>(IntPtr.Zero);
-        mockAttackerPlayer.SetupGet(p => p.PlayerId).Returns((byte)2);
-        var mockAttackerData = new Mock<NetworkedPlayerInfo>(IntPtr.Zero);
-        mockAttackerData.SetupGet(d => d.PlayerId).Returns((byte)2);
-        mockAttackerData.SetupGet(d => d.Disconnected).Returns(false);
-        mockAttackerData.SetupGet(d => d.Object).Returns(mockAttackerPlayer.Object);
-        mockAttackerPlayer.SetupGet(p => p.Data).Returns(mockAttackerData.Object);
-
-        ExtremeRoles.Performance.PlayerCache.AddPlayerControl(mockRetaliatorPlayer.Object);
-        ExtremeRoles.Performance.PlayerCache.AddPlayerControl(mockAttackerPlayer.Object);
-
-        // Act
-        bool result = handler.TryKilledFrom(mockRetaliatorPlayer.Object, mockAttackerPlayer.Object);
-
-        // Assert
-        Assert.True(result); // Kill allowed because team did not match
-    }
-
-    [Fact]
-    public void RetaliatorRole_IsBlockMeetingButtonAbility_WhenAwake_AllowsValidTargetRegardlessOfTeam()
-    {
-        // Arrange: Player 1 (Local) is Retaliator, Player 2 is target
-        var targetRole = new YoYo(); // Impostor role
-        targetRole.CreateRoleAllOption();
-        targetRole.Initialize();
-
-        var role = CreateAndInitRole(1);
-        ExtremeRoleManager.GameRole[0] = targetRole;
-        ExtremeRoleManager.GameRole[2] = targetRole;
-
-        // Awaken Retaliator
-        role.TryRolePlayerKillTo(null!, null!);
-
-        var mockPva = new Mock<PlayerVoteArea>(IntPtr.Zero);
-        mockPva.SetupGet(p => p.PlayerId).Returns((byte)2);
-
-        // Act
-        bool isBlocked = role.IsBlockMeetingButtonAbility(mockPva.Object);
-
-		// Assert
-		Assert.False(isBlocked); // Allowed in meeting regardless of target team (no team leak)
+		protected override void RoleSpecificInit()
+		{
+		}
 	}
 
-    [Fact]
-    public void RetaliatorRole_IsBlockMeetingButtonAbility_WhenTargetingSelf_BlocksAbility()
-    {
-        // Arrange: Player 1 (Local) is Retaliator
-        var role = CreateAndInitRole(1);
+	private readonly RoleTestContext context;
+	private readonly InnerNet.MockPlayerIdop_ImplicitHelper? previousIdToByte;
+	private readonly InnerNet.MockPlayerIdop_ImplicitHelper2? previousByteToId;
+	private readonly MockExtensionsToTextColorHelper? previousTextColor;
+	private readonly List<byte> rpcCommands = [];
+	private readonly List<byte> rpcBytes = [];
 
-        var mockPva = new Mock<PlayerVoteArea>(IntPtr.Zero);
-        mockPva.SetupGet(p => p.PlayerId).Returns((byte)1); // Self
+	public RetaliatorTests()
+	{
+		this.previousIdToByte = InnerNet.MockPlayerIdop_ImplicitHelper.Instance;
+		this.previousByteToId = InnerNet.MockPlayerIdop_ImplicitHelper2.Instance;
+		this.previousTextColor = MockExtensionsToTextColorHelper.Instance;
+		this.context = new RoleTestContext();
+		try
+		{
+			this.context.EnsureShipState();
+			this.context.AddCachedSprite(ObjectPath.FencerCounter);
+			this.context.SetLobbyMode(false);
+			Mock<MessageWriter> rpcWriter = new(IntPtr.Zero);
+			rpcWriter.Setup(w => w.Write(It.IsAny<byte>())).Callback((byte b) => this.rpcBytes.Add(b));
+			this.context.ClientMock
+				.Setup(c => c.StartRpcImmediately(It.IsAny<uint>(), It.IsAny<byte>(), It.IsAny<SendOption>(), It.IsAny<int>()))
+				.Callback((uint _, byte cmd, SendOption _, int _) => this.rpcCommands.Add(cmd))
+				.Returns(rpcWriter.Object);
 
-        // Act
-        bool isBlocked = role.IsBlockMeetingButtonAbility(mockPva.Object);
+			FieldInfo idValField = typeof(InnerNet.PlayerId).GetField("Value")!;
+			Mock<InnerNet.MockPlayerIdop_ImplicitHelper> idToByte = new();
+			idToByte.Setup(h => h.Invoke(It.IsAny<InnerNet.PlayerId>())).Returns((InnerNet.PlayerId id) => (byte)idValField.GetValue(id)!);
+			InnerNet.MockPlayerIdop_ImplicitHelper.Instance = idToByte.Object;
+			Mock<InnerNet.MockPlayerIdop_ImplicitHelper2> byteToId = new();
+			byteToId.Setup(h => h.Invoke(It.IsAny<byte>())).Returns((byte v) =>
+			{
+				object boxed = default(InnerNet.PlayerId);
+				idValField.SetValue(boxed, v);
+				return (InnerNet.PlayerId)boxed;
+			});
+			InnerNet.MockPlayerIdop_ImplicitHelper2.Instance = byteToId.Object;
 
-        // Assert
-        Assert.True(isBlocked); // Blocked for self
-    }
+			Mock<MockExtensionsToTextColorHelper> textColor = new();
+			textColor.Setup(h => h.Invoke(It.IsAny<Color>())).Returns("<color=#FF0000>");
+			MockExtensionsToTextColorHelper.Instance = textColor.Object;
+		}
+		catch
+		{
+			Dispose();
+			throw;
+		}
+	}
 
-    [Fact]
-    public void RetaliatorRole_GetRolePlayerNameTag_WhenTargeted_ReturnsTagContainingString()
-    {
-        // Arrange
-        var role = CreateAndInitRole(1);
-        role.TargetPlayer(2);
+	public void Dispose()
+	{
+		MockExtensionsToTextColorHelper.Instance = this.previousTextColor!;
+		InnerNet.MockPlayerIdop_ImplicitHelper2.Instance = this.previousByteToId!;
+		InnerNet.MockPlayerIdop_ImplicitHelper.Instance = this.previousIdToByte!;
+		this.context.Dispose();
+	}
 
-        var crewmateRole = new Sheriff();
-        crewmateRole.CreateRoleAllOption();
-        crewmateRole.Initialize();
+	[Fact]
+	public void StatusModel_TargetPlayer_DecrementsUsesAndIncrementsMeetingCount()
+	{
+		// Arrange
+		RetaliatorStatusModel status = new(0, 3, 2, RetaliatorTargetTeam.CrewmateOnly, true);
 
-        // Act
-        string tag = role.GetRolePlayerNameTag(crewmateRole, 2);
-        string untargetedTag = role.GetRolePlayerNameTag(crewmateRole, 3);
+		// Act
+		status.TargetPlayer(2);
 
-        // Assert
-        Assert.Contains("■", tag);
-        Assert.DoesNotContain("■", untargetedTag);
-    }
+		// Assert
+		Assert.Equal(2, status.RemainingAbilityUses);
+		Assert.Equal(1, status.CurrentMeetingTargetCount);
+		Assert.True(status.IsTargeted(2));
+	}
 
-    [Fact]
-    public void StatusModel_ClearTargets_ClearsTargetsWithoutChangingUses()
-    {
-        // Arrange
-        var status = new RetaliatorStatusModel(0, 3, 2, RetaliatorTargetTeam.CrewmateOnly, true);
-        status.TargetPlayer(2);
-        status.TargetPlayer(3);
+	[Fact]
+	public void StatusModel_ClearTargets_ClearsTargetsWithoutChangingUses()
+	{
+		// Arrange
+		RetaliatorStatusModel status = new(0, 3, 2, RetaliatorTargetTeam.CrewmateOnly, true);
+		status.TargetPlayer(2);
+		status.TargetPlayer(3);
 
-        // Act
-        status.ClearTargets();
+		// Act
+		status.ClearTargets();
 
-        // Assert
-        Assert.Empty(status.TargetedPlayerIds);
-        Assert.False(status.IsTargeted(2));
-        Assert.False(status.IsTargeted(3));
-        Assert.Equal(1, status.RemainingAbilityUses);
-        Assert.Equal(0, status.CurrentMeetingTargetCount);
-    }
+		// Assert
+		Assert.Empty(status.TargetedPlayerIds);
+		Assert.False(status.IsTargeted(2));
+		Assert.False(status.IsTargeted(3));
+		Assert.Equal(1, status.RemainingAbilityUses);
+		Assert.Equal(0, status.CurrentMeetingTargetCount);
+	}
 
-    [Fact]
-    public void RetaliatorRole_ExiledAction_ClearsTargets()
-    {
-        // Arrange
-        var role = CreateAndInitRole(1);
-        role.TargetPlayer(2);
-        var status = Assert.IsType<RetaliatorStatusModel>(role.Status);
-        var rolePlayer = new Mock<PlayerControl>(IntPtr.Zero).Object;
+	[Fact]
+	public void RetaliatorRole_TryRolePlayerKillTo_WhenPreAwake_DecrementsCountUntilAwake()
+	{
+		// Arrange
+		RetaliatorRole role = createInitializedRole(awakeKillCount: 2);
+		RetaliatorStatusModel status = Assert.IsType<RetaliatorStatusModel>(role.Status);
+		var (target, _) = RoleTestContext.CreatePlayerMock(2, "Target", Vector3.zero, false, false);
 
-        // Act
-        role.ExiledAction(rolePlayer);
+		// Act
+		role.TryRolePlayerKillTo(this.context.LocalPlayerMock.Object, target.Object);
+		bool awakeAfterFirst = status.IsAwake;
+		int countAfterFirst = status.AwakeKillCount;
+		role.TryRolePlayerKillTo(this.context.LocalPlayerMock.Object, target.Object);
 
-        // Assert
-        Assert.Empty(status.TargetedPlayerIds);
-        Assert.False(status.IsTargeted(2));
-    }
+		// Assert
+		Assert.False(awakeAfterFirst);
+		Assert.Equal(1, countAfterFirst);
+		Assert.Equal(0, status.AwakeKillCount);
+		Assert.True(status.IsAwake);
+	}
 
-    [Fact]
-    public void RetaliatorRole_RolePlayerKilledAction_ClearsTargets()
-    {
-        // Arrange
-        var role = CreateAndInitRole(1);
-        role.TargetPlayer(2);
-        var status = Assert.IsType<RetaliatorStatusModel>(role.Status);
-        var rolePlayer = new Mock<PlayerControl>(IntPtr.Zero).Object;
-        var killerPlayer = new Mock<PlayerControl>(IntPtr.Zero).Object;
+	[Theory]
+	[InlineData(RetaliatorTargetTeam.AllImpostorOther, "Crew")]
+	[InlineData(RetaliatorTargetTeam.AllImpostorOther, "Neutral")]
+	[InlineData(RetaliatorTargetTeam.AllImpostorOther, "Liberal")]
+	[InlineData(RetaliatorTargetTeam.CrewmateOnly, "Crew")]
+	[InlineData(RetaliatorTargetTeam.NeutralOnly, "Neutral")]
+	[InlineData(RetaliatorTargetTeam.LiberalOnly, "Liberal")]
+	[InlineData(RetaliatorTargetTeam.BothCrewAndNeutral, "Crew")]
+	[InlineData(RetaliatorTargetTeam.BothCrewAndNeutral, "Neutral")]
+	[InlineData(RetaliatorTargetTeam.BothCrewAndLiberal, "Crew")]
+	[InlineData(RetaliatorTargetTeam.BothCrewAndLiberal, "Liberal")]
+	[InlineData(RetaliatorTargetTeam.BothLiberalAndNeutral, "Liberal")]
+	[InlineData(RetaliatorTargetTeam.BothLiberalAndNeutral, "Neutral")]
+	public void AbilityHandler_TryKilledFrom_WhenMatchingTeam_BlocksKillAndRetaliates(
+		RetaliatorTargetTeam teamMode,
+		string attackerTeam)
+	{
+		// Arrange
+		RetaliatorStatusModel status = new(0, 3, 1, teamMode, true);
+		status.TargetPlayer(2);
+		RetaliatorAbilityHandler handler = new(status);
 
-        // Act
-        role.RolePlayerKilledAction(rolePlayer, killerPlayer);
+		ExtremeRoleManager.GameRole[2] = createRoleForTeam(attackerTeam);
+		var (attacker, _) = RoleTestContext.CreatePlayerMock(2, "Attacker", Vector3.zero, false, false);
+		ExtremeRoles.Performance.PlayerCache.AddPlayerControl(attacker.Object);
+		this.rpcCommands.Clear();
+		this.rpcBytes.Clear();
+		this.context.ResetRpcBuffers();
 
-        // Assert
-        Assert.Empty(status.TargetedPlayerIds);
-        Assert.False(status.IsTargeted(2));
-    }
+		// Act
+		bool killAllowed = handler.TryKilledFrom(this.context.LocalPlayerMock.Object, attacker.Object);
 
-    [Fact]
-    public void RetaliatorRole_AllReset_ClearsTargets()
-    {
-        // Arrange
-        var role = CreateAndInitRole(1);
-        role.TargetPlayer(2);
-        var status = Assert.IsType<RetaliatorStatusModel>(role.Status);
-        var rolePlayer = new Mock<PlayerControl>(IntPtr.Zero).Object;
+		// Assert
+		Assert.False(killAllowed);
+		Assert.Equal(
+			[(byte)RPCOperator.Command.UncheckedMurderPlayer, (byte)RPCOperator.Command.ReplaceDeadReason],
+			this.rpcCommands);
+		Assert.Equal(
+			[(byte)2, (byte)2, byte.MaxValue, (byte)2, (byte)ExtremeShipStatus.PlayerStatus.Retaliate],
+			this.rpcBytes);
+	}
 
-        // Act
-        role.AllReset(rolePlayer);
+	[Theory]
+	[InlineData(RetaliatorTargetTeam.AllImpostorOther, "Impostor")]
+	[InlineData(RetaliatorTargetTeam.CrewmateOnly, "Neutral")]
+	[InlineData(RetaliatorTargetTeam.CrewmateOnly, "Impostor")]
+	[InlineData(RetaliatorTargetTeam.NeutralOnly, "Crew")]
+	[InlineData(RetaliatorTargetTeam.LiberalOnly, "Crew")]
+	[InlineData(RetaliatorTargetTeam.BothCrewAndNeutral, "Liberal")]
+	[InlineData(RetaliatorTargetTeam.BothCrewAndLiberal, "Neutral")]
+	[InlineData(RetaliatorTargetTeam.BothLiberalAndNeutral, "Crew")]
+	public void AbilityHandler_TryKilledFrom_WhenNonMatchingTeam_AllowsKillAndSendsNoRpc(
+		RetaliatorTargetTeam teamMode,
+		string attackerTeam)
+	{
+		// Arrange
+		RetaliatorStatusModel status = new(0, 3, 1, teamMode, true);
+		status.TargetPlayer(2);
+		RetaliatorAbilityHandler handler = new(status);
 
-        // Assert
-        Assert.Empty(status.TargetedPlayerIds);
-        Assert.False(status.IsTargeted(2));
-    }
+		ExtremeRoleManager.GameRole[2] = createRoleForTeam(attackerTeam);
+		var (attacker, _) = RoleTestContext.CreatePlayerMock(2, "Attacker", Vector3.zero, false, false);
+		ExtremeRoles.Performance.PlayerCache.AddPlayerControl(attacker.Object);
+		this.rpcCommands.Clear();
+
+		// Act
+		bool killAllowed = handler.TryKilledFrom(this.context.LocalPlayerMock.Object, attacker.Object);
+
+		// Assert
+		Assert.True(killAllowed);
+		Assert.Empty(this.rpcCommands);
+	}
+
+	[Fact]
+	public void AbilityHandler_TryKilledFrom_WhenAttackerNotTargeted_AllowsKill()
+	{
+		// Arrange
+		RetaliatorStatusModel status = new(0, 3, 2, RetaliatorTargetTeam.CrewmateOnly, true);
+		status.TargetPlayer(3);
+		RetaliatorAbilityHandler handler = new(status);
+		ExtremeRoleManager.GameRole[2] = createRoleForTeam("Crew");
+		var (attacker, _) = RoleTestContext.CreatePlayerMock(2, "Attacker", Vector3.zero, false, false);
+		ExtremeRoles.Performance.PlayerCache.AddPlayerControl(attacker.Object);
+		this.rpcCommands.Clear();
+
+		// Act
+		bool killAllowed = handler.TryKilledFrom(this.context.LocalPlayerMock.Object, attacker.Object);
+
+		// Assert
+		Assert.True(killAllowed);
+		Assert.Empty(this.rpcCommands);
+	}
+
+	[Fact]
+	public void AbilityHandler_TryKilledFrom_WithMultipleTargets_RetaliatesTargetedAttacker()
+	{
+		// Arrange
+		RetaliatorStatusModel status = new(0, 3, 2, RetaliatorTargetTeam.CrewmateOnly, true);
+		status.TargetPlayer(2);
+		status.TargetPlayer(3);
+		RetaliatorAbilityHandler handler = new(status);
+		ExtremeRoleManager.GameRole[3] = createRoleForTeam("Crew");
+		var (attacker, _) = RoleTestContext.CreatePlayerMock(3, "Attacker3", Vector3.zero, false, false);
+		ExtremeRoles.Performance.PlayerCache.AddPlayerControl(attacker.Object);
+		this.rpcCommands.Clear();
+		this.rpcBytes.Clear();
+		this.context.ResetRpcBuffers();
+
+		// Act
+		bool killAllowed = handler.TryKilledFrom(this.context.LocalPlayerMock.Object, attacker.Object);
+
+		// Assert
+		Assert.False(killAllowed);
+		Assert.Equal(
+			[(byte)RPCOperator.Command.UncheckedMurderPlayer, (byte)RPCOperator.Command.ReplaceDeadReason],
+			this.rpcCommands);
+		Assert.Equal(
+			[(byte)3, (byte)3, byte.MaxValue, (byte)3, (byte)ExtremeShipStatus.PlayerStatus.Retaliate],
+			this.rpcBytes);
+	}
+
+	[Fact]
+	public void IsBlockMeetingButtonAbility_WhenAsleep_ReturnsTrue()
+	{
+		// Arrange
+		RetaliatorRole role = createInitializedRole(awakeKillCount: 1);
+		Mock<PlayerVoteArea> area = createVoteArea(2);
+
+		// Act
+		bool isBlocked = role.IsBlockMeetingButtonAbility(area.Object);
+
+		// Assert
+		Assert.True(isBlocked);
+	}
+
+	[Fact]
+	public void IsBlockMeetingButtonAbility_WhenAwakeAndValidTarget_ReturnsFalse()
+	{
+		// Arrange
+		RetaliatorRole role = createInitializedRole(awakeKillCount: 0);
+		Mock<PlayerVoteArea> area = createVoteArea(2);
+
+		// Act
+		bool isBlocked = role.IsBlockMeetingButtonAbility(area.Object);
+
+		// Assert
+		Assert.False(isBlocked);
+	}
+
+	[Fact]
+	public void IsBlockMeetingButtonAbility_WhenTargetingSelf_ReturnsTrue()
+	{
+		// Arrange
+		RetaliatorRole role = createInitializedRole(awakeKillCount: 0);
+		Mock<PlayerVoteArea> selfArea = createVoteArea(1);
+
+		// Act
+		bool isBlocked = role.IsBlockMeetingButtonAbility(selfArea.Object);
+
+		// Assert
+		Assert.True(isBlocked);
+	}
+
+	[Fact]
+	public void CreateAbilityAction_SendsRetaliatorAbilityRpcAndTargetsPlayer()
+	{
+		// Arrange
+		RetaliatorRole role = createInitializedRole(awakeKillCount: 0);
+		Mock<PlayerVoteArea> area = createVoteArea(2);
+		Action retaliate = role.CreateAbilityAction(area.Object);
+		this.rpcCommands.Clear();
+		this.rpcBytes.Clear();
+		this.context.ResetRpcBuffers();
+
+		// Act
+		retaliate();
+
+		// Assert
+		RetaliatorStatusModel status = Assert.IsType<RetaliatorStatusModel>(role.Status);
+		Assert.True(status.IsTargeted(2));
+		Assert.True(role.IsBlockMeetingButtonAbility(area.Object));
+		Assert.Equal([(byte)RPCOperator.Command.RetaliatorAbility], this.rpcCommands);
+		Assert.Equal([(byte)1, (byte)2], this.rpcBytes);
+	}
+
+	[Fact]
+	public void GetRolePlayerNameTag_ReturnsSquareOnlyForTargetedPlayer()
+	{
+		// Arrange
+		RetaliatorRole role = createInitializedRole(awakeKillCount: 0);
+		role.TargetPlayer(2);
+		Sheriff crewmateRole = new();
+
+		// Act
+		string targetedTag = role.GetRolePlayerNameTag(crewmateRole, 2);
+		string untargetedTag = role.GetRolePlayerNameTag(crewmateRole, 3);
+
+		// Assert
+		Assert.Contains("■", targetedTag);
+		Assert.DoesNotContain("■", untargetedTag);
+	}
+
+	[Fact]
+	public void ResetOnMeetingStart_WhenNotifyEnabled_SendsMeetingReporterRpcAndClearsTargets()
+	{
+		// Arrange
+		RetaliatorRole role = createInitializedRole(awakeKillCount: 0, notifyTarget: true);
+		role.TargetPlayer(2);
+		this.rpcCommands.Clear();
+		this.context.ResetRpcBuffers();
+
+		// Act
+		role.ResetOnMeetingStart();
+
+		// Assert
+		RetaliatorStatusModel status = Assert.IsType<RetaliatorStatusModel>(role.Status);
+		Assert.Empty(status.TargetedPlayerIds);
+		Assert.Contains((byte)RPCOperator.Command.MeetingReporterRpc, this.rpcCommands);
+	}
+
+	[Fact]
+	public void ResetOnMeetingStart_WhenNotifyDisabled_SendsNoRpcAndClearsTargets()
+	{
+		// Arrange
+		RetaliatorRole role = createInitializedRole(awakeKillCount: 0, notifyTarget: false);
+		role.TargetPlayer(2);
+		this.rpcCommands.Clear();
+
+		// Act
+		role.ResetOnMeetingStart();
+
+		// Assert
+		RetaliatorStatusModel status = Assert.IsType<RetaliatorStatusModel>(role.Status);
+		Assert.Empty(status.TargetedPlayerIds);
+		Assert.Empty(this.rpcCommands);
+	}
+
+	[Fact]
+	public void ExiledAction_ClearsTargets()
+	{
+		// Arrange
+		RetaliatorRole role = createInitializedRole(awakeKillCount: 0);
+		role.TargetPlayer(2);
+		RetaliatorStatusModel status = Assert.IsType<RetaliatorStatusModel>(role.Status);
+
+		// Act
+		role.ExiledAction(this.context.LocalPlayerMock.Object);
+
+		// Assert
+		Assert.Empty(status.TargetedPlayerIds);
+		Assert.False(status.IsTargeted(2));
+	}
+
+	[Fact]
+	public void RolePlayerKilledAction_ClearsTargets()
+	{
+		// Arrange
+		RetaliatorRole role = createInitializedRole(awakeKillCount: 0);
+		role.TargetPlayer(2);
+		RetaliatorStatusModel status = Assert.IsType<RetaliatorStatusModel>(role.Status);
+		var (killer, _) = RoleTestContext.CreatePlayerMock(2, "Killer", Vector3.zero, false, false);
+
+		// Act
+		role.RolePlayerKilledAction(this.context.LocalPlayerMock.Object, killer.Object);
+
+		// Assert
+		Assert.Empty(status.TargetedPlayerIds);
+		Assert.False(status.IsTargeted(2));
+	}
+
+	[Fact]
+	public void AllReset_ClearsTargets()
+	{
+		// Arrange
+		RetaliatorRole role = createInitializedRole(awakeKillCount: 0);
+		role.TargetPlayer(2);
+		RetaliatorStatusModel status = Assert.IsType<RetaliatorStatusModel>(role.Status);
+
+		// Act
+		role.AllReset(this.context.LocalPlayerMock.Object);
+
+		// Assert
+		Assert.Empty(status.TargetedPlayerIds);
+		Assert.False(status.IsTargeted(2));
+	}
+
+	[Fact]
+	public void GetDisplayInfo_WhenAsleep_ReturnsImpostorDisguise()
+	{
+		// Arrange
+		RetaliatorRole role = createInitializedRole(awakeKillCount: 1);
+
+		// Act
+		string name = role.GetColoredRoleName(false);
+		string desc = role.GetFullDescription();
+		string imp = role.GetImportantText();
+		string intro = role.GetIntroDescription();
+		Color color = role.GetNameColor(false);
+
+		// Assert
+		Assert.Contains("Impostor", name);
+		Assert.NotEmpty(desc);
+		Assert.NotEmpty(imp);
+		Assert.NotEmpty(intro);
+		Assert.Equal(Palette.ImpostorRed, color);
+	}
+
+	[Fact]
+	public void GetDisplayInfo_WhenAwake_ReturnsRetaliatorInfo()
+	{
+		// Arrange
+		RetaliatorRole role = createInitializedRole(awakeKillCount: 0);
+
+		// Act
+		string name = role.GetColoredRoleName(false);
+		string desc = role.GetFullDescription();
+		string imp = role.GetImportantText();
+		string intro = role.GetIntroDescription();
+		Color color = role.GetNameColor(false);
+		Color truthColor = role.GetNameColor(true);
+
+		// Assert
+		Assert.Contains("Retaliator", name);
+		Assert.Contains("Retaliator", desc);
+		Assert.NotEmpty(imp);
+		Assert.NotEmpty(intro);
+		Assert.Equal(truthColor, color);
+		Assert.Equal(string.Empty, role.GetFakeOptionString());
+		Assert.NotNull(role.AbilityImage);
+	}
+
+	[Fact]
+	public void Update_ShowsMeetingTextInMeetingAndHidesOutside()
+	{
+		// Arrange
+		RetaliatorRole role = createInitializedRole(awakeKillCount: 0);
+		Mock<GameObject> go = new(IntPtr.Zero);
+		go.Setup(g => g.SetActive(It.IsAny<bool>()));
+		Mock<Transform> tf = new(IntPtr.Zero);
+		tf.SetupProperty(t => t.position);
+		tf.SetupProperty(t => t.localPosition);
+		tf.SetupProperty(t => t.localScale);
+		Mock<TextMeshPro> text = new(IntPtr.Zero);
+		text.SetupGet(t => t.gameObject).Returns(go.Object);
+		text.SetupGet(t => t.transform).Returns(tf.Object);
+		text.SetupProperty(t => t.alignment);
+		text.SetupProperty(t => t.color);
+		text.SetupProperty(t => t.text);
+		Mock<TaskPanelBehaviour> panel = new(IntPtr.Zero);
+		panel.SetupGet(p => p.taskText).Returns(text.Object);
+		this.context.HudMock.SetupGet(h => h.TaskPanel).Returns(panel.Object);
+		Mock<MeetingHud> meeting = new(IntPtr.Zero);
+		meeting.SetupGet(m => m.transform).Returns(tf.Object);
+		this.context.SetMeetingHud(meeting.Object);
+
+		// Act
+		role.Update(this.context.LocalPlayerMock.Object);
+		this.context.SetMeetingHud(null);
+		role.Update(this.context.LocalPlayerMock.Object);
+
+		// Assert
+		go.Verify(g => g.SetActive(true), Times.Once);
+		go.Verify(g => g.SetActive(false), Times.AtLeastOnce);
+	}
+
+	[Fact]
+	public void RetaliatorTargetReportSerializer_PropertiesAndToString_WorkCorrectly()
+	{
+		// Arrange
+		RetaliatorRole.RetaliatorTargetReportSerializer serializer = new();
+
+		// Act
+		string text = serializer.ToString();
+
+		// Assert
+		Assert.Equal(StringSerializerType.RetaliatorTargetNotification, serializer.Type);
+		Assert.True(serializer.IsRpc);
+		Assert.Equal("RetaliatorTargetedNotification", text);
+	}
+
+	private RetaliatorRole createInitializedRole(int awakeKillCount, bool notifyTarget = true)
+	{
+		RetaliatorRole role = new();
+		role.CreateRoleAllOption();
+		this.context.SetOptionSelection(role.Loader, RetaliatorRole.RetaliatorOption.AwakeKillCount, awakeKillCount);
+		this.context.SetOptionSelection(role.Loader, RetaliatorRole.RetaliatorOption.NotifyTargetNextMeeting, notifyTarget ? 1 : 0);
+		role.Initialize();
+		ExtremeRoleManager.GameRole[1] = role;
+		return role;
+	}
+
+	private static Mock<PlayerVoteArea> createVoteArea(byte playerId)
+	{
+		Mock<PlayerVoteArea> area = new(IntPtr.Zero);
+		area.SetupGet(a => a.PlayerId).Returns(playerId);
+		return area;
+	}
+
+	private static SingleRoleBase createRoleForTeam(string team)
+	{
+		return team switch
+		{
+			"Crew" => new Sheriff(),
+			"Neutral" => new Alice(),
+			"Liberal" => new TestLiberalRole(),
+			"Impostor" => new YoYo(),
+			_ => throw new ArgumentOutOfRangeException(nameof(team), team, "Unsupported team"),
+		};
+	}
 }
