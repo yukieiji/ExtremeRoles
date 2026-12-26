@@ -24,7 +24,7 @@ description: >-
 - **文字コード**: リクエストボディは `Content-Type: application/json; charset=utf-8`。レスポンスは `charset` 省略の UTF-8 JSON のため、PowerShell 5.1 ではバイト配列を UTF-8 デコードする。
 - **Enum の入出力非対称**: `GET` は `JsonStringEnumConverter` で文字列を返すが、`POST` / `PUT` の `DeserializeJson` は未登録のため **整数値** を渡す。
 - **レスポンス構造（推測禁止・実構造で確認）**:
-  - `GET /debug/status/`: PascalCase（`Scene`, `GameState`, `Progress`, `IsHost`, `IsLobby` 等）。`screen` ではない。
+  - `GET /debug/status/`: 階層化 PascalCase（`Scene`, `Game.State`, `Game.Progress`, `Game.ClientRole`, `Game.MapId`, `Game.ActiveSabotages`, `Players`, `Debug.ReservedRolesCount`, `Debug.MovementEmulation`, `Debug.Recording`）。`screen` ではない。
   - `GET /debug/players/`: `{ "Players": [...] }` でラップされたオブジェクト（`EndGame` 遷移中は `GameData is not available.`）。
   - `GET /exr/option/`: タブオブジェクトの JSON 配列。
   - `WhenWritingNull` により `null` キーは省略される。
@@ -45,7 +45,7 @@ description: >-
 
 ## 4. 検証構成 & 進行の注意点
 - **Bot（ダミー）ではなく複数クライアントを優先**: 複数プレイヤー対象のアビリティ、RPC 同期、タスク配分、会議挙動、役職変化は複数クライアントで検証する（人数不足時はインスタンスを追加する）。ダミー混在は `InvalidCastException` 等の副作用の原因になることがある。
-- **ゲーム開始後の待機**: `IsInGame == true` ではなく `Progress == "Task"` まで待つ（イントロ中は `Ability button not found` になる）。
+- **ゲーム開始後の待機**: `Scene == "InGame"` ではなく `Game.Progress == "Task"` まで待つ（イントロ中は `Ability button not found` になる）。
 - **死亡・陣営変化の即終了回避**: 4 人構成（クルー 2・インポスター 1・第三陣営 1）では 1 人死亡や継承で即 `GameEnd` になるため、死亡後移動・死体削除・複数回操作の確認は **5 人以上**、または Crewmate の代わりにキル持ちニュートラル（`Jackal` 等）を配置して試合継続させる。
 - **再戦 & ログ差分**: 再戦時は `POST /debug/game/end/` の数秒後に全ポートへ `POST /debug/game/return-lobby/` を送る。`BepInEx\LogOutput.log` は操作前の行数を記録し、操作後の差分だけ確認する。
 
