@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Text;
 
 using ExtremeRoles.GameMode;
 using ExtremeRoles.Module.Interface;
@@ -10,11 +12,11 @@ using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Roles.API.Interface.Status;
 using ExtremeRoles.Roles.Combination.Avalon;
 using ExtremeRoles.Roles.Combination.HeroAcademia;
+using ExtremeRoles.Roles.Solo.Liberal;
 using ExtremeRoles.Roles.Solo.Neutral;
 using ExtremeRoles.Roles.Solo.Neutral.Madmate;
 
-using System.Text;
-using ExtremeRoles.Roles.Solo.Liberal;
+#nullable enable
 
 namespace ExtremeRoles.Module.GameEnd;
 
@@ -165,12 +167,12 @@ public sealed class NeutralSeparateTeamBuilder()
 public sealed class PlayerStatistics() : IPlayerStatistics
 {
 	public int AllTeamCrewmate { get; private set; }
-	
+
 	public int TeamImpostorAlive { get; private set; }
 	public int TeamCrewmateAlive { get; private set; }
-	
+
 	public int TeamNeutralAlive { get; private set; }
-	
+
 	public int TeamLiberalAlive { get; private set; }
 	public int LiberalMilitantAlive { get; private set; }
 	public bool LeaderIsBlockKill { get; private set; }
@@ -216,6 +218,22 @@ public sealed class PlayerStatistics() : IPlayerStatistics
 
 	public void Update()
 	{
+		reset();
+
+		foreach (NetworkedPlayerInfo playerInfo in
+			GameData.Instance.AllPlayers.GetFastEnumerator())
+		{
+			if (!tryGetActivePlayerRole(playerInfo, out SingleRoleBase? role))
+			{
+				continue;
+			}
+
+			updatePlayer(playerInfo, role);
+		}
+	}
+
+	private void reset()
+	{
 		this.TotalAlive = 0;
 
 		this.AllTeamCrewmate = 0;
@@ -225,7 +243,6 @@ public sealed class PlayerStatistics() : IPlayerStatistics
 
 		this.TeamImpostorAlive = 0;
 
-
 		this.TeamLiberalAlive = 0;
 		this.LiberalMilitantAlive = 0;
 		this.LeaderIsBlockKill = false;
@@ -234,103 +251,126 @@ public sealed class PlayerStatistics() : IPlayerStatistics
 
 		this.builder.Clear();
 		this.specialWinCheckRoleAlive.Clear();
+	}
 
+	private static bool tryGetActivePlayerRole(
+		NetworkedPlayerInfo? playerInfo,
+		[NotNullWhen(true)] out SingleRoleBase? role)
+	{
+		role = null;
+		return playerInfo != null &&
+			!playerInfo.Disconnected &&
+			ExtremeRoleManager.TryGetRole(playerInfo.PlayerId, out role);
+	}
 
-		foreach (NetworkedPlayerInfo playerInfo in
-			GameData.Instance.AllPlayers.GetFastEnumerator())
+	private void updatePlayer(
+		NetworkedPlayerInfo playerInfo,
+		SingleRoleBase role)
+	{
+		// クルーのカウントを数える
+		if (role.IsCrewmate())
 		{
-			if (playerInfo == null ||
-				playerInfo.Disconnected ||
-				!ExtremeRoleManager.TryGetRole(playerInfo.PlayerId, out var role))
-			{
-				continue;
-			}
+			++this.AllTeamCrewmate;
+		}
 
-			ExtremeRoleType team = role.Core.Team;
-			ExtremeRoleId roleId = role.Core.Id;
+		// 死んでたら、または生存カウントしないマッドメイトなら次のプレイヤーへ
+		if (!isCountableAlivePlayer(playerInfo, role))
+		{
+			return;
+		}
 
-			// クルーのカウントを数える
-			if (role.IsCrewmate())
-			{
-				++this.AllTeamCrewmate;
-			}
+		++this.TotalAlive;
+		ExtremeRoleId roleId = role.Core.Id;
 
-			// 死んでたら次のプレイヤーへ
-			if (playerInfo.IsDead)
-			{
-				continue;
-			}
+		if (ExtremeRoleManager.SpecialWinCheckRole.Contains(roleId))
+		{
+			addSpecialWinCheckRole(
+				in this.specialWinCheckRoleAlive,
+				role.GameControlId,
+				roleId,
+				role,
+				playerInfo.PlayerId);
+		}
 
-			// マッドメイトの生存をカウントしないオプション
-			if (roleId is ExtremeRoleId.Madmate &&
-				role is MadmateRole madmate &&
-				madmate.IsDontCountAliveCrew)
-			{
-				continue;
-			}
+		updateAliveTeam(role);
+	}
 
-			++this.TotalAlive;
-			int gameControlId = role.GameControlId;
+	private static bool isCountableAlivePlayer(
+		NetworkedPlayerInfo playerInfo,
+		SingleRoleBase role)
+		=> !(
+			playerInfo.IsDead || isUncountedMadmate(role)
+		);
 
-			if (ExtremeRoleManager.SpecialWinCheckRole.Contains(roleId))
-			{
-				addSpecialWinCheckRole(
-					in specialWinCheckRoleAlive,
-					gameControlId,
-					roleId, role,
-					playerInfo.PlayerId);
-			}
+	private static bool isUncountedMadmate(SingleRoleBase role)
+		=> role.Core.Id is ExtremeRoleId.Madmate &&
+			role is MadmateRole madmate &&
+			madmate.IsDontCountAliveCrew;
 
-			// 生きてる
-			switch (team)
-			{
-				case ExtremeRoleType.Crewmate:
-					++this.TeamCrewmateAlive;
-					break;
-				case ExtremeRoleType.Impostor:
+	private void updateAliveTeam(SingleRoleBase role)
+	{
+		switch (role.Core.Team)
+		{
+			case ExtremeRoleType.Crewmate:
+				++this.TeamCrewmateAlive;
+				break;
+			case ExtremeRoleType.Impostor:
+				updateImpostorAlive(role);
+				break;
+			case ExtremeRoleType.Neutral:
+				updateNeutralAlive(role);
+				break;
+			case ExtremeRoleType.Liberal:
+				updateLiberalAlive(role);
+				break;
+			default:
+				break;
+		}
+	}
 
-					// アサシンがニュートラルを切れない時
-					if (roleId == ExtremeRoleId.Assassin &&
-						role is Assassin assassin &&
-						assassin.Status is AssassinStatusModel status &&
-						(status.IsBlockKill || status.IsBlockKillFromNeutral))
-					{
-						++this.AssassinAlive;
-					}
+	private void updateImpostorAlive(SingleRoleBase role)
+	{
+		if (isBlockedAssassin(role))
+		{
+			++this.AssassinAlive;
+		}
+		++this.TeamImpostorAlive;
+	}
 
-					++this.TeamImpostorAlive;
-					break;
-				case ExtremeRoleType.Neutral:
+	private static bool isBlockedAssassin(SingleRoleBase role)
+		=> role.Core.Id == ExtremeRoleId.Assassin &&
+			role is Assassin { Status: AssassinStatusModel status } &&
+			(status.IsBlockKill || status.IsBlockKillFromNeutral);
 
-					if (ExtremeGameModeManager.Instance.ShipOption.IsSameNeutralSameWin)
-					{
-						gameControlId = SameNeutralGameControlId;
-					}
+	private void updateNeutralAlive(SingleRoleBase role)
+	{
+		int gameControlId = role.GameControlId;
+		if (ExtremeGameModeManager.Instance.ShipOption.IsSameNeutralSameWin)
+		{
+			gameControlId = SameNeutralGameControlId;
+		}
 
-					++this.TeamNeutralAlive;
-					this.builder.Add(role, roleId, gameControlId);
-					break;
-				case ExtremeRoleType.Liberal:
-					++this.TeamLiberalAlive;
+		++this.TeamNeutralAlive;
+		this.builder.Add(role, role.Core.Id, gameControlId);
+	}
 
-					bool isThisRoleLeaderAndBlockKill = false;
-					// リーダーは一人だけなのでここが更新されるのは生存中かつこのメソッドが呼ばれて一回のみ
-					// なので生存していない場合falseになるんですねぇ
-					if (role.AbilityClass is LeaderAbilityHandler leaderAbility)
-					{
-						this.LeaderIsBlockKill = leaderAbility.IsBlockKill;
-						isThisRoleLeaderAndBlockKill = this.LeaderIsBlockKill;
-					}
+	private void updateLiberalAlive(SingleRoleBase role)
+	{
+		++this.TeamLiberalAlive;
 
-					// ミリタントを数えるが、リーダーがミリタントのときは無敵設定されてるとカウントしないように
-					if (role.CanKill() && !isThisRoleLeaderAndBlockKill)
-					{
-						++this.LiberalMilitantAlive;
-					}
-					break;
-				default:
-					break;
-			}
+		bool isThisRoleLeaderAndBlockKill = false;
+		// リーダーは一人だけなのでここが更新されるのは生存中かつこのメソッドが呼ばれて一回のみ
+		// なので生存していない場合falseになるんですねぇ
+		if (role.AbilityClass is LeaderAbilityHandler leaderAbility)
+		{
+			this.LeaderIsBlockKill = leaderAbility.IsBlockKill;
+			isThisRoleLeaderAndBlockKill = this.LeaderIsBlockKill;
+		}
+
+		// ミリタントを数えるが、リーダーがミリタントのときは無敵設定されてるとカウントしないように
+		if (role.CanKill() && !isThisRoleLeaderAndBlockKill)
+		{
+			++this.LiberalMilitantAlive;
 		}
 	}
 
