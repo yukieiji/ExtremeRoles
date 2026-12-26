@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net;
 
 using ExtremeRoles.DebugApi.Input;
+using ExtremeRoles.DebugApi.Recording;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Performance.Il2Cpp;
@@ -26,14 +27,17 @@ internal readonly record struct DebugStatusDto(
 	int DummyPlayers,
 	IReadOnlyList<string> ActiveSabotages,
 	int ReservedRolesCount,
-	bool IsMovementEmulating);
+	bool IsMovementEmulating,
+	bool IsRecording);
 
 internal sealed class GetStatusHandler(
 	RoleAssignment.IRoleReservationStore roleReservations,
-	IMovementEmulatorState movementEmulator) : IRequestHandler
+	IMovementEmulatorState movementEmulator,
+	IScreenRecordingController recordingController) : IRequestHandler
 {
 	private readonly RoleAssignment.IRoleReservationStore roleReservations = roleReservations;
 	private readonly IMovementEmulatorState movementEmulator = movementEmulator;
+	private readonly IScreenRecordingController recordingController = recordingController;
 
 	public Action<HttpListenerContext> Request => this.handle;
 
@@ -127,6 +131,7 @@ internal sealed class GetStatusHandler(
 				dummyPlayers,
 				sabotages,
 				reservedCount,
-				this.movementEmulator.IsActive));
+				this.movementEmulator.IsActive,
+				this.recordingController.IsRecording));
 	}
 }

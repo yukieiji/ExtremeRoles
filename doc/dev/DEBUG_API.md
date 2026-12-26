@@ -20,6 +20,9 @@ Start-Process "$env:AmongUs\Among Us.exe"
 ### Config / 環境変数
 - `EnableRemoveAccount` (BepInEx Config, 既定 `true`): EOS/アカウント認証をスキップしてローカル検証を可能にします。
 - `AutoHostLobbyOnStartup` (BepInEx Config, 既定 `false`) / 環境変数 `EXR_DEBUG_API_AUTO_HOST=1`: 起動直後に自動でローカルロビーへ遷移します。
+- `RecordPath` (BepInEx Config, 既定 `""`): 画面録画の出力先フォルダパス。ファイル名は `<yyyyMMdd_HHmmss>_<port>.mp4`（重複時は `_001` 連番）で自動生成されます。
+- `FfmpegPath` (BepInEx Config, 既定 `"ffmpeg"`): 録画エンコードに使用する `ffmpeg` 実行ファイルのパス。
+- 環境変数 `EXR_DEBUG_API_AUTO_RECORD=1`: `RecordPath` が設定されている場合、起動から終了まで自動で録画を保存します。
 - 環境変数 `EXR_API_PORT` (`ExtremeRoles` Debug ビルド時のみ有効): 複数インスタンス同時起動時にベースポート `57700` から変更したい場合に指定します（例: `57701`）。
 
 ## 2. 既存 API との併用方針
@@ -102,3 +105,9 @@ Start-Process "$env:AmongUs\Among Us.exe"
 - `POST /debug/action/vent/`: `{ "action": "enter", "ventId": 0 }`
 - `POST /debug/action/sabotage/`: `{ "action": "repair_all" }` または `{ "action": "trigger", "systemType": "Reactor", "data": 128 }`（`systemType` は文字列・整数どちらでも指定可能）
 - `POST /debug/test/run/`: `{ "mode": "asset" | "lobby" | "all" | "performance" | "translations", "filter": null }`（`ExtremeRoles.Test` ロード時にテストを実行。`asset` / `lobby` は `filter` でランナー名部分一致指定可能）
+
+### 画面録画制御
+- `GET /debug/record/`: 現在の録画状態（`IsRecording`, `OutputPath`, `ConfiguredDirectory`, `Fps`, `Width`, `Height`, `FramesWritten`, `DroppedFrames`, `ElapsedSeconds`, `LastError`）を取得
+- `POST /debug/record/`: 録画の開始・停止・トグルを切り替え
+  - `{ "enabled": true }` / `{ "enabled": false }` または `{ "action": "start" | "stop" | "toggle" }`（空ボディまたは両方省略時はトグル）
+  - 任意の `path` で出力先フォルダを一時上書き可能（省略時は Config の `RecordPath` を使用）

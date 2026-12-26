@@ -17,4 +17,9 @@ internal sealed class BepInExDebugApiLogger(ManualLogSource logger) : IDebugApiL
 	{
 		this.logger.LogWarning(message);
 	}
+
+	public void LogError(string message)
+	{
+		this.logger.LogError(message);
+	}
 }

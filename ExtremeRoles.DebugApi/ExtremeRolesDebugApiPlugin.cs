@@ -16,6 +16,7 @@ using ExtremeRoles.DebugApi.Patches.Input;
 using ExtremeRoles.DebugApi.Patches.Navigation;
 using ExtremeRoles.DebugApi.Patches.RemoveAccount;
 using ExtremeRoles.DebugApi.Patches.RoleAssign;
+using ExtremeRoles.DebugApi.Recording;
 using ExtremeRoles.DebugApi.RoleAssignment;
 using ExtremeRoles.DebugApi.State;
 using ExtremeRoles.Module;
@@ -61,14 +62,28 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 			"EnableRemoveAccount",
 			true,
 			"Bypass EOS/account login checks for local debugging.");
+		ConfigEntry<string> recordPath = Config.Bind(
+			"DebugApi",
+			"RecordPath",
+			string.Empty,
+			"Output directory path for debug screen recordings.");
+		ConfigEntry<string> ffmpegPath = Config.Bind(
+			"DebugApi",
+			"FfmpegPath",
+			DebugApiSettings.DefaultFfmpegPath,
+			"Path to ffmpeg executable used for video encoding.");
 
 		var settings = new DebugApiSettings(
 			autoHostLobbyOnStartup.Value,
-			enableRemoveAccount.Value);
+			enableRemoveAccount.Value,
+			recordPath.Value,
+			ffmpegPath.Value);
 
 		this.serviceProvider = buildProvider(Log, settings);
+		AppDomain.CurrentDomain.ProcessExit += this.onProcessExit;
 
 		this.AddComponent<DebugApiInputTicker>();
+		this.AddComponent<DebugApiScreenRecorderBehaviour>();
 		this.applyPatches(settings.EnableRemoveAccount);
 		registerEndpoints(this.serviceProvider);
 
@@ -77,10 +92,25 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 
 	public override bool Unload()
 	{
+		AppDomain.CurrentDomain.ProcessExit -= this.onProcessExit;
 		this.Harmony.UnpatchSelf();
 		this.serviceProvider?.Dispose();
 		this.serviceProvider = null;
 		return base.Unload();
+	}
+
+	private void onProcessExit(object? sender, EventArgs e)
+	{
+		if (this.serviceProvider is null)
+		{
+			return;
+		}
+
+		IScreenRecordingController? recorder = this.serviceProvider.GetService<IScreenRecordingController>();
+		if (recorder is not null && recorder.IsRecording)
+		{
+			recorder.Stop();
+		}
 	}
 
 	private void applyPatches(bool enableRemoveAccount)
@@ -125,6 +155,10 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 			.AddSingleton<IAbilityEventRecorder, AbilityEventRecorder>()
 			.AddSingleton<IKeyBindingResolver, KeyBindingResolver>()
 			.AddSingleton<ITestRunnerController, TestRunnerController>()
+			.AddSingleton<IRecordPathEnvironment, SystemRecordPathEnvironment>()
+			.AddSingleton<IRecordPathResolver, RecordPathResolver>()
+			.AddSingleton<IVideoFrameWriterFactory, FfmpegVideoFrameWriterFactory>()
+			.AddSingleton<IScreenRecordingController, ScreenRecordingController>()
 			.AddSingleton<InputActionRequestPlanner>()
 			.AddSingleton<InputMoveRequestPlanner>()
 			.AddSingleton<InputTickerBody>()
@@ -171,7 +205,9 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 			.AddSingleton<PostTaskHandler>()
 			.AddSingleton<PostVentHandler>()
 			.AddSingleton<PostSabotageHandler>()
-			.AddSingleton<PostRunTestHandler>();
+			.AddSingleton<PostRunTestHandler>()
+			.AddSingleton<GetRecordHandler>()
+			.AddSingleton<PostRecordHandler>();
 		return services.BuildServiceProvider();
 	}
 
@@ -220,5 +256,9 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 		ApiServer.Register("/debug/action/vent/", HttpMethod.Post, provider.GetRequiredService<PostVentHandler>());
 		ApiServer.Register("/debug/action/sabotage/", HttpMethod.Post, provider.GetRequiredService<PostSabotageHandler>());
 		ApiServer.Register("/debug/test/run/", HttpMethod.Post, provider.GetRequiredService<PostRunTestHandler>());
+
+		// Screen Recording
+		ApiServer.Register("/debug/record/", HttpMethod.Get, provider.GetRequiredService<GetRecordHandler>());
+		ApiServer.Register("/debug/record/", HttpMethod.Post, provider.GetRequiredService<PostRecordHandler>());
 	}
 }

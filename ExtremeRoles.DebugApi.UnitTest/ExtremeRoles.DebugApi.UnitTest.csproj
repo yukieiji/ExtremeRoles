@@ -35,9 +35,16 @@
     <Compile Include="..\ExtremeRoles.DebugApi\Patches\Input\KeyboardJoystickPatchBody.cs" Link="Source\Patches\Input\KeyboardJoystickPatchBody.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\State\DebugApiSettings.cs" Link="Source\State\DebugApiSettings.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\State\IDebugApiLogger.cs" Link="Source\State\IDebugApiLogger.cs" />
+    <Compile Include="..\ExtremeRoles.DebugApi\State\ITestRunnerController.cs" Link="Source\State\ITestRunnerController.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\State\LobbyNavigationState.cs" Link="Source\State\LobbyNavigationState.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\Handlers\DebugApiBodyParser.cs" Link="Source\Handlers\DebugApiBodyParser.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\Handlers\ActionRequestValidators.cs" Link="Source\Handlers\ActionRequestValidators.cs" />
+    <Compile Include="..\ExtremeRoles.DebugApi\Handlers\RecordingRequestPlanner.cs" Link="Source\Handlers\RecordingRequestPlanner.cs" />
+    <Compile Include="..\ExtremeRoles.DebugApi\Recording\FfmpegArgumentBuilder.cs" Link="Source\Recording\FfmpegArgumentBuilder.cs" />
+    <Compile Include="..\ExtremeRoles.DebugApi\Recording\IVideoFrameWriter.cs" Link="Source\Recording\IVideoFrameWriter.cs" />
+    <Compile Include="..\ExtremeRoles.DebugApi\Recording\RecordingModels.cs" Link="Source\Recording\RecordingModels.cs" />
+    <Compile Include="..\ExtremeRoles.DebugApi\Recording\RecordPathResolver.cs" Link="Source\Recording\RecordPathResolver.cs" />
+    <Compile Include="..\ExtremeRoles.DebugApi\Recording\ScreenRecordingController.cs" Link="Source\Recording\ScreenRecordingController.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\RoleAssignment\RoleReservationModels.cs" Link="Source\RoleAssignment\RoleReservationModels.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\RoleAssignment\RoleReservationStore.cs" Link="Source\RoleAssignment\RoleReservationStore.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\RoleAssignment\RoleReservationMerger.cs" Link="Source\RoleAssignment\RoleReservationMerger.cs" />
