@@ -234,7 +234,6 @@ public sealed class Investigator : MultiAssignRoleBase, IRoleMurderPlayerHook, I
 	private TMPro.TextMeshPro? searchText;
 
 	private Vector2 prevPlayerPos;
-	private static readonly Vector2 defaultPos = new Vector2(100.0f, 100.0f);
 
 	private bool includeName;
 	private bool canContinue;
@@ -323,7 +322,7 @@ public sealed class Investigator : MultiAssignRoleBase, IRoleMurderPlayerHook, I
 		PlayerControl rolePlayer)
 	{
 		var curPos = rolePlayer.GetTruePosition();
-		if (this.prevPlayerPos.IsCloseTo(defaultPos))
+		if (this.prevPlayerPos.IsCloseTo(Player.DefaultPos))
 		{
 			this.prevPlayerPos = curPos;
 		}
@@ -477,7 +476,7 @@ public sealed class Investigator : MultiAssignRoleBase, IRoleMurderPlayerHook, I
 			4, loader.GetValue<DetectiveOption, float>(DetectiveOption.TextShowTime),
 			new Vector3(-3.75f, -2.5f, -250.0f),
 			TMPro.TextAlignmentOptions.BottomLeft);
-		prevPlayerPos = defaultPos;
+		prevPlayerPos = Player.DefaultPos;
 	}
 
 	private void hideSearchText()

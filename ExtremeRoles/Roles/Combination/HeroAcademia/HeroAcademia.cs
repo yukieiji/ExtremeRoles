@@ -271,7 +271,7 @@ public sealed class HeroAcademiaRole : ConstCombinationRoleManagerBase
         using (var caller = RPCOperator.CreateCaller(
             RPCOperator.Command.HeroHeroAcademia))
         {
-            caller.WriteByte((byte)Command.UpdateHero);
+            caller.WriteByte((byte)Command.UpdateVigilante);
             caller.WriteByte((byte)cond);
             caller.WriteByte(downPlayerId);
         }
@@ -284,12 +284,13 @@ public sealed class HeroAcademiaRole : ConstCombinationRoleManagerBase
 
         int crewNum = 0;
         int impNum = 0;
+		List<Vigilante> vigilantes = [];
 
         foreach (NetworkedPlayerInfo player in
             GameData.Instance.AllPlayers.GetFastEnumerator())
         {
-            var role = ExtremeRoleManager.GameRole[player.PlayerId];
-            if (!player.IsDead &&
+            if (ExtremeRoleManager.TryGetRole(player.PlayerId, out var role) &&
+                !player.IsDead &&
                 !player.Disconnected &&
                 player.PlayerId != downPlayerId)
             {
@@ -303,41 +304,44 @@ public sealed class HeroAcademiaRole : ConstCombinationRoleManagerBase
                 }
             }
 
-            Vigilante? vigilante = ExtremeRoleManager.GetSafeCastedRole<Vigilante>(player.PlayerId);
+			if (ExtremeRoleManager.TryGetSafeCastedRole<Vigilante>(player.PlayerId, out var vigilante))
+			{
+				vigilantes.Add(vigilante);
+			}
+		}
 
-            if (vigilante != null)
-            {
-                switch (cond)
-                {
-                    case Condition.HeroDown:
-                        if (crewNum <= impNum)
-                        {
-                            vigilante.SetCondition(
-                                Vigilante.VigilanteCondition.NewEnemyNeutralForTheShip);
-                        }
-                        else
-                        {
-                            vigilante.SetCondition(
-                                Vigilante.VigilanteCondition.NewHeroForTheShip);
-                        }
-                        break;
-                    case Condition.VillainDown:
-                        if (impNum <= 0)
-                        {
-                            vigilante.SetCondition(
-                                Vigilante.VigilanteCondition.NewEnemyNeutralForTheShip);
-                        }
-                        else
-                        {
-                            vigilante.SetCondition(
-                                Vigilante.VigilanteCondition.NewVillainForTheShip);
-                        }
-                        break;
-                    default:
-                        break;
-                }
-            }
-        }
+		foreach (var vigilante in vigilantes)
+		{
+			switch (cond)
+			{
+				case Condition.HeroDown:
+					if (crewNum <= impNum)
+					{
+						vigilante.SetCondition(
+							Vigilante.VigilanteCondition.NewEnemyNeutralForTheShip);
+					}
+					else
+					{
+						vigilante.SetCondition(
+							Vigilante.VigilanteCondition.NewHeroForTheShip);
+					}
+					break;
+				case Condition.VillainDown:
+					if (impNum <= 0)
+					{
+						vigilante.SetCondition(
+							Vigilante.VigilanteCondition.NewEnemyNeutralForTheShip);
+					}
+					else
+					{
+						vigilante.SetCondition(
+							Vigilante.VigilanteCondition.NewVillainForTheShip);
+					}
+					break;
+				default:
+					break;
+			}
+		}
     }
     private static void cleanUpEmergencyCall()
     {

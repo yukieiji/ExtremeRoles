@@ -87,22 +87,24 @@ public sealed class Miner :
 	{
 		MinerRpc rpc = (MinerRpc)reader.ReadByte();
 		byte playerId = reader.ReadByte();
-		Miner? miner = ExtremeRoleManager.GetSafeCastedRole<Miner>(playerId);
 		int id = reader.ReadInt32();
+
+		if (!ExtremeRoleManager.TryGetSafeCastedRole<Miner>(playerId, out var miner))
+		{
+			return;
+		}
+
 		switch (rpc)
 		{
 			case MinerRpc.SetMine:
 				float x = reader.ReadSingle();
 				float y = reader.ReadSingle();
-				if (miner is null) { return; }
 				setMine(miner, new(x, y), id);
 				break;
 			case MinerRpc.ActiveMine:
-				if (miner is null) { return; }
 				activateMine(miner, id);
 				break;
 			case MinerRpc.RemoveMine:
-				if (miner is null) { return; }
 				removeMine(miner, id);
 				break;
 		}
@@ -131,7 +133,8 @@ public sealed class Miner :
 
 	private static void removeMine(Miner miner, int id)
 	{
-		if (!miner.mines.TryGetValue(id, out var mine))
+		if (!miner.mines.TryGetValue(id, out var mine) ||
+			mine.gameObject == null)
 		{
 			return;
 		}

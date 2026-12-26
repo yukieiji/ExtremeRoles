@@ -211,7 +211,7 @@ public sealed class DeepOne :
 
 	public void ModifiedVote(byte rolePlayerId, ref Dictionary<byte, byte> voteTarget, ref Dictionary<byte, int> voteResult)
 	{
-		if (this.status is null || this.status.IsBlockExile || voteResult.Count <= 0 || OnemanMeetingSystemManager.IsActive)
+		if (this.status is null || !this.status.IsBlockExile || voteResult.Count <= 0 || OnemanMeetingSystemManager.IsActive)
 		{
 			return;
 		}
@@ -220,7 +220,7 @@ public sealed class DeepOne :
 
 	public IEnumerable<VoteInfo> GetModdedVoteInfo(VoteInfoCollector collector, NetworkedPlayerInfo rolePlayer)
 	{
-		if (this.status is null || this.status.IsBlockExile || OnemanMeetingSystemManager.IsActive)
+		if (this.status is null || !this.status.IsBlockExile || OnemanMeetingSystemManager.IsActive)
 		{
 			yield break;
 		}

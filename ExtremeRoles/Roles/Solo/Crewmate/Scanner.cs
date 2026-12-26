@@ -10,10 +10,7 @@ using ExtremeRoles.Module;
 using ExtremeRoles.Module.Ability;
 using ExtremeRoles.Module.Ability.AutoActivator;
 using ExtremeRoles.Module.Ability.Behavior;
-using ExtremeRoles.Module.Ability.Behavior.Interface;
-using ExtremeRoles.Module.CustomMonoBehaviour.Minigames;
 using ExtremeRoles.Module.CustomOption.Factory;
-using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Performance;
 using ExtremeRoles.Resources;
 using ExtremeRoles.Roles.API;
@@ -35,7 +32,6 @@ public sealed class ScannerRole :
 	private SystemTypes? selectedRoom;
 	private bool isScanning;
 	private Vector2 prevPlayerPos;
-	private static Vector2 defaultPos => new Vector2(100.0f, 100.0f);
 
 	private TextPopUpper? textPopUp;
 	private TMPro.TextMeshPro? abilityText;
@@ -44,54 +40,34 @@ public sealed class ScannerRole :
 		RoleArgs.BuildCrewmate(
 			ExtremeRoleId.Scanner,
 			ColorPalette.ScannerCyan))
-	{ }
+	{
+	}
 
 	public void CreateAbility()
 	{
-		var img = UnityObjectLoader.LoadFromResources(ExtremeRoleId.Scanner);
+		Sprite img = UnityObjectLoader.LoadFromResources(ExtremeRoleId.Scanner);
 		string name = Tr.GetString("scannerScan");
 
-		var beha = new ChargingAndReclickCountBehavior(
-			name, img,
-			(isCharge, _) =>
-			{
-				if (isCharge)
-				{
-					return IRoleAbility.IsCommonUseWithMinigame();
-				}
-				return IsAbilityUse() && this.isScanning;
-			},
-			openUI,
-			(_) => UseAbility(),
+		ChargingAndActivatingCountBehaviour beha = new(
+			text: name,
+			img: img,
+			isUse: isUse,
+			ability: (_) => useAbility(),
+			onCharge: openUI,
+			reduceTiming: ChargingAndActivatingCountBehaviour.ReduceTiming.OnActiveDone,
 			isCharge: () => this.minigameWrapper is not null && this.minigameWrapper.IsOpen,
-			abilityOff: repose,
-			reduceOnCharge: false);
+			canActivating: () => this.isScanning,
+			abilityOff: finishScan,
+			forceAbilityOff: clearScanState);
 
-		if (beha is IChargingBehavior charging)
-		{
-			charging.ChargeTime = float.MaxValue;
-		}
+		beha.ChargeTime = float.MaxValue;
 
 		this.Button = new ExtremeAbilityButton(
 			beha,
 			new RoleButtonActivator(),
 			KeyCode.F);
 		((IRoleAbility)this).RoleAbilityInit();
-	}
-
-	public bool IsAbilityUse()
-		=> IRoleAbility.IsCommonUse();
-
-	public bool UseAbility()
-	{
-		if (!this.selectedRoom.HasValue)
-		{
-			return false;
-		}
-
-		this.isScanning = true;
-		this.prevPlayerPos = PlayerControl.LocalPlayer.GetTruePosition();
-		return true;
+		this.Button.SetLabelToCrewmate();
 	}
 
 	public void Update(PlayerControl rolePlayer)
@@ -111,16 +87,16 @@ public sealed class ScannerRole :
 			return;
 		}
 
-		var curPos = rolePlayer.GetTruePosition();
+		Vector2 curPos = rolePlayer.GetTruePosition();
 
-		if (this.prevPlayerPos.IsCloseTo(defaultPos, 0.01f))
+		if (this.prevPlayerPos.IsCloseTo(Player.DefaultPos, 0.01f))
 		{
 			this.prevPlayerPos = curPos;
 		}
 
 		if (this.prevPlayerPos.IsNotCloseTo(curPos))
 		{
-			cancelScan();
+			clearScanState();
 			return;
 		}
 
@@ -133,18 +109,12 @@ public sealed class ScannerRole :
 	public void ResetOnMeetingStart()
 	{
 		this.textPopUp?.Clear();
-		if (this.abilityText != null)
-		{
-			this.abilityText.gameObject.SetActive(false);
-		}
 		this.minigameWrapper?.Reset();
-		this.isScanning = false;
-		this.selectedRoom = null;
+		clearScanState();
 	}
 
 	public void ResetOnMeetingEnd(NetworkedPlayerInfo? exiledPlayer = null)
 	{
-
 	}
 
 	protected override void CreateSpecificOption(
@@ -159,9 +129,33 @@ public sealed class ScannerRole :
 			3, 5.0f,
 			new Vector3(-3.75f, -2.5f, -250.0f),
 			TMPro.TextAlignmentOptions.BottomLeft);
-		this.prevPlayerPos = defaultPos;
+		this.prevPlayerPos = Player.DefaultPos;
 		this.isScanning = false;
 		this.selectedRoom = null;
+	}
+
+	private bool isUse(bool isCharge, float _)
+	{
+		if (isCharge)
+		{
+			return IRoleAbility.IsCommonUseWithMinigame();
+		}
+		return isAbilityUse();
+	}
+
+	private static bool isAbilityUse()
+		=> IRoleAbility.IsCommonUse();
+
+	private bool useAbility()
+	{
+		if (!this.selectedRoom.HasValue)
+		{
+			return false;
+		}
+
+		this.isScanning = true;
+		this.prevPlayerPos = PlayerControl.LocalPlayer.GetTruePosition();
+		return true;
 	}
 
 	private bool openUI()
@@ -185,7 +179,7 @@ public sealed class ScannerRole :
 		button.OnClick.Invoke();
 	}
 
-	private void cancelScan()
+	private void clearScanState()
 	{
 		this.isScanning = false;
 		this.selectedRoom = null;
@@ -193,10 +187,9 @@ public sealed class ScannerRole :
 		{
 			this.abilityText.gameObject.SetActive(false);
 		}
-		this.Button?.Behavior.ForceAbilityOff();
 	}
 
-	private void repose()
+	private void finishScan()
 	{
 		if (this.abilityText != null)
 		{
@@ -214,16 +207,16 @@ public sealed class ScannerRole :
 
 	private void performScan(SystemTypes room)
 	{
-		var foundPlayerNames = new List<string>();
+		List<string> foundPlayerNames = [];
 
-		foreach (var player in PlayerCache.AllPlayerControl)
+		foreach (PlayerControl player in PlayerCache.AllPlayerControl)
 		{
 			if (player.IsInValid() || !player.IsAlive())
 			{
 				continue;
 			}
 
-			if (Player.TryGetPlayerRoom(player, out var playerRoom) &&
+			if (Player.TryGetPlayerRoom(player, out SystemTypes? playerRoom) &&
 				playerRoom == room)
 			{
 				foundPlayerNames.Add(player.Data.PlayerName);

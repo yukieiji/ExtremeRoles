@@ -30,14 +30,20 @@ using Xunit;
 namespace ExtremeRoles.UnitTest.Roles.Solo.Crewmate.BodyGuardTests;
 
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
-public class BodyGuardRoleTests
+public class BodyGuardRoleTests : IDisposable
 {
+	private static readonly FieldInfo playerCacheField = typeof(PlayerCache)
+		.GetField("allPlayerControlCache", BindingFlags.NonPublic | BindingFlags.Static)!;
+
 	private readonly Mock<AmongUsClient> clientMock;
+	private readonly List<PlayerControl> previousPlayerCache = [];
 
 	public BodyGuardRoleTests()
 	{
 		MockSetupHelper.SetupUnityCommonMocks();
 		MockSetupHelper.SetupObjectImplicitHelpers();
+		this.previousPlayerCache.AddRange(PlayerCache.AllPlayerControl);
+		((List<PlayerControl>)playerCacheField.GetValue(null)!).Clear();
 		var plugin = MockSetupHelper.SetupMockExtremeRolePlugin();
 		MockSetupHelper.SetupMockConfig(plugin);
 		MockSetupHelper.SetupPlayerControlMocks();
@@ -346,6 +352,10 @@ public class BodyGuardRoleTests
 		mockAllHelper.Setup(h => h.Invoke()).Returns(mockAllList.Object);
 		MockPlayerControlget_AllPlayerControlsHelper.Instance = mockAllHelper.Object;
 
+		PlayerCache.AddPlayerControl(bgMock.Object);
+		PlayerCache.AddPlayerControl(targetMock.Object);
+		PlayerCache.AddPlayerControl(killerMock.Object);
+
 		var featShieldReaderMock = new Mock<MessageReader>();
 		featShieldReaderMock.SetupSequence(r => r.ReadByte())
 			.Returns((byte)BodyGuard.BodyGuardRpcOps.FeatShield)
@@ -360,6 +370,14 @@ public class BodyGuardRoleTests
 
 		bool result = BodyGuard.TryRpcKillGuardedBodyGuard(killerId, targetId);
 		Assert.True(result);
+	}
+
+	public void Dispose()
+	{
+		BodyGuard.ResetAllShild();
+		var cacheList = (List<PlayerControl>)playerCacheField.GetValue(null)!;
+		cacheList.Clear();
+		cacheList.AddRange(this.previousPlayerCache);
 	}
 
 	[Fact]

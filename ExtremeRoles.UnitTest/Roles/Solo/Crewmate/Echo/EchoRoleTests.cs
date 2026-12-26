@@ -34,9 +34,13 @@ public class EchoRoleTests : IDisposable
 	private readonly Mock<AmongUsClient> clientMock;
 	private readonly Mock<HudManager> hudMock;
 	private readonly Harmony harmony;
+	private readonly IntPtr previousSpriteNativeClassPtr;
+	private readonly IntPtr previousGameObjectNativeClassPtr;
 
 	public EchoRoleTests()
 	{
+		this.previousSpriteNativeClassPtr = Il2CppInterop.Runtime.Il2CppClassPointerStore<Sprite>.NativeClassPtr;
+		this.previousGameObjectNativeClassPtr = Il2CppInterop.Runtime.Il2CppClassPointerStore<GameObject>.NativeClassPtr;
 		this.harmony = new Harmony("test.echo.patches." + Guid.NewGuid().ToString());
 		SetupHarmony(this.harmony);
 		SetupIl2CppClassPointers();
@@ -146,6 +150,9 @@ public class EchoRoleTests : IDisposable
 			this.harmony.UnpatchSelf();
 		}
 		catch { }
+
+		Il2CppInterop.Runtime.Il2CppClassPointerStore<Sprite>.NativeClassPtr = this.previousSpriteNativeClassPtr;
+		Il2CppInterop.Runtime.Il2CppClassPointerStore<GameObject>.NativeClassPtr = this.previousGameObjectNativeClassPtr;
 	}
 
 	private static Mock<HudManager> SetupHudManagerMock()

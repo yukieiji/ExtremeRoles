@@ -18,21 +18,19 @@ namespace ExtremeRoles.Roles.Solo.Liberal;
 
 public sealed class AddictStatusModel(float maxTimer, float recoveryTime) : IStatusModel
 {
-	private static readonly Vector2 defaultPos = new Vector2(100.0f, 100.0f);
-
 	private float maxSelfKillTimer = maxTimer;
 	private float movementTimeToRecover = recoveryTime;
 
 	public float CurrentSelfKillTimer { get; private set; } = maxTimer;
 	private float currentMovementTime = 0.0f;
-	private Vector2 prevPlayerPos = defaultPos;
+	private Vector2 prevPlayerPos = Player.DefaultPos;
 	private bool hasExploded = false;
 
 	public void Reset()
 	{
 		this.CurrentSelfKillTimer = this.maxSelfKillTimer;
 		this.currentMovementTime = 0.0f;
-		this.prevPlayerPos = defaultPos;
+		this.prevPlayerPos = Player.DefaultPos;
 	}
 
 	public bool UpdateTimer(PlayerControl rolePlayer, float deltaTime)
@@ -44,7 +42,7 @@ public sealed class AddictStatusModel(float maxTimer, float recoveryTime) : ISta
 
 		var curPos = rolePlayer.GetTruePosition();
 
-		if (this.prevPlayerPos.IsCloseTo(defaultPos, 0.01f))
+		if (this.prevPlayerPos.IsCloseTo(Player.DefaultPos, 0.01f))
 		{
 			this.prevPlayerPos = curPos;
 		}

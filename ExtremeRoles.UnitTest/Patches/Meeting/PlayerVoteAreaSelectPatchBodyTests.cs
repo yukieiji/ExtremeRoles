@@ -1,6 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Reflection.Emit;
 using AmongUs.GameOptions;
 using ExtremeRoles.Core.Abstract;
+using ExtremeRoles.Extension.Il2Cpp;
 using ExtremeRoles.GameMode;
 using ExtremeRoles.Module.Meeting;
 using ExtremeRoles.Module.SystemType;
@@ -13,7 +17,9 @@ using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.Combination;
 using ExtremeRoles.Roles.Solo;
+using HarmonyLib;
 using Hazel;
+using Il2CppInterop.Runtime.InteropTypes;
 using Moq;
 using UnityEngine;
 using Xunit;
@@ -23,6 +29,7 @@ namespace ExtremeRoles.UnitTest.Patches.Meeting;
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
 public class PlayerVoteAreaSelectPatchBodyTests : IDisposable
 {
+	private readonly Harmony harmony;
 	private sealed class DummySingleRole : SingleRoleBase
 	{
 		public DummySingleRole(RoleCore core)
@@ -82,12 +89,51 @@ public class PlayerVoteAreaSelectPatchBodyTests : IDisposable
 
 	public PlayerVoteAreaSelectPatchBodyTests()
 	{
+		this.harmony = new Harmony("test.playervotearea.istrycast." + Guid.NewGuid());
+		MethodInfo isMultiedJudgeRoleMethod = typeof(PlayerVoteAreaSelectPatchBody)
+			.GetMethod("IsMultiedJudgeRole", BindingFlags.NonPublic | BindingFlags.Static)!;
+		MethodInfo transpilerMethod = typeof(PlayerVoteAreaSelectPatchBodyTests)
+			.GetMethod(nameof(isMultiedJudgeRoleTranspiler), BindingFlags.NonPublic | BindingFlags.Static)!;
+		this.harmony.Patch(isMultiedJudgeRoleMethod, transpiler: new HarmonyMethod(transpilerMethod));
 		ResetState();
 	}
 
 	public void Dispose()
 	{
+		this.harmony.UnpatchSelf();
 		ResetState();
+	}
+
+	private static IEnumerable<CodeInstruction> isMultiedJudgeRoleTranspiler(IEnumerable<CodeInstruction> instructions)
+	{
+		MethodInfo target = typeof(Il2CppExtension)
+			.GetMethod(nameof(Il2CppExtension.IsTryCast), BindingFlags.Public | BindingFlags.Static)!
+			.MakeGenericMethod(typeof(JudgeRole));
+		MethodInfo replacement = typeof(PlayerVoteAreaSelectPatchBodyTests)
+			.GetMethod(nameof(tryCastJudgeForTest), BindingFlags.NonPublic | BindingFlags.Static)!;
+
+		foreach (CodeInstruction instruction in instructions)
+		{
+			if (instruction.Calls(target))
+			{
+				yield return new CodeInstruction(OpCodes.Call, replacement);
+			}
+			else
+			{
+				yield return instruction;
+			}
+		}
+	}
+
+	private static bool tryCastJudgeForTest(Il2CppObjectBase? self, out JudgeRole? obj)
+	{
+		if (self is JudgeRole judge)
+		{
+			obj = judge;
+			return true;
+		}
+		obj = null;
+		return false;
 	}
 
 	private static void ResetState()
@@ -96,7 +142,10 @@ public class PlayerVoteAreaSelectPatchBodyTests : IDisposable
 		MockSetupHelper.SetupPaletteHelpers();
 		MockSetupHelper.SetupTimeHelpers();
 		MockSetupHelper.SetupObjectImplicitHelpers();
+		var plugin = MockSetupHelper.SetupMockExtremeRolePlugin();
+		MockSetupHelper.SetupMockConfig(plugin);
 		MockSetupHelper.SetupLogger();
+		MockSetupHelper.SetupDebugMode();
 		MockSetupHelper.SetupExtremeSystemTypeManagerMock();
 		MockSetupHelper.SetupPlayerVoteAreaMocks();
 

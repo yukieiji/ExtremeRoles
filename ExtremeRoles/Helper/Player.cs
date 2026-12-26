@@ -23,14 +23,10 @@ namespace ExtremeRoles.Helper;
 public static class Player
 {
 	public static float DefaultKillCoolTime => GameOptionsManager.Instance.CurrentGameOptions.GetFloat(FloatOptionNames.KillCooldown);
+	public static readonly Vector2 DefaultPos = new(100.0f, 100.0f);
 
 	private static Il2CppReferenceArray<Collider2D> hitBuffer = new Il2CppReferenceArray<Collider2D>(20);
-	private static ContactFilter2D playerHitFilter = new ContactFilter2D()
-	{
-		layerMask = Constants.PlayersOnlyMask,
-		useLayerMask = true,
-		useTriggers = false,
-	};
+	private static ContactFilter2D? playerHitFilter;
 
 	public static Dictionary<byte, PoolablePlayer> CreatePlayerIcon(
 		Transform? parent = null, Vector3? scale = null)
@@ -420,11 +416,21 @@ public static class Player
 			return false;
 		}
 
+		if (!playerHitFilter.HasValue)
+		{
+			playerHitFilter = new ContactFilter2D()
+			{
+				layerMask = Constants.PlayersOnlyMask,
+				useLayerMask = true,
+				useTriggers = false,
+			};
+		}
+
 		foreach (PlainShipRoom room in ShipStatus.Instance.AllRooms)
 		{
 			if (room != null && room.roomArea)
 			{
-				int hitCount = room.roomArea.OverlapCollider(playerHitFilter, hitBuffer);
+				int hitCount = room.roomArea.OverlapCollider(playerHitFilter.Value, hitBuffer);
 				if (isHit(playerCollider, hitBuffer, hitCount))
 				{
 					roomeId = room.RoomId;

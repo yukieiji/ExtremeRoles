@@ -18,8 +18,14 @@ using Il2CppPlayerList = Il2CppSystem.Collections.Generic.List<NetworkedPlayerIn
 namespace ExtremeRoles.UnitTest.Module.GameResult;
 
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
-public class ExtremeGameResultManagerTests
+public class ExtremeGameResultManagerTests : IDisposable
 {
+    private static readonly PropertyInfo shipStateProp = typeof(ExtremeRolesPlugin)
+        .GetProperty("ShipState", BindingFlags.Public | BindingFlags.Static)!;
+
+    private readonly object? previousShipState;
+    private readonly MockEndGameResultget_CachedWinnersHelper? previousCachedWinnersHelper;
+
     private sealed class DummySingleRole : SingleRoleBase
     {
         public DummySingleRole(RoleCore core)
@@ -33,22 +39,27 @@ public class ExtremeGameResultManagerTests
 
     public ExtremeGameResultManagerTests()
     {
+        this.previousShipState = shipStateProp.GetValue(null);
+        this.previousCachedWinnersHelper = MockEndGameResultget_CachedWinnersHelper.Instance;
+
         MockSetupHelper.SetupUnityCommonMocks();
         MockSetupHelper.SetupPaletteHelpers();
         MockSetupHelper.SetupLogger("ExtremeGameResultManagerTests");
         var plugin = MockSetupHelper.SetupMockExtremeRolePlugin();
         MockSetupHelper.SetupMockConfig(plugin);
 
-        if (ExtremeRolesPlugin.ShipState == null)
-        {
-            var shipStateProp = typeof(ExtremeRolesPlugin).GetProperty("ShipState", BindingFlags.Public | BindingFlags.Static);
-            shipStateProp?.SetValue(null, new ExtremeShipStatus());
-        }
+        shipStateProp.SetValue(null, new ExtremeShipStatus());
 
         if (ExtremeGameModeManager.Instance == null)
         {
             ExtremeGameModeManager.Create(AmongUs.GameOptions.GameModes.Normal);
         }
+    }
+
+    public void Dispose()
+    {
+        shipStateProp.SetValue(null, this.previousShipState);
+        MockEndGameResultget_CachedWinnersHelper.Instance = this.previousCachedWinnersHelper!;
     }
 
     private static NetworkedPlayerInfo CreateMockPlayerInfo(byte playerId, string name)

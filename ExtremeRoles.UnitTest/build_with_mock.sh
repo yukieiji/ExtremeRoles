@@ -8,6 +8,37 @@ ASSET_NAME="MockedAmongUs-linux-x64.zip"
 ZIP_PATH="$MOCK_DIR/$ASSET_NAME"
 TARGET_PROJ="$REPO_ROOT/ExtremeRoles"
 CONFIG="Debug"
+LOG_LEVEL="None"
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -l|--log-level|--loglevel)
+            if [[ $# -lt 2 ]]; then
+                echo "Error: $1 requires a log level value (Debug, Info, Warning, Error, None)." >&2
+                exit 1
+            fi
+            LOG_LEVEL="$2"
+            shift 2
+            ;;
+        --log-level=*|--loglevel=*)
+            LOG_LEVEL="${1#*=}"
+            shift
+            ;;
+        *)
+            echo "Error: Unknown argument '$1'." >&2
+            exit 1
+            ;;
+    esac
+done
+
+case "$LOG_LEVEL" in
+    Debug|Info|Warning|Error|None)
+        ;;
+    *)
+        echo "Error: Invalid log level '$LOG_LEVEL'. Allowed values: Debug, Info, Warning, Error, None." >&2
+        exit 1
+        ;;
+esac
 
 mkdir -p "$MOCK_DIR"
 
@@ -99,11 +130,11 @@ else
 fi
 
 # Run MockedAmongUs.Builder
-echo "Running MockedAmongUs.Builder on $TARGET_PROJ ($CONFIG)..."
+echo "Running MockedAmongUs.Builder on $TARGET_PROJ ($CONFIG, LogLevel: $LOG_LEVEL)..."
 if [ "$BUILDER_EXEC" = "$MOCK_DIR/MockedAmongUs.Builder" ]; then
-    "$BUILDER_EXEC" "$TARGET_PROJ" "$CONFIG"
+    "$BUILDER_EXEC" "$TARGET_PROJ" "$CONFIG" --log-level "$LOG_LEVEL"
 elif [ -n "$BUILDER_EXEC" ]; then
-    dotnet "$BUILDER_EXEC" "$TARGET_PROJ" "$CONFIG"
+    dotnet "$BUILDER_EXEC" "$TARGET_PROJ" "$CONFIG" --log-level "$LOG_LEVEL"
 else
     echo "Error: MockedAmongUs.Builder executable or DLL not found in extracted files." >&2
     exit 1

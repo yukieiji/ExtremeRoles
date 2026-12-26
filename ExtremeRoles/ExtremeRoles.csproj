@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <AnalysisLevel>preview</AnalysisLevel>
     <!--<Version>2026.9.30.0</Version>-->
-    <VersionPrefix>2026.12.23</VersionPrefix>
+    <VersionPrefix>2026.12.27</VersionPrefix>
     <VersionSuffix>5thAnniversary-2ndWave</VersionSuffix>
     <Description>Extreme Roles for Advanced user</Description>
     <Authors>yukieiji</Authors>

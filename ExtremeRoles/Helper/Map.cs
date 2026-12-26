@@ -115,13 +115,6 @@ public static class Map
 		}
 	}
 
-	public static void AddSpawnPoint(in IEnumerable<Vector2> pos, in byte playerId)
-	{
-		var spawnPoint = new List<Vector2>(5);
-		AddSpawnPoint(spawnPoint, playerId);
-		pos.Concat(spawnPoint);
-	}
-
 	public static void DisableSecurity()
 	{
 		var security = GetSecuritySystemConsole();

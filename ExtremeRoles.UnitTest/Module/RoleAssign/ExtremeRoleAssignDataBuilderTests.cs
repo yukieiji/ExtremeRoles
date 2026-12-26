@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using ExtremeRoles;
 using ExtremeRoles.GhostRoles;
 using ExtremeRoles.Module.CustomOption;
@@ -14,8 +15,13 @@ using Xunit;
 namespace ExtremeRoles.UnitTest.Module.RoleAssign;
 
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
-public class ExtremeRoleAssignDataBuilderTests
+public class ExtremeRoleAssignDataBuilderTests : IDisposable
 {
+    private static readonly FieldInfo optionsField = typeof(OptionManager)
+        .GetField("options", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+    private readonly Dictionary<OptionTab, OptionTabContainer> previousGhostTabs = [];
+
     public ExtremeRoleAssignDataBuilderTests()
     {
         MockSetupHelper.SetupUnityCommonMocks();
@@ -28,6 +34,22 @@ public class ExtremeRoleAssignDataBuilderTests
         MockSetupHelper.SetupGameOptionsManagerMock();
 
         MockSetupHelper.SetupOptionManager();
+
+        var options = (Dictionary<OptionTab, OptionTabContainer>)optionsField.GetValue(OptionManager.Instance)!;
+        foreach (OptionTab tab in new[] { OptionTab.GhostCrewmateTab, OptionTab.GhostImpostorTab, OptionTab.GhostNeutralTab })
+        {
+            this.previousGhostTabs[tab] = options[tab];
+            options[tab] = new OptionTabContainer(tab);
+        }
+    }
+
+    public void Dispose()
+    {
+        var options = (Dictionary<OptionTab, OptionTabContainer>)optionsField.GetValue(OptionManager.Instance)!;
+        foreach (var (tab, container) in this.previousGhostTabs)
+        {
+            options[tab] = container;
+        }
     }
 
     [Fact]

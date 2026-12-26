@@ -292,23 +292,18 @@ public sealed class NullifierSystem(
 			return;
 		}
 
-		var hud = HudManager.Instance;
 		var console = this.consoleSystem.CreateConsoleObj(pos, $"NullifierSeal_{id}");
 		if (console.Image != null)
 		{
 			setSpriteRenderer(console.gameObject, console.Image);
 		}
 
-		var textObj = Object.Instantiate(
-			hud.KillButton.cooldownTimerText,
-			console.transform,
-			false);
-		textObj.gameObject.SetActive(true);
-		textObj.transform.localPosition = new Vector3(0.0f, -0.05f, -1.0f);
 		float textSize = 1.0f / this.size;
-		textObj.transform.localScale = new Vector3(textSize, textSize, 0.5f);
-		textObj.alignment = TextAlignmentOptions.Center;
-		textObj.color = Color.white;
+		var textObj = WorldConsoleTextFactory.Create(
+			console.transform,
+			new Vector3(0.025f, 0.0f, -1.0f),
+			new Vector3(textSize, textSize, 1.0f),
+			3.75f);
 
 		var behavior = new NullifierConsoleBehavior(id, this.requiredClicks, textObj);
 		console.Behavior = behavior;

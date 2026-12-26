@@ -464,8 +464,6 @@ public sealed class Shooter :
         this.killCoolPenalty = cate.GetValue<ShooterOption, float>(
             ShooterOption.ShootKillCoolPenalty);
 
-        this.isNoneAwakeWhenShoot =
-
         this.isAwake = this.isAwake ||
             (
                 this.awakeKillCount <= 0 &&
