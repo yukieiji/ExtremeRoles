@@ -36,7 +36,7 @@ public sealed class ScreenRecordingControllerTests
 		// Assert
 		Assert.False(result.Ok);
 		Assert.Equal("RecordPath is not configured.", result.Error);
-		Assert.False(controller.IsRecording);
+		Assert.Equal(RecordingState.Failed, controller.State);
 	}
 
 	[Fact]
@@ -73,7 +73,7 @@ public sealed class ScreenRecordingControllerTests
 		// Assert
 		Assert.True(startResult.Ok);
 		Assert.True(stopResult.Ok);
-		Assert.False(controller.IsRecording);
+		Assert.Equal(RecordingState.Idle, controller.State);
 		Assert.Equal(2, stopResult.Status.FramesWritten);
 		Assert.Equal(640, stopResult.Status.Width);
 		Assert.Equal(360, stopResult.Status.Height);
@@ -108,7 +108,7 @@ public sealed class ScreenRecordingControllerTests
 		// Assert
 		Assert.False(secondStart.Ok);
 		Assert.Equal("Recording is already active.", secondStart.Error);
-		Assert.True(controller.IsRecording);
+		Assert.Equal(RecordingState.Recording, controller.State);
 	}
 
 	[Fact]
@@ -156,15 +156,15 @@ public sealed class ScreenRecordingControllerTests
 
 		// Act
 		RecordingControlResult firstToggle = controller.Toggle(@"F:\video\override");
-		bool recordingAfterFirst = controller.IsRecording;
+		RecordingState stateAfterFirst = controller.State;
 		RecordingControlResult secondToggle = controller.Toggle(null);
-		bool recordingAfterSecond = controller.IsRecording;
+		RecordingState stateAfterSecond = controller.State;
 
 		// Assert
 		Assert.True(firstToggle.Ok);
-		Assert.True(recordingAfterFirst);
+		Assert.Equal(RecordingState.Recording, stateAfterFirst);
 		Assert.True(secondToggle.Ok);
-		Assert.False(recordingAfterSecond);
+		Assert.Equal(RecordingState.Idle, stateAfterSecond);
 	}
 
 	[Fact]
@@ -234,7 +234,7 @@ public sealed class ScreenRecordingControllerTests
 
 		// Assert
 		Assert.True(signaled);
-		Assert.False(controller.IsRecording);
+		Assert.Equal(RecordingState.Failed, controller.State);
 		Assert.Equal("ffmpeg not found", status.LastError);
 	}
 

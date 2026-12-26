@@ -50,7 +50,7 @@ Start-Process "$env:AmongUs\Among Us.exe"
 ## 3. エンドポイント一覧（`/debug/...`）
 
 ### 状態取得
-- `GET /debug/status/`: 現在の画面（PascalCase: `Scene`, `GameState`, `Progress`, `IsHost`, `IsLobby`, `IsInGame`, `IsMeeting`, `IsEndGame` 等）・生存数・サボタージュ・予約数・移動状態
+- `GET /debug/status/`: 現在の画面と状態を階層化 JSON で取得（`Scene`: `MainMenu` / `Lobby` / `InGame` / `Meeting` / `EndGame`、`Game`: `State` / `Progress` / `ClientRole` / `MapId` / `ActiveSabotages`、`Players`: `Total` / `Alive` / `Dummy`、`Debug`: `ReservedRolesCount` / `MovementEmulation` / `Recording`）
 - `GET /debug/players/`: `{ "Players": [...], "LocalButtonLocks": { "Ability": false, "Report": false, "Kill": false } }` 形式。各プレイヤーは `Position` / `Role` / `Tasks` で階層化（`EndGame` 遷移中は `GameData is not available.`）
 - `GET /debug/abilities/`: バニラ HUD ボタンと ExR アビリティボタンの状態・タイマー・`HotKey`・実行可否（`IsUse` / `IsLocked` / `IsAbilityActive`）・直近クリック結果（`LastClick`）・直近状態遷移（`LastStateChange`）
 - `GET /debug/meeting/`: 会議状態と各プレイヤーの投票状況
@@ -107,7 +107,7 @@ Start-Process "$env:AmongUs\Among Us.exe"
 - `POST /debug/test/run/`: `{ "mode": "asset" | "lobby" | "all" | "performance" | "translations", "filter": null }`（`ExtremeRoles.Test` ロード時にテストを実行。`asset` / `lobby` は `filter` でランナー名部分一致指定可能）
 
 ### 画面録画制御
-- `GET /debug/record/`: 現在の録画状態（`IsRecording`, `OutputPath`, `ConfiguredDirectory`, `Fps`, `Width`, `Height`, `FramesWritten`, `DroppedFrames`, `ElapsedSeconds`, `LastError`）を取得
+- `GET /debug/record/`: 現在の録画状態（`State`: `Idle` / `Recording` / `Failed`, `OutputPath`, `ConfiguredDirectory`, `Fps`, `Width`, `Height`, `FramesWritten`, `DroppedFrames`, `ElapsedSeconds`, `LastError`）を取得
 - `POST /debug/record/`: 録画の開始・停止・トグルを切り替え
   - `{ "enabled": true }` / `{ "enabled": false }` または `{ "action": "start" | "stop" | "toggle" }`（空ボディまたは両方省略時はトグル）
   - 任意の `path` で出力先フォルダを一時上書き可能（省略時は Config の `RecordPath` を使用）

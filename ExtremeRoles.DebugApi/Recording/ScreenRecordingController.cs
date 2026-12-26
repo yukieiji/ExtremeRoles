@@ -11,7 +11,7 @@ namespace ExtremeRoles.DebugApi.Recording;
 
 internal interface IScreenRecordingController : IDisposable
 {
-	bool IsRecording { get; }
+	RecordingState State { get; }
 	RecordingStatusSnapshot GetStatus();
 	RecordingControlResult Start(string? directoryOverride);
 	RecordingControlResult Stop();
@@ -169,13 +169,13 @@ internal sealed class ScreenRecordingController(
 	private string? lastError;
 	private bool disposed;
 
-	public bool IsRecording
+	public RecordingState State
 	{
 		get
 		{
 			lock (this.syncLock)
 			{
-				return this.activeSession is not null && !this.activeSession.HasFailed;
+				return this.resolveStateLocked();
 			}
 		}
 	}
@@ -401,12 +401,27 @@ internal sealed class ScreenRecordingController(
 		}
 	}
 
-	private RecordingStatusSnapshot createSnapshotLocked()
+	private RecordingState resolveStateLocked()
 	{
 		if (this.activeSession is not null)
 		{
+			return this.activeSession.HasFailed
+				? RecordingState.Failed
+				: RecordingState.Recording;
+		}
+
+		return string.IsNullOrWhiteSpace(this.lastError)
+			? RecordingState.Idle
+			: RecordingState.Failed;
+	}
+
+	private RecordingStatusSnapshot createSnapshotLocked()
+	{
+		RecordingState state = this.resolveStateLocked();
+		if (this.activeSession is not null)
+		{
 			return new RecordingStatusSnapshot(
-				!this.activeSession.HasFailed,
+				state,
 				this.activeSession.OutputPath,
 				this.settings.RecordPath,
 				DefaultFps,
@@ -419,7 +434,7 @@ internal sealed class ScreenRecordingController(
 		}
 
 		return new RecordingStatusSnapshot(
-			false,
+			state,
 			this.lastOutputPath,
 			this.settings.RecordPath,
 			DefaultFps,

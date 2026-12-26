@@ -9,8 +9,15 @@ internal enum RecordingCommand
 	Toggle,
 }
 
+internal enum RecordingState
+{
+	Idle,
+	Recording,
+	Failed,
+}
+
 internal readonly record struct RecordingStatusSnapshot(
-	bool IsRecording,
+	RecordingState State,
 	string? OutputPath,
 	string ConfiguredDirectory,
 	int Fps,

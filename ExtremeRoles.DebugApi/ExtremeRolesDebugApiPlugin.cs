@@ -107,7 +107,7 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 		}
 
 		IScreenRecordingController? recorder = this.serviceProvider.GetService<IScreenRecordingController>();
-		if (recorder is not null && recorder.IsRecording)
+		if (recorder is not null && recorder.State == RecordingState.Recording)
 		{
 			recorder.Stop();
 		}

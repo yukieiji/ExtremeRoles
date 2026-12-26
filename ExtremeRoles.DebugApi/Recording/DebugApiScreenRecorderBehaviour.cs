@@ -171,7 +171,7 @@ internal sealed class DebugApiScreenRecorderBehaviour : MonoBehaviour
 	[HideFromIl2Cpp]
 	private void stopAndRelease()
 	{
-		if (this.controller is not null && this.controller.IsRecording)
+		if (this.controller is not null && this.controller.State == RecordingState.Recording)
 		{
 			this.controller.Stop();
 		}
