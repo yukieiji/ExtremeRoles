@@ -77,8 +77,12 @@ public sealed class FaunusTests
     {
         SetupHudManagerMock();
 
-        var mockSprite = new Mock<Sprite>(IntPtr.Zero);
-        LruCache<string, Sprite>.Add($"{ObjectPath.MaintainerRepair}115", mockSprite.Object);
+        string spriteKey = $"{ObjectPath.MaintainerRepair}115";
+        if (!LruCache<string, Sprite>.TryGetValue(spriteKey, out _))
+        {
+            var mockSprite = new Mock<Sprite>(IntPtr.Zero);
+            LruCache<string, Sprite>.Add(spriteKey, mockSprite.Object);
+        }
 
         var mockLoader = new Mock<IOptionLoader>();
         mockLoader.Setup(l => l.GetValue<RoleAbilityCommonOption, float>(RoleAbilityCommonOption.AbilityCoolTime)).Returns(10f);

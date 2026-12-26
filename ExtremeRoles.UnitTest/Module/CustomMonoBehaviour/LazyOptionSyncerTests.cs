@@ -8,8 +8,29 @@ using Xunit;
 
 namespace ExtremeRoles.UnitTest.Module.CustomMonoBehaviour;
 
-public sealed class LazyOptionSyncerTests
+[Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
+public sealed class LazyOptionSyncerTests : IDisposable
 {
+	private readonly MockAprilFoolsModeget_IsAprilFoolsModeToggledOnHelper? previousAprilFoolsHelper;
+	private readonly MockAmongUsClientget_InstanceHelper? previousClientHelper;
+	private readonly MockGameManagerget_InstanceHelper? previousGameManagerHelper;
+	private readonly MockPlayerControlget_LocalPlayerHelper? previousLocalPlayerHelper;
+
+	public LazyOptionSyncerTests()
+	{
+		this.previousAprilFoolsHelper = MockAprilFoolsModeget_IsAprilFoolsModeToggledOnHelper.Instance;
+		this.previousClientHelper = MockAmongUsClientget_InstanceHelper.Instance;
+		this.previousGameManagerHelper = MockGameManagerget_InstanceHelper.Instance;
+		this.previousLocalPlayerHelper = MockPlayerControlget_LocalPlayerHelper.Instance;
+	}
+
+	public void Dispose()
+	{
+		MockAprilFoolsModeget_IsAprilFoolsModeToggledOnHelper.Instance = this.previousAprilFoolsHelper!;
+		MockAmongUsClientget_InstanceHelper.Instance = this.previousClientHelper!;
+		MockGameManagerget_InstanceHelper.Instance = this.previousGameManagerHelper!;
+		MockPlayerControlget_LocalPlayerHelper.Instance = this.previousLocalPlayerHelper!;
+	}
 	private static void SetTimer(LazyOptionSyncer syncer, float value)
 	{
 		var field = typeof(LazyOptionSyncer).GetField("timer", BindingFlags.NonPublic | BindingFlags.Instance);

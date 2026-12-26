@@ -55,10 +55,25 @@ public sealed class CurseMakerRoleTests : IDisposable
 	private readonly Hook vector2DistanceHook;
 	private readonly Hook? anythingBetweenHook;
 
+	private static readonly FieldInfo playerCacheField = typeof(PlayerCache)
+		.GetField("allPlayerControlCache", BindingFlags.NonPublic | BindingFlags.Static)!;
+
 	private readonly Mock<AmongUsClient> clientMock;
+	private readonly List<PlayerControl> previousPlayerCache = [];
+	private readonly MockPlayerControlget_LocalPlayerHelper? previousLocalPlayerHelper;
+	private readonly Dictionary<byte, SingleRoleBase> previousGameRole;
 
 	public CurseMakerRoleTests()
 	{
+		this.previousLocalPlayerHelper = MockPlayerControlget_LocalPlayerHelper.Instance;
+		this.previousGameRole = new Dictionary<byte, SingleRoleBase>(ExtremeRoleManager.GameRole);
+		var cacheList = (List<PlayerControl>)playerCacheField.GetValue(null)!;
+		lock (cacheList)
+		{
+			this.previousPlayerCache.AddRange(cacheList);
+			cacheList.Clear();
+		}
+
 		MockSetupHelper.SetupUnityCommonMocks();
 		MockSetupHelper.SetupObjectImplicitHelpers();
 		MockSetupHelper.SetupExtremeSystemTypeManagerMock();
@@ -145,6 +160,19 @@ public sealed class CurseMakerRoleTests : IDisposable
 		this.arrowClearHook?.Dispose();
 		this.vector2DistanceHook.Dispose();
 		this.anythingBetweenHook?.Dispose();
+
+		MockPlayerControlget_LocalPlayerHelper.Instance = this.previousLocalPlayerHelper!;
+		ExtremeRoleManager.GameRole.Clear();
+		foreach (var (playerId, role) in this.previousGameRole)
+		{
+			ExtremeRoleManager.GameRole[playerId] = role;
+		}
+		var cacheList = (List<PlayerControl>)playerCacheField.GetValue(null)!;
+		lock (cacheList)
+		{
+			cacheList.Clear();
+			cacheList.AddRange(this.previousPlayerCache);
+		}
 	}
 
 	private static void SetupShouldPlaySfxMock()
