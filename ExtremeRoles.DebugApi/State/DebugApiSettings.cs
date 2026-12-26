@@ -24,7 +24,9 @@ internal sealed class DebugApiSettings(
 
 	public bool AutoHostLobbyOnStartup { get; } = autoHostLobbyOnStartup;
 	public bool EnableRemoveAccount { get; } = enableRemoveAccount;
-	public string RecordPath { get; } = recordPath.Trim();
+	public string RecordPath { get; } = string.IsNullOrWhiteSpace(recordPath)
+		? string.Empty
+		: recordPath.Trim();
 	public string FfmpegPath { get; } = string.IsNullOrWhiteSpace(ffmpegPath)
 		? DefaultFfmpegPath
 		: ffmpegPath.Trim();

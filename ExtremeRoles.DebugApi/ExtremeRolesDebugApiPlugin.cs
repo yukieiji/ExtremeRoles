@@ -101,15 +101,22 @@ public sealed partial class ExtremeRolesDebugApiPlugin : BasePlugin
 
 	private void onProcessExit(object? sender, EventArgs e)
 	{
-		if (this.serviceProvider is null)
+		ServiceProvider? provider = this.serviceProvider;
+		if (provider is null)
 		{
 			return;
 		}
 
-		IScreenRecordingController? recorder = this.serviceProvider.GetService<IScreenRecordingController>();
-		if (recorder is not null && recorder.State == RecordingState.Recording)
+		try
 		{
-			recorder.Stop();
+			IScreenRecordingController? recorder = provider.GetService<IScreenRecordingController>();
+			if (recorder is not null && recorder.State == RecordingState.Recording)
+			{
+				recorder.Stop();
+			}
+		}
+		catch (ObjectDisposedException)
+		{
 		}
 	}
 

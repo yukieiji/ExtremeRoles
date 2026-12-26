@@ -111,3 +111,4 @@ Start-Process "$env:AmongUs\Among Us.exe"
 - `POST /debug/record/`: 録画の開始・停止・トグルを切り替え
   - `{ "enabled": true }` / `{ "enabled": false }` または `{ "action": "start" | "stop" | "toggle" }`（空ボディまたは両方省略時はトグル）
   - 任意の `path` で出力先フォルダを一時上書き可能（省略時は Config の `RecordPath` を使用）
+  - 異常系（不正 `action`、状態競合、`RecordPath` 未設定、ffmpeg 失敗）はいずれも `400 Bad Request` を返却

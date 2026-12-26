@@ -22,11 +22,12 @@ public sealed class RecordPathResolverTests
 
 		// Act
 		RecordPathResolution result = resolver.Resolve(directoryPath);
+		bool hasError = !string.IsNullOrWhiteSpace(result.Error);
 
 		// Assert
 		Assert.False(result.Ok);
 		Assert.Equal(string.Empty, result.Path);
-		Assert.False(string.IsNullOrWhiteSpace(result.Error));
+		Assert.True(hasError);
 	}
 
 	[Fact]
@@ -87,10 +88,11 @@ public sealed class RecordPathResolverTests
 
 		// Act
 		RecordPathResolution result = resolver.Resolve(@"F:\video\AmongUS_E2E");
+		bool hasError = !string.IsNullOrWhiteSpace(result.Error);
 
 		// Assert
 		Assert.False(result.Ok);
 		Assert.Equal(string.Empty, result.Path);
-		Assert.False(string.IsNullOrWhiteSpace(result.Error));
+		Assert.True(hasError);
 	}
 }

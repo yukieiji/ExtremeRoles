@@ -6,6 +6,7 @@ using InnerNet;
 
 using ExtremeRoles.DebugApi.Input;
 using ExtremeRoles.DebugApi.Recording;
+using ExtremeRoles.DebugApi.RoleAssignment;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Performance.Il2Cpp;
@@ -60,11 +61,14 @@ internal readonly record struct DebugStatusDto(
 	DebugToolsStatusDto Debug);
 
 internal sealed class GetStatusHandler(
-	RoleAssignment.IRoleReservationStore roleReservations,
+	IRoleReservationStore roleReservations,
 	IMovementEmulatorState movementEmulator,
 	IScreenRecordingController recordingController) : IRequestHandler
 {
-	private readonly RoleAssignment.IRoleReservationStore roleReservations = roleReservations;
+	private static readonly GameProgressSystem.Progress[] progressValues =
+		Enum.GetValues<GameProgressSystem.Progress>();
+
+	private readonly IRoleReservationStore roleReservations = roleReservations;
 	private readonly IMovementEmulatorState movementEmulator = movementEmulator;
 	private readonly IScreenRecordingController recordingController = recordingController;
 
@@ -148,7 +152,7 @@ internal sealed class GetStatusHandler(
 
 	private static GameProgressSystem.Progress resolveProgress()
 	{
-		foreach (GameProgressSystem.Progress p in Enum.GetValues<GameProgressSystem.Progress>())
+		foreach (GameProgressSystem.Progress p in progressValues)
 		{
 			if (p != GameProgressSystem.Progress.None && GameProgressSystem.Is(p))
 			{

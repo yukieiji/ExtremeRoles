@@ -112,7 +112,7 @@ internal sealed class TestRunnerController(IDebugApiLogger logger) : ITestRunner
 	private void startLobbyRunners(bool assetOnly, string? filter)
 	{
 		IServiceProvider provider = ExtremeRolesTestPlugin.Instance.Provider;
-		var targetRunners = new List<ILobbyTestRunner>();
+		List<ILobbyTestRunner> targetRunners = [];
 
 		foreach (ILobbyTestRunner runner in provider.GetServices<ILobbyTestRunner>())
 		{

@@ -1,5 +1,6 @@
-using ExtremeRoles.DebugApi.State;
 using Xunit;
+
+using ExtremeRoles.DebugApi.State;
 
 namespace ExtremeRoles.DebugApi.UnitTest.State;
 
@@ -54,11 +55,32 @@ public sealed class DebugApiSettingsTests
 		string configuredFfmpegPath,
 		string expected)
 	{
-		// Arrange & Act
-		var settings = new DebugApiSettings(false, true, @"  F:\video\AmongUS_E2E  ", configuredFfmpegPath);
+		// Arrange
+		var settings = new DebugApiSettings(false, true, string.Empty, configuredFfmpegPath);
+
+		// Act
+		string actual = settings.FfmpegPath;
 
 		// Assert
-		Assert.Equal(expected, settings.FfmpegPath);
-		Assert.Equal(@"F:\video\AmongUS_E2E", settings.RecordPath);
+		Assert.Equal(expected, actual);
+	}
+
+	[Theory]
+	[InlineData(null, "")]
+	[InlineData("", "")]
+	[InlineData("   ", "")]
+	[InlineData(@"  F:\video\AmongUS_E2E  ", @"F:\video\AmongUS_E2E")]
+	public void RecordPath_NormalizesOrFallsBackToEmpty(
+		string? configuredRecordPath,
+		string expected)
+	{
+		// Arrange
+		var settings = new DebugApiSettings(false, true, configuredRecordPath!, string.Empty);
+
+		// Act
+		string actual = settings.RecordPath;
+
+		// Assert
+		Assert.Equal(expected, actual);
 	}
 }

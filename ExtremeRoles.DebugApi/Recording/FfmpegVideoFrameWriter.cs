@@ -86,9 +86,30 @@ internal sealed class FfmpegVideoFrameWriter : IVideoFrameWriter
 			throw new InvalidOperationException($"Failed to start ffmpeg process: '{ffmpegPath}'.");
 		}
 
-		proc.BeginErrorReadLine();
-		this.process = proc;
-		this.stdinStream = proc.StandardInput.BaseStream;
+		try
+		{
+			proc.BeginErrorReadLine();
+			this.process = proc;
+			this.stdinStream = proc.StandardInput.BaseStream;
+		}
+		catch
+		{
+			try
+			{
+				if (!proc.HasExited)
+				{
+					proc.Kill(true);
+					proc.WaitForExit(3000);
+				}
+			}
+			catch
+			{
+			}
+
+			proc.ErrorDataReceived -= this.onErrorDataReceived;
+			proc.Dispose();
+			throw;
+		}
 	}
 
 	public void WriteFrame(byte[] rgbaPixels, int length)
@@ -104,7 +125,16 @@ internal sealed class FfmpegVideoFrameWriter : IVideoFrameWriter
 				$"ffmpeg exited unexpectedly (code={this.process.ExitCode}): {this.getStderrSummary()}");
 		}
 
-		this.stdinStream.Write(rgbaPixels, 0, length);
+		try
+		{
+			this.stdinStream.Write(rgbaPixels, 0, length);
+		}
+		catch (IOException ex)
+		{
+			throw new InvalidOperationException(
+				$"ffmpeg pipe write failed: {ex.Message} ({this.getStderrSummary()})",
+				ex);
+		}
 	}
 
 	public void FinalizeVideo()
@@ -131,13 +161,15 @@ internal sealed class FfmpegVideoFrameWriter : IVideoFrameWriter
 			try
 			{
 				this.process.Kill(true);
+				this.process.WaitForExit(3000);
 			}
 			catch (Exception ex)
 			{
 				this.logger.LogWarning($"Failed to kill ffmpeg process: {ex.Message}");
 			}
 
-			return;
+			throw new TimeoutException(
+				$"ffmpeg did not exit within {finalizeTimeoutMs}ms: {this.getStderrSummary()}");
 		}
 
 		if (this.process.ExitCode != 0)
@@ -157,12 +189,13 @@ internal sealed class FfmpegVideoFrameWriter : IVideoFrameWriter
 		this.disposed = true;
 		try
 		{
-			if (!this.finalized)
+			if (!this.finalized && !this.process.HasExited)
 			{
 				this.process.StandardInput.Close();
 				if (!this.process.WaitForExit(3000))
 				{
 					this.process.Kill(true);
+					this.process.WaitForExit(3000);
 				}
 			}
 		}

@@ -67,9 +67,10 @@ public sealed class FfmpegArgumentBuilderTests
 	}
 
 	[Theory]
+	[InlineData(null)]
 	[InlineData("")]
 	[InlineData("   ")]
-	public void Build_WithEmptyOutputPath_ThrowsArgumentException(string outputPath)
+	public void Build_WithEmptyOrNullOutputPath_ThrowsArgumentException(string? outputPath)
 	{
 		// Arrange
 		Exception? caught = null;
@@ -77,7 +78,7 @@ public sealed class FfmpegArgumentBuilderTests
 		// Act
 		try
 		{
-			FfmpegArgumentBuilder.Build(1280, 720, 20, outputPath);
+			FfmpegArgumentBuilder.Build(1280, 720, 20, outputPath!);
 		}
 		catch (Exception ex)
 		{

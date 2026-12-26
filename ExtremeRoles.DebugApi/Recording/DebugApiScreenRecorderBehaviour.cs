@@ -178,17 +178,29 @@ internal sealed class DebugApiScreenRecorderBehaviour : MonoBehaviour
 
 		ulong rawSize = texture.GetRawImageDataSize();
 		int expectedLength = width * height * 4;
-		int byteLength = rawSize > 0 && rawSize < (ulong)expectedLength
-			? (int)rawSize
-			: expectedLength;
-		if (byteLength <= 0)
+		if (expectedLength <= 0)
 		{
 			return;
 		}
 
-		byte[] buffer = this.Controller.RentFrameBuffer(byteLength);
-		Marshal.Copy(ptr, buffer, 0, byteLength);
-		this.Controller.EnqueueCapturedFrame(buffer, byteLength, width, height);
+		if (rawSize > 0 && rawSize < (ulong)expectedLength)
+		{
+			this.Logger.LogWarning($"Skipping frame due to unexpected raw image size: {rawSize} < {expectedLength}");
+			return;
+		}
+
+		byte[] buffer = this.Controller.RentFrameBuffer(expectedLength);
+		try
+		{
+			Marshal.Copy(ptr, buffer, 0, expectedLength);
+		}
+		catch
+		{
+			this.Controller.ReturnFrameBuffer(buffer);
+			throw;
+		}
+
+		this.Controller.EnqueueCapturedFrame(buffer, expectedLength, width, height);
 	}
 
 	[HideFromIl2Cpp]

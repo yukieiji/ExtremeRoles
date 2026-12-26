@@ -1,8 +1,5 @@
 using System;
 using System.Buffers;
-using System.Collections.Concurrent;
-using System.Diagnostics;
-using System.Threading;
 
 using ExtremeRoles.DebugApi.State;
 
@@ -20,6 +17,7 @@ internal interface IScreenRecordingController : IDisposable
 	bool ShouldCaptureFrame(double nowSeconds);
 	bool TryGetTargetResolution(out int width, out int height);
 	byte[] RentFrameBuffer(int byteLength);
+	void ReturnFrameBuffer(byte[] buffer);
 	void EnqueueCapturedFrame(byte[] rentedBuffer, int byteLength, int width, int height);
 }
 
@@ -31,148 +29,6 @@ internal sealed class ScreenRecordingController(
 {
 	public const int DefaultFps = 20;
 	public const int MaxQueuedFrames = 4;
-
-	private readonly record struct CapturedFrame(byte[] Buffer, int ByteLength, int Width, int Height);
-
-	private sealed class RecordingSession
-	{
-		public string OutputPath { get; }
-		public BlockingCollection<CapturedFrame> Queue { get; }
-		public Stopwatch Stopwatch { get; }
-		public Thread WorkerThread { get; }
-
-		private int width;
-		private int height;
-		private int framesWritten;
-		private int droppedFrames;
-		private int failed;
-		private string? error;
-
-		public int Width => Volatile.Read(ref this.width);
-		public int Height => Volatile.Read(ref this.height);
-		public int FramesWritten => Volatile.Read(ref this.framesWritten);
-		public int DroppedFrames => Volatile.Read(ref this.droppedFrames);
-		public bool HasFailed => Volatile.Read(ref this.failed) != 0;
-		public string? Error => Volatile.Read(ref this.error);
-
-		public RecordingSession(
-			string outputPath,
-			IVideoFrameWriterFactory writerFactory,
-			IDebugApiLogger logger)
-		{
-			this.OutputPath = outputPath;
-			this.Queue = new BlockingCollection<CapturedFrame>(MaxQueuedFrames);
-			this.Stopwatch = Stopwatch.StartNew();
-			this.WorkerThread = new Thread(() => this.runWorker(writerFactory, logger))
-			{
-				IsBackground = true,
-				Name = "ExR-DebugApi-Recorder",
-			};
-			this.WorkerThread.Start();
-		}
-
-		public bool TryEnqueue(byte[] rentedBuffer, int byteLength, int frameWidth, int frameHeight)
-		{
-			if (this.HasFailed || this.Queue.IsAddingCompleted)
-			{
-				ArrayPool<byte>.Shared.Return(rentedBuffer);
-				return false;
-			}
-
-			if (this.Width == 0)
-			{
-				Interlocked.CompareExchange(ref this.width, frameWidth, 0);
-				Interlocked.CompareExchange(ref this.height, frameHeight, 0);
-			}
-
-			try
-			{
-				if (this.Queue.TryAdd(new CapturedFrame(rentedBuffer, byteLength, frameWidth, frameHeight)))
-				{
-					return true;
-				}
-			}
-			catch (InvalidOperationException)
-			{
-				ArrayPool<byte>.Shared.Return(rentedBuffer);
-				return false;
-			}
-
-			ArrayPool<byte>.Shared.Return(rentedBuffer);
-			Interlocked.Increment(ref this.droppedFrames);
-			return false;
-		}
-
-		public void CompleteAndWait()
-		{
-			this.Queue.CompleteAdding();
-			this.WorkerThread.Join(TimeSpan.FromSeconds(15));
-			this.Stopwatch.Stop();
-			this.returnRemainingBuffers();
-			this.Queue.Dispose();
-		}
-
-		private void returnRemainingBuffers()
-		{
-			while (this.Queue.TryTake(out CapturedFrame remaining))
-			{
-				ArrayPool<byte>.Shared.Return(remaining.Buffer);
-			}
-		}
-
-		private void runWorker(
-			IVideoFrameWriterFactory writerFactory,
-			IDebugApiLogger logger)
-		{
-			IVideoFrameWriter? writer = null;
-			try
-			{
-				foreach (CapturedFrame frame in this.Queue.GetConsumingEnumerable())
-				{
-					try
-					{
-						if (writer is null)
-						{
-							writer = writerFactory.Create(this.OutputPath, frame.Width, frame.Height, DefaultFps);
-						}
-
-						writer.WriteFrame(frame.Buffer, frame.ByteLength);
-						Interlocked.Increment(ref this.framesWritten);
-					}
-					finally
-					{
-						ArrayPool<byte>.Shared.Return(frame.Buffer);
-					}
-				}
-
-				if (writer is not null)
-				{
-					writer.FinalizeVideo();
-				}
-			}
-			catch (Exception ex)
-			{
-				Volatile.Write(ref this.error, ex.Message);
-				Interlocked.Exchange(ref this.failed, 1);
-				this.returnRemainingBuffers();
-				logger.LogError($"Screen recording worker failed: {ex.Message}");
-			}
-			finally
-			{
-				if (writer is not null)
-				{
-					try
-					{
-						writer.Dispose();
-					}
-					catch (Exception ex)
-					{
-						logger.LogWarning($"Failed to dispose video writer: {ex.Message}");
-					}
-				}
-			}
-		}
-	}
 
 	private readonly IDebugApiSettings settings = settings;
 	private readonly IRecordPathResolver pathResolver = pathResolver;
@@ -212,6 +68,9 @@ internal sealed class ScreenRecordingController(
 
 	public RecordingControlResult Start(string? directoryOverride)
 	{
+		RecordingSession? failedToCleanup = null;
+		RecordingControlResult result;
+
 		lock (this.syncLock)
 		{
 			if (this.disposed)
@@ -234,38 +93,20 @@ internal sealed class ScreenRecordingController(
 
 			if (this.activeSession is not null && this.activeSession.HasFailed)
 			{
-				this.detachFailedSessionLocked();
+				failedToCleanup = this.activeSession;
+				this.activeSession = null;
+				this.recordCompletedSessionLocked(failedToCleanup);
 			}
 
-			string? targetDirectory = string.IsNullOrWhiteSpace(directoryOverride)
-				? this.settings.RecordPath
-				: directoryOverride;
-
-			RecordPathResolution resolution = this.pathResolver.Resolve(targetDirectory);
-			if (!resolution.Ok)
-			{
-				this.lastError = resolution.Error;
-				return new RecordingControlResult(
-					false,
-					resolution.Error,
-					string.Empty,
-					this.createSnapshotLocked());
-			}
-
-			this.lastError = null;
-			this.nextCaptureTimeSeconds = 0.0;
-			this.activeSession = new RecordingSession(
-				resolution.Path,
-				this.writerFactory,
-				this.logger);
-
-			this.logger.LogInfo($"Screen recording started: {resolution.Path}");
-			return new RecordingControlResult(
-				true,
-				null,
-				"Recording started.",
-				this.createSnapshotLocked());
+			result = this.startNewSessionLocked(directoryOverride);
 		}
+
+		if (failedToCleanup is not null)
+		{
+			failedToCleanup.CompleteAndWait();
+		}
+
+		return result;
 	}
 
 	public RecordingControlResult Stop()
@@ -286,35 +127,55 @@ internal sealed class ScreenRecordingController(
 			this.activeSession = null;
 		}
 
-		sessionToStop.CompleteAndWait();
-
-		lock (this.syncLock)
-		{
-			this.recordCompletedSessionLocked(sessionToStop);
-			this.logger.LogInfo(
-				$"Screen recording stopped: {sessionToStop.OutputPath} (frames={sessionToStop.FramesWritten}, dropped={sessionToStop.DroppedFrames})");
-			return new RecordingControlResult(
-				true,
-				null,
-				"Recording stopped.",
-				this.createSnapshotLocked());
-		}
+		return this.completeStoppedSession(sessionToStop);
 	}
 
 	public RecordingControlResult Toggle(string? directoryOverride)
 	{
-		bool currentlyRecording;
+		RecordingSession? sessionToStop = null;
+		RecordingSession? failedToCleanup = null;
+		RecordingControlResult? startResult = null;
+
 		lock (this.syncLock)
 		{
-			currentlyRecording = this.activeSession is not null && !this.activeSession.HasFailed;
+			if (this.disposed)
+			{
+				return new RecordingControlResult(
+					false,
+					"Recorder has been disposed.",
+					string.Empty,
+					this.createSnapshotLocked());
+			}
+
+			if (this.activeSession is not null && !this.activeSession.HasFailed)
+			{
+				sessionToStop = this.activeSession;
+				this.activeSession = null;
+			}
+			else
+			{
+				if (this.activeSession is not null && this.activeSession.HasFailed)
+				{
+					failedToCleanup = this.activeSession;
+					this.activeSession = null;
+					this.recordCompletedSessionLocked(failedToCleanup);
+				}
+
+				startResult = this.startNewSessionLocked(directoryOverride);
+			}
 		}
 
-		if (currentlyRecording)
+		if (failedToCleanup is not null)
 		{
-			return this.Stop();
+			failedToCleanup.CompleteAndWait();
 		}
 
-		return this.Start(directoryOverride);
+		if (sessionToStop is not null)
+		{
+			return this.completeStoppedSession(sessionToStop);
+		}
+
+		return startResult!.Value;
 	}
 
 	public bool ShouldCaptureFrame(double nowSeconds)
@@ -331,7 +192,16 @@ internal sealed class ScreenRecordingController(
 				return false;
 			}
 
-			this.nextCaptureTimeSeconds = nowSeconds + (1.0 / DefaultFps);
+			double interval = 1.0 / DefaultFps;
+			if (this.nextCaptureTimeSeconds <= 0.0 || nowSeconds - this.nextCaptureTimeSeconds > interval)
+			{
+				this.nextCaptureTimeSeconds = nowSeconds + interval;
+			}
+			else
+			{
+				this.nextCaptureTimeSeconds += interval;
+			}
+
 			return true;
 		}
 	}
@@ -340,11 +210,16 @@ internal sealed class ScreenRecordingController(
 	{
 		lock (this.syncLock)
 		{
-			if (this.activeSession is not null && this.activeSession.Width > 0 && this.activeSession.Height > 0)
+			if (this.activeSession is not null)
 			{
-				width = this.activeSession.Width;
-				height = this.activeSession.Height;
-				return true;
+				int sessionWidth = this.activeSession.Width;
+				int sessionHeight = this.activeSession.Height;
+				if (sessionWidth > 0 && sessionHeight > 0)
+				{
+					width = sessionWidth;
+					height = sessionHeight;
+					return true;
+				}
 			}
 
 			width = 0;
@@ -356,6 +231,11 @@ internal sealed class ScreenRecordingController(
 	public byte[] RentFrameBuffer(int byteLength)
 	{
 		return ArrayPool<byte>.Shared.Rent(byteLength);
+	}
+
+	public void ReturnFrameBuffer(byte[] buffer)
+	{
+		ArrayPool<byte>.Shared.Return(buffer);
 	}
 
 	public void EnqueueCapturedFrame(byte[] rentedBuffer, int byteLength, int width, int height)
@@ -406,13 +286,64 @@ internal sealed class ScreenRecordingController(
 		}
 	}
 
-	private void detachFailedSessionLocked()
+	private RecordingControlResult startNewSessionLocked(string? directoryOverride)
 	{
-		RecordingSession? failedSession = this.activeSession;
-		this.activeSession = null;
-		if (failedSession is not null)
+		string? targetDirectory = string.IsNullOrWhiteSpace(directoryOverride)
+			? this.settings.RecordPath
+			: directoryOverride;
+
+		RecordPathResolution resolution = this.pathResolver.Resolve(targetDirectory);
+		if (!resolution.Ok)
 		{
-			this.recordCompletedSessionLocked(failedSession);
+			this.lastError = resolution.Error;
+			return new RecordingControlResult(
+				false,
+				resolution.Error,
+				string.Empty,
+				this.createSnapshotLocked());
+		}
+
+		this.lastError = null;
+		this.nextCaptureTimeSeconds = 0.0;
+		this.activeSession = new RecordingSession(
+			resolution.Path,
+			DefaultFps,
+			MaxQueuedFrames,
+			this.writerFactory,
+			this.logger);
+
+		this.logger.LogInfo($"Screen recording started: {resolution.Path}");
+		return new RecordingControlResult(
+			true,
+			null,
+			"Recording started.",
+			this.createSnapshotLocked());
+	}
+
+	private RecordingControlResult completeStoppedSession(RecordingSession sessionToStop)
+	{
+		sessionToStop.CompleteAndWait();
+
+		lock (this.syncLock)
+		{
+			this.recordCompletedSessionLocked(sessionToStop);
+			this.logger.LogInfo(
+				$"Screen recording stopped: {sessionToStop.OutputPath} (frames={sessionToStop.FramesWritten}, dropped={sessionToStop.DroppedFrames})");
+
+			if (sessionToStop.HasFailed)
+			{
+				return new RecordingControlResult(
+					false,
+					sessionToStop.Error ?? "Recording failed.",
+					string.Empty,
+					this.createSnapshotLocked());
+			}
+
+			return new RecordingControlResult(
+				true,
+				null,
+				"Recording stopped.",
+				this.createSnapshotLocked());
 		}
 	}
 

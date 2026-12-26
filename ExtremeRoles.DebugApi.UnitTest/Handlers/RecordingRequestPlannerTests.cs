@@ -63,38 +63,49 @@ public sealed class RecordingRequestPlannerTests
 
 		// Act
 		RecordingRequestPlan plan = RecordingRequestPlanner.Plan(request);
+		string actualCommandName = plan.Command.ToString();
 
 		// Assert
 		Assert.True(plan.Ok);
-		Assert.Equal(expectedCommandName, plan.Command.ToString());
+		Assert.Equal(expectedCommandName, actualCommandName);
 	}
 
-	[Fact]
-	public void Plan_WhenEnabledAndActionAgree_ReturnsCommand()
+	[Theory]
+	[InlineData(true, "start", "Start")]
+	[InlineData(false, "stop", "Stop")]
+	public void Plan_WhenEnabledAndActionAgree_ReturnsCommand(
+		bool enabled,
+		string action,
+		string expectedCommandName)
 	{
 		// Arrange
-		var request = new RecordingToggleRequestDto(true, "start", null);
+		var request = new RecordingToggleRequestDto(enabled, action, null);
 
 		// Act
 		RecordingRequestPlan plan = RecordingRequestPlanner.Plan(request);
+		string actualCommandName = plan.Command.ToString();
 
 		// Assert
 		Assert.True(plan.Ok);
-		Assert.Equal(RecordingCommand.Start, plan.Command);
+		Assert.Equal(expectedCommandName, actualCommandName);
 	}
 
-	[Fact]
-	public void Plan_WhenEnabledAndActionConflict_ReturnsError()
+	[Theory]
+	[InlineData(true, "stop")]
+	[InlineData(false, "start")]
+	[InlineData(true, "toggle")]
+	public void Plan_WhenEnabledAndActionConflict_ReturnsError(bool enabled, string action)
 	{
 		// Arrange
-		var request = new RecordingToggleRequestDto(true, "stop", null);
+		var request = new RecordingToggleRequestDto(enabled, action, null);
 
 		// Act
 		RecordingRequestPlan plan = RecordingRequestPlanner.Plan(request);
+		bool hasError = !string.IsNullOrWhiteSpace(plan.Error);
 
 		// Assert
 		Assert.False(plan.Ok);
-		Assert.False(string.IsNullOrWhiteSpace(plan.Error));
+		Assert.True(hasError);
 	}
 
 	[Fact]
@@ -105,17 +116,20 @@ public sealed class RecordingRequestPlannerTests
 
 		// Act
 		RecordingRequestPlan plan = RecordingRequestPlanner.Plan(request);
+		bool hasError = !string.IsNullOrWhiteSpace(plan.Error);
 
 		// Assert
 		Assert.False(plan.Ok);
-		Assert.False(string.IsNullOrWhiteSpace(plan.Error));
+		Assert.True(hasError);
 	}
 
-	[Fact]
-	public void Plan_WhenBothEnabledAndActionAreOmitted_ReturnsToggle()
+	[Theory]
+	[InlineData(null)]
+	[InlineData("   ")]
+	public void Plan_WhenBothEnabledAndActionAreOmittedOrWhitespace_ReturnsToggle(string? action)
 	{
 		// Arrange
-		var request = new RecordingToggleRequestDto(null, null, null);
+		var request = new RecordingToggleRequestDto(null, action, null);
 
 		// Act
 		RecordingRequestPlan plan = RecordingRequestPlanner.Plan(request);

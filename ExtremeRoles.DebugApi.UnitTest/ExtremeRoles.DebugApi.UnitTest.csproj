@@ -44,6 +44,7 @@
     <Compile Include="..\ExtremeRoles.DebugApi\Recording\IVideoFrameWriter.cs" Link="Source\Recording\IVideoFrameWriter.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\Recording\RecordingModels.cs" Link="Source\Recording\RecordingModels.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\Recording\RecordPathResolver.cs" Link="Source\Recording\RecordPathResolver.cs" />
+    <Compile Include="..\ExtremeRoles.DebugApi\Recording\RecordingSession.cs" Link="Source\Recording\RecordingSession.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\Recording\ScreenRecordingController.cs" Link="Source\Recording\ScreenRecordingController.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\RoleAssignment\RoleReservationModels.cs" Link="Source\RoleAssignment\RoleReservationModels.cs" />
     <Compile Include="..\ExtremeRoles.DebugApi\RoleAssignment\RoleReservationStore.cs" Link="Source\RoleAssignment\RoleReservationStore.cs" />

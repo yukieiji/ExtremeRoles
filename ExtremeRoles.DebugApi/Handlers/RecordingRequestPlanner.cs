@@ -1,5 +1,3 @@
-using System;
-
 using ExtremeRoles.DebugApi.Recording;
 
 namespace ExtremeRoles.DebugApi.Handlers;
@@ -30,19 +28,15 @@ internal static class RecordingRequestPlanner
 		if (!string.IsNullOrWhiteSpace(request.Action))
 		{
 			string normalized = request.Action.Trim().ToLowerInvariant();
-			if (normalized == "start")
+			actionCommand = normalized switch
 			{
-				actionCommand = RecordingCommand.Start;
-			}
-			else if (normalized == "stop")
-			{
-				actionCommand = RecordingCommand.Stop;
-			}
-			else if (normalized == "toggle")
-			{
-				actionCommand = RecordingCommand.Toggle;
-			}
-			else
+				"start" => RecordingCommand.Start,
+				"stop" => RecordingCommand.Stop,
+				"toggle" => RecordingCommand.Toggle,
+				_ => null,
+			};
+
+			if (!actionCommand.HasValue)
 			{
 				return new RecordingRequestPlan(
 					false,
