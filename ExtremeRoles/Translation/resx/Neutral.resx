@@ -1683,10 +1683,10 @@
   - 「生贄」の設置個数によって様々なバフを得ることが出来る</value>
   </data>
   <data name="DeepOneShortDescription" xml:space="preserve">
-    <value>祭壇に生贄を、さすれば勝利は深淵のものだ</value>
+    <value>「生贄」を規定数設置せよ</value>
   </data>
   <data name="DeepOneIntroDescription" xml:space="preserve">
-    <value>「生贄」を規定数設置せよ</value>
+    <value>祭壇に生贄を、さすれば勝利は深淵のものだ</value>
   </data>
   <data name="DeepOneDeathCooldownReduction" xml:space="preserve">
     <value>死亡数によるクールタイム減少率</value>
