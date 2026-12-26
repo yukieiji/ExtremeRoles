@@ -9,6 +9,7 @@ using UnityEngine;
 using Xunit;
 
 using ExtremeRoles.Helper;
+using ExtremeRoles.Module.Ability.Behavior.Interface;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.Solo.Crewmate;
 
@@ -91,6 +92,69 @@ public sealed class ScannerRoleTests : IDisposable
 
 		// Assert
 		Assert.NotNull(scanner.Button);
+	}
+
+	[Fact]
+	public void BehaviorIsUse_WhenNotScanningAndReady_ReturnsTrue()
+	{
+		// Arrange
+		var scanner = createInitializedScanner();
+		scanner.CreateAbility();
+
+		// Act
+		bool canUse = scanner.Button!.Behavior.IsUse();
+
+		// Assert
+		Assert.True(canUse);
+	}
+
+	[Fact]
+	public void BehaviorIsUse_AfterMeetingCycle_ReturnsTrue()
+	{
+		// Arrange
+		var scanner = createInitializedScanner();
+		scanner.CreateAbility();
+		scanner.Button!.OnMeetingStart();
+		scanner.ResetOnMeetingStart();
+		scanner.Button.OnMeetingEnd();
+		scanner.ResetOnMeetingEnd();
+
+		// Act
+		bool canUse = scanner.Button.Behavior.IsUse();
+
+		// Assert
+		Assert.True(canUse);
+	}
+
+	[Fact]
+	public void CanAbilityActiving_WhenNotScanning_ReturnsFalse()
+	{
+		// Arrange
+		var scanner = createInitializedScanner();
+		scanner.CreateAbility();
+		var activating = Assert.IsAssignableFrom<IActivatingBehavior>(scanner.Button!.Behavior);
+
+		// Act
+		bool canActiving = activating.CanAbilityActiving;
+
+		// Assert
+		Assert.False(canActiving);
+	}
+
+	[Fact]
+	public void CanAbilityActiving_WhenScanning_ReturnsTrue()
+	{
+		// Arrange
+		var scanner = createInitializedScanner();
+		scanner.CreateAbility();
+		var activating = Assert.IsAssignableFrom<IActivatingBehavior>(scanner.Button!.Behavior);
+		isScanningField.SetValue(scanner, true);
+
+		// Act
+		bool canActiving = activating.CanAbilityActiving;
+
+		// Assert
+		Assert.True(canActiving);
 	}
 
 	[Fact]

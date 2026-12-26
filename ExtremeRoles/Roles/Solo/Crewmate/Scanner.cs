@@ -59,10 +59,11 @@ public sealed class ScannerRole :
 				{
 					return IRoleAbility.IsCommonUseWithMinigame();
 				}
-				return IsAbilityUse() && this.isScanning;
+				return IsAbilityUse();
 			},
 			openUI,
 			(_) => UseAbility(),
+			canActivating: () => this.isScanning,
 			isCharge: () => this.minigameWrapper is not null && this.minigameWrapper.IsOpen,
 			abilityOff: repose,
 			reduceOnCharge: false);
