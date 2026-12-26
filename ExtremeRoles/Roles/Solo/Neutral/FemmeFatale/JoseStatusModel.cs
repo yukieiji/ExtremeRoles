@@ -1,10 +1,13 @@
+using System.Collections.Generic;
+
+using TMPro;
+using UnityEngine;
+
+using ExtremeRoles.Helper;
+using ExtremeRoles.Extension.Player;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.API.Interface.Status;
-using System.Collections.Generic;
-using TMPro;
-using UnityEngine;
-using ExtremeRoles.Helper;
 
 namespace ExtremeRoles.Roles.Solo.Neutral.FemmeFatale;
 
@@ -94,7 +97,7 @@ public sealed class JoseStatusModel : IStatusModel, IParentChainStatus
 
 	public void Update(PlayerControl rolePlayer, float deltaTime)
 	{
-		if (!GameProgressSystem.IsTaskPhase || rolePlayer == null || rolePlayer.Data == null)
+		if (!GameProgressSystem.IsTaskPhase || rolePlayer.IsInValid())
 		{
 			if (this.timerText != null)
 			{
