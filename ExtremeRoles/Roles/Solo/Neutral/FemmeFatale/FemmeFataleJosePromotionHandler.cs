@@ -168,21 +168,29 @@ public sealed class FemmeFataleJosePromotionHandler(
         SingleRoleBase targetRole,
         PlayerControl targetPlayer)
     {
-        if (targetRole is MultiAssignRoleBase multiAssignRole &&
-            multiAssignRole.AnotherRole is VanillaRoleWrapper)
+        if (targetRole is VanillaRoleWrapper)
         {
-            RoleManager.Instance.SetRole(
-                targetPlayer, RoleTypes.Crewmate);
             return;
         }
 
-        switch (targetPlayer.Data.Role.Role)
+        if (targetRole is not MultiAssignRoleBase multiAssignRole ||
+            multiAssignRole.AnotherRole is not VanillaRoleWrapper)
         {
-            case RoleTypes.Crewmate:
-            case RoleTypes.Impostor:
-                RoleManager.Instance.SetRole(
-                    targetPlayer, RoleTypes.Crewmate);
-                break;
+            return;
         }
+
+        RoleTypes resetRole = multiAssignRole.IsImpostor()
+            ? RoleTypes.Impostor
+            : RoleTypes.Crewmate;
+
+        if (targetPlayer.Data == null ||
+            targetPlayer.Data.IsDead ||
+            targetPlayer.Data.Role == null ||
+            targetPlayer.Data.Role.Role == resetRole)
+        {
+            return;
+        }
+
+        RoleManager.Instance.SetRole(targetPlayer, resetRole);
     }
 }
