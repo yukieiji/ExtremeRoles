@@ -37,6 +37,7 @@ public sealed class BarterManager : FlexibleCombinationRoleManagerBase
 
 public sealed class BarterRole :
 	MultiAssignRoleBase,
+	IRoleName,
 	IRoleResetMeeting,
 	IRoleMeetingButtonAbility,
 	IRoleAwake<RoleTypes>,
@@ -56,7 +57,7 @@ public sealed class BarterRole :
 		ShowCastlingOther,
 	}
 
-	public override string RoleName =>
+	public string RoleName =>
 		string.Concat(roleNamePrefix, Core.Name);
 	private TextMeshPro? meetingCastlingText = null;
 	private byte? source = null;

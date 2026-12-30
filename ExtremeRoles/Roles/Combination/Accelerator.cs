@@ -34,6 +34,7 @@ public sealed class AcceleratorStatus : IStatusModel, IUsableOverrideStatus
 public sealed class AcceleratorRole :
     MultiAssignRoleBase,
     IRoleAutoBuildAbility,
+    IRoleName,
     IRoleSpecialReset
 {
     public enum AcceleratorRpc : byte
@@ -48,7 +49,7 @@ public sealed class AcceleratorRole :
 		UseOtherPlayer
 	}
 
-    public override string RoleName =>
+    public string RoleName =>
         string.Concat(this.roleNamePrefix, this.Core.Name);
 
 	private float speed;

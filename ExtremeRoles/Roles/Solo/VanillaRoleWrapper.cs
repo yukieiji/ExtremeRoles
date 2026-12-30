@@ -5,6 +5,7 @@ using ExtremeRoles.Helper;
 using ExtremeRoles.Module.CustomOption.Factory;
 using ExtremeRoles.Module.RoleAssign;
 using ExtremeRoles.Roles.API;
+using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Roles.API.Interface;
 using System;
 
@@ -85,7 +86,7 @@ public sealed class VanillaRoleWrapper : MultiAssignRoleBase
         {
             return Design.ColoredString(
                 this.Core.Color,
-                Tr.GetString(this.RoleName));
+                Tr.GetString(this.GetRoleName()));
         }
 
         return base.GetColoredRoleName(isTruthColor);
@@ -177,6 +178,6 @@ public sealed class VanillaRoleWrapper : MultiAssignRoleBase
         return Design.ColoredString(
 			color,
             $"{Design.ColoredString(
-				color, Tr.GetString(this.RoleName))}: {Tr.GetString("crewImportantText")}");
+				color, Tr.GetString(this.GetRoleName()))}: {Tr.GetString("crewImportantText")}");
     }
 }

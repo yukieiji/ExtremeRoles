@@ -1,6 +1,9 @@
-using AmongUs.GameOptions;
-using ExtremeRoles.Roles.Solo;
 using System.Runtime.CompilerServices;
+
+using AmongUs.GameOptions;
+
+using ExtremeRoles.Roles.API.Interface;
+using ExtremeRoles.Roles.Solo;
 
 namespace ExtremeRoles.Roles.API.Extension.State;
 
@@ -16,6 +19,15 @@ public static class RoleState
     public static void AddKillCoolOffset(float offset)
     {
         killCoolOffset = killCoolOffset + offset;
+    }
+
+    public static string GetRoleName(this SingleRoleBase role)
+    {
+        if (role is IRoleName roleName)
+        {
+            return roleName.RoleName;
+        }
+        return role.Core.Name;
     }
 
     public static bool TryGetVisionMod(this SingleRoleBase role,

@@ -24,9 +24,9 @@ public sealed class SupporterManager : FlexibleCombinationRoleManagerBase
 
 }
 
-public sealed class Supporter : MultiAssignRoleBase, IRoleSpecialSetUp
+public sealed class Supporter : MultiAssignRoleBase, IRoleName, IRoleSpecialSetUp
 {
-    public override string RoleName =>
+    public string RoleName =>
         string.Concat(this.roleNamePrefix, this.Core.Name);
 
     private byte supportTargetId;

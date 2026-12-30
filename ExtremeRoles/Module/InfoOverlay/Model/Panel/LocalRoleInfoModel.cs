@@ -8,6 +8,7 @@ using ExtremeRoles.Helper;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
+using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Roles.API.Interface;
 
 
@@ -138,7 +139,7 @@ public sealed class LocalRoleInfoModel : IInfoOverlayPanelModel
 
 		string colorRoleName = Design.ColoredString(
 			role.GetNameColor(),
-			Tr.GetString(role.RoleName));
+			Tr.GetString(role.GetRoleName()));
 		string roleFullDesc = role.GetFullDescription();
 
 		replaceAwakeRoleOptionString(ref roleOptionString, role);

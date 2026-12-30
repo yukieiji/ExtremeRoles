@@ -7,6 +7,7 @@ using UnityEngine;
 using TMPro;
 
 using ExtremeRoles.Roles.API;
+using ExtremeRoles.Roles.API.Extension.State;
 
 using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Helper;
@@ -303,7 +304,7 @@ public sealed partial class Xion
 
         setNewRole(targetPlayerId, addRole);
 
-        Logging.Debug($"PlayerId:{targetPlayerId}   AssignTo:{addRole.RoleName}");
+        Logging.Debug($"PlayerId:{targetPlayerId}   AssignTo:{addRole.GetRoleName()}");
 
         if (isXion)
         {

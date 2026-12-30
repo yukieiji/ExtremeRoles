@@ -112,6 +112,10 @@
 役職が剥奪されたり、特殊なリセットが必要な場合に実装します。
 - `void AllReset(PlayerControl rolePlayer)`
 
+#### `IRoleName`
+役職の表示名キーを動的に変更する場合に実装します（未実装時は `Core.Name` 扱い、`RoleState.GetRoleName()` 経由で取得）。
+- `string RoleName { get; }`: 役職の表示名（翻訳キー）。
+
 ---
 
 ## 能力・ロジック (AbilityHandler) 向け

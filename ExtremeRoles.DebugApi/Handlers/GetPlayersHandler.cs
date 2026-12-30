@@ -9,6 +9,7 @@ using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Performance.Il2Cpp;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
+using ExtremeRoles.Roles.API.Extension.State;
 
 namespace ExtremeRoles.DebugApi.Handlers;
 
@@ -74,12 +75,12 @@ internal sealed class GetPlayersHandler : IRequestHandler
 			if (ExtremeRoleManager.TryGetRole(info.PlayerId, out SingleRoleBase? role))
 			{
 				exRoleId = role.Core.Id.ToString();
-				exRoleName = role.RoleName;
+				exRoleName = role.GetRoleName();
 				exTeam = role.Core.Team.ToString();
 				if (role is MultiAssignRoleBase multi && multi.AnotherRole is not null)
 				{
 					anotherRoleId = multi.AnotherRole.Core.Id.ToString();
-					anotherRoleName = multi.AnotherRole.RoleName;
+					anotherRoleName = multi.AnotherRole.GetRoleName();
 				}
 			}
 

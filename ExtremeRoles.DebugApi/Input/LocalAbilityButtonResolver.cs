@@ -7,6 +7,7 @@ using ExtremeRoles.GhostRoles.API;
 using ExtremeRoles.Module.Ability;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
+using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.Combination;
 using ExtremeRoles.Roles.Solo.Crewmate;
@@ -119,7 +120,7 @@ internal sealed class LocalAbilityButtonResolver : ILocalAbilityButtonResolver
 		list.Add(new LocalAbilityButtonInfo(
 			slot,
 			AbilitySlotHotKeyResolver.ToSlotName(slot),
-			role.RoleName,
+			role.GetRoleName(),
 			abilityRole.Button,
 			hotKey));
 	}

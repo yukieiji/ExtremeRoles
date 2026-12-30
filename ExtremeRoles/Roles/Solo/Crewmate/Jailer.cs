@@ -14,6 +14,7 @@ using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Performance.Il2Cpp;
 using ExtremeRoles.Resources;
 using ExtremeRoles.Roles.API;
+using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.Solo.Neutral.Queen;
 using ExtremeRoles.Module.CustomOption.Factory;
@@ -213,7 +214,7 @@ public sealed class Jailer : SingleRoleBase, IRoleAutoBuildAbility, IRoleAwake<R
 			var color = core.Color;
 			string roleName = Design.ColoredString(
 				color,
-				Tr.GetString(this.RoleName));
+				Tr.GetString(this.GetRoleName()));
 
 			string desc = Design.ColoredString(
 				color,

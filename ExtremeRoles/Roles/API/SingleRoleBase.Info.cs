@@ -1,6 +1,7 @@
 using System;
 
 using ExtremeRoles.Helper;
+using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Roles.API.Interface.Visual;
 
 #nullable enable
@@ -19,7 +20,7 @@ public abstract partial class SingleRoleBase
             string.Format("{0}: {1}",
                 Design.ColoredString(
 					color,
-                    Tr.GetString(this.RoleName)),
+                    Tr.GetString(this.GetRoleName())),
                 Tr.GetString(
                     $"{this.Core.Id}ShortDescription")));
 
@@ -42,7 +43,7 @@ public abstract partial class SingleRoleBase
         $"{this.Core.Id}FullDescription");
 
     public virtual string GetColoredRoleName(bool isTruthName = false) => Design.ColoredString(
-        this.Core.Color, Tr.GetString(this.RoleName));
+        this.Core.Color, Tr.GetString(this.GetRoleName()));
     public virtual string GetRoleTag() => string.Empty;
 
     public virtual string GetRolePlayerNameTag(
