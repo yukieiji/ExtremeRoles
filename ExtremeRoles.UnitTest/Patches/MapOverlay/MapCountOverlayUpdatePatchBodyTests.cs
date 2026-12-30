@@ -166,21 +166,6 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 	}
 
 	[Fact]
-	public void Instance_ReturnsInstanceFromProvider_OrCached()
-	{
-		var mockLogger = new Mock<IModLogger>();
-		var mockRuntime = new Mock<IGameRuntime>();
-		var patchBody = new MapCountOverlayUpdatePatchBody(mockLogger.Object, mockRuntime.Object);
-
-		var field = typeof(MapCountOverlayUpdatePatchBody).GetField("_instance", BindingFlags.NonPublic | BindingFlags.Static);
-		field?.SetValue(null, patchBody);
-
-		Assert.Same(patchBody, MapCountOverlayUpdatePatchBody.Instance);
-
-		field?.SetValue(null, null);
-	}
-
-	[Fact]
 	public void PlayerColors_ReturnsReadOnlyDictionary()
 	{
 		var mockLogger = new Mock<IModLogger>();
@@ -1210,7 +1195,7 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 
 		var patchBody = new MapCountOverlayUpdatePatchBody(mockLogger.Object, mockRuntime.Object);
 
-		var field = typeof(MapCountOverlayUpdatePatchBody).GetField("_instance", BindingFlags.NonPublic | BindingFlags.Static);
+		var field = typeof(MapCountOverlayUpdatePatch).GetField("body", BindingFlags.NonPublic | BindingFlags.Static);
 		field?.SetValue(null, patchBody);
 
 		var mockOverlay = new Mock<MapCountOverlay>(IntPtr.Zero);
@@ -1219,15 +1204,17 @@ public class MapCountOverlayUpdatePatchBodyTests : IDisposable
 		timerField?.SetValue(patchBody, 10.0f);
 
 		// Act
-		Assert.True(MapCountOverlayUpdatePatch.Prefix(mockOverlay.Object));
+		bool prefixResult = MapCountOverlayUpdatePatch.Prefix(mockOverlay.Object);
 		MapCountOverlayUpdatePatch.Postfix(mockOverlay.Object);
-		Assert.False(MapCountOverlayUpdatePatch.IsAbilityUse());
+		bool isAbilityUse = MapCountOverlayUpdatePatch.IsAbilityUse();
 
 		// .playerColors はインスタンス(MapCountOverlayUpdatePatchBody.PlayerColors)へ移行されたため
 		// 静的クラスの委譲は LoadOptionValue → Initialize の状態リセットで検証する
 		MapCountOverlayUpdatePatch.LoadOptionValue();
 
 		// Assert
+		Assert.True(prefixResult);
+		Assert.False(isAbilityUse);
 		Assert.Null(timerField!.GetValue(patchBody));
 
 		field?.SetValue(null, null);

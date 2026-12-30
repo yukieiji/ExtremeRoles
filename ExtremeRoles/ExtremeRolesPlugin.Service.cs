@@ -170,8 +170,8 @@ public partial class ExtremeRolesPlugin
 
 			.AddSingleton<PlayerVoteAreaSelectPatchBody>()
 
-			.AddSingleton<IntroCutScenceBeginPatch>()
-			.AddSingleton<IntroCutScenceCoBeginPatchBody>()
-			.AddSingleton<IntroCutScenceShowRolePatchBody>();
+			.AddSingleton<IntroCutsceneBeginPatchBody>()
+			.AddSingleton<IntroCutsceneCoBeginPatchBody>()
+			.AddSingleton<IntroCutsceneShowRolePatchBody>();
 	}
 }

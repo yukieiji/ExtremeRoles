@@ -1,16 +1,19 @@
+using HarmonyLib;
+using Microsoft.Extensions.DependencyInjection;
+
 using ExtremeRoles.Core.Abstract;
 using ExtremeRoles.Helper;
 using ExtremeRoles.Module.GameResult;
 using ExtremeRoles.Performance.Il2Cpp;
 using ExtremeRoles.Roles.API.Extension.State;
-using HarmonyLib;
-using Microsoft.Extensions.DependencyInjection;
 
 #nullable enable
 
 namespace ExtremeRoles.Patches;
 
-public class GameDataRecomputeTaskCountsPatchBody(IGameProgress progress, IGameRuntime runtime)
+public sealed class GameDataRecomputeTaskCountsPatchBody(
+	IGameProgress progress,
+	IGameRuntime runtime)
 {
 	private const int forceDisableTaskNum = 88659;
 
@@ -76,19 +79,23 @@ public class GameDataRecomputeTaskCountsPatchBody(IGameProgress progress, IGameR
 	}
 }
 
-
 [HarmonyPatch(typeof(GameData), nameof(GameData.RecomputeTaskCounts))]
 public static class GameDataRecomputeTaskCountsPatch
 {
-	private static GameDataRecomputeTaskCountsPatchBody? _body;
+	private static GameDataRecomputeTaskCountsPatchBody? body;
+
+	private static GameDataRecomputeTaskCountsPatchBody getBody()
+	{
+		if (body is null)
+		{
+			body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<GameDataRecomputeTaskCountsPatchBody>();
+		}
+		return body;
+	}
 
 	public static bool Prefix(GameData __instance)
 	{
-		if (_body is null)
-		{
-			_body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<GameDataRecomputeTaskCountsPatchBody>();
-		}
-		return _body.Prefix(__instance);
+		return getBody().Prefix(__instance);
 	}
 }
 
