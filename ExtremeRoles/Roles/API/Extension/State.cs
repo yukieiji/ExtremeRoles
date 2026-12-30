@@ -21,36 +21,79 @@ public static class RoleState
     public static bool TryGetVisionMod(this SingleRoleBase role,
         out float vision, out bool isApplyEnvironmentVision)
     {
-        if (tryResolveSingleRole(role, out SingleRoleBase singleRole, out MultiAssignRoleBase multiAssignRole))
+        vision = role.Vision;
+        isApplyEnvironmentVision = role.IsApplyEnvironmentVision;
+        bool hasOtherVision = role.HasOtherVision;
+
+        if (isNotMultiAssign(role, out MultiAssignRoleBase multiAssignRole))
         {
-            vision = singleRole.Vision;
-            isApplyEnvironmentVision = singleRole.IsApplyEnvironmentVision;
-            return singleRole.HasOtherVision;
+            return hasOtherVision;
         }
-        else
+
+        SingleRoleBase anotherRole = multiAssignRole.AnotherRole;
+        bool anotherHasOtherVision = anotherRole.HasOtherVision;
+
+        if (hasOtherVision && anotherHasOtherVision)
         {
-            float baseVision = role.Vision;
-            float otherVision = multiAssignRole.AnotherRole.Vision;
-            vision = baseVision > otherVision ? baseVision : otherVision;
-            isApplyEnvironmentVision = role.IsApplyEnvironmentVision || multiAssignRole.AnotherRole.IsApplyEnvironmentVision;
-            return role.HasOtherVision || multiAssignRole.AnotherRole.HasOtherVision;
+            float otherVision = anotherRole.Vision;
+            vision = vision > otherVision ? vision : otherVision;
+            isApplyEnvironmentVision = role.IsApplyEnvironmentVision && anotherRole.IsApplyEnvironmentVision;
+            return true;
         }
+
+        if (hasOtherVision)
+        {
+            return true;
+        }
+
+        if (anotherHasOtherVision)
+        {
+            vision = anotherRole.Vision;
+            isApplyEnvironmentVision = anotherRole.IsApplyEnvironmentVision;
+            return true;
+        }
+
+        return false;
     }
 
     public static bool TryGetKillCool(this SingleRoleBase role, out float killCoolTime)
     {
-        bool hasOtherKillCool;
-        if (tryResolveSingleRole(role, out SingleRoleBase singleRole, out MultiAssignRoleBase multiAssignRole))
+        killCoolTime = role.KillCoolTime;
+        bool hasOtherKillCool = role.HasOtherKillCool;
+
+        if (isNotMultiAssign(role, out MultiAssignRoleBase multiAssignRole))
         {
-            killCoolTime = singleRole.KillCoolTime;
-            hasOtherKillCool = singleRole.HasOtherKillCool;
+            if (killCoolOffset != 0.0f)
+            {
+                killCoolTime = killCoolTime + killCoolOffset;
+            }
+            return hasOtherKillCool;
+        }
+
+        SingleRoleBase anotherRole = multiAssignRole.AnotherRole;
+        bool anotherHasOtherKillCool = anotherRole.HasOtherKillCool;
+        bool result;
+
+        if (hasOtherKillCool && anotherHasOtherKillCool)
+        {
+            float otherKillCoolTime = anotherRole.KillCoolTime;
+            killCoolTime = killCoolTime < otherKillCoolTime ? killCoolTime : otherKillCoolTime;
+            result = true;
+        }
+        else if (hasOtherKillCool)
+        {
+            result = true;
+        }
+        else if (anotherHasOtherKillCool)
+        {
+            killCoolTime = anotherRole.KillCoolTime;
+            result = true;
         }
         else
         {
-            float baseKillCoolTime = role.KillCoolTime;
-            float otherKillCoolTime = multiAssignRole.AnotherRole.KillCoolTime;
-            killCoolTime = baseKillCoolTime < otherKillCoolTime ? baseKillCoolTime : otherKillCoolTime;
-            hasOtherKillCool = role.HasOtherKillCool || multiAssignRole.AnotherRole.HasOtherKillCool;
+            float otherKillCoolTime = anotherRole.KillCoolTime;
+            killCoolTime = killCoolTime > otherKillCoolTime ? killCoolTime : otherKillCoolTime;
+            result = false;
         }
 
         if (killCoolOffset != 0.0f)
@@ -58,23 +101,41 @@ public static class RoleState
             killCoolTime = killCoolTime + killCoolOffset;
         }
 
-        return hasOtherKillCool;
+        return result;
     }
 
     public static bool TryGetKillRange(this SingleRoleBase role, out int killRange)
     {
-        if (tryResolveSingleRole(role, out SingleRoleBase singleRole, out MultiAssignRoleBase multiAssignRole))
+        killRange = role.KillRange;
+        bool hasOtherKillRange = role.HasOtherKillRange;
+
+        if (isNotMultiAssign(role, out MultiAssignRoleBase multiAssignRole))
         {
-            killRange = singleRole.KillRange;
-            return singleRole.HasOtherKillRange;
+            return hasOtherKillRange;
         }
-        else
+
+        SingleRoleBase anotherRole = multiAssignRole.AnotherRole;
+        bool anotherHasOtherKillRange = anotherRole.HasOtherKillRange;
+
+        if (hasOtherKillRange && anotherHasOtherKillRange)
         {
-            int baseKillRange = role.KillRange;
-            int otherKillRange = multiAssignRole.AnotherRole.KillRange;
-            killRange = baseKillRange > otherKillRange ? baseKillRange : otherKillRange;
-            return role.HasOtherKillRange || multiAssignRole.AnotherRole.HasOtherKillRange;
+            int otherKillRange = anotherRole.KillRange;
+            killRange = killRange > otherKillRange ? killRange : otherKillRange;
+            return true;
         }
+
+        if (hasOtherKillRange)
+        {
+            return true;
+        }
+
+        if (anotherHasOtherKillRange)
+        {
+            killRange = anotherRole.KillRange;
+            return true;
+        }
+
+        return false;
     }
 
     public static bool CanKill(this SingleRoleBase role)
@@ -262,35 +323,4 @@ public static class RoleState
             multiAssignRole == null ||
             multiAssignRole.AnotherRole == null;
     }
-
-    private static bool tryResolveSingleRole(
-        SingleRoleBase role,
-        out SingleRoleBase singleRole,
-        out MultiAssignRoleBase multiAssignRole)
-    {
-        if (isNotMultiAssign(role, out multiAssignRole))
-        {
-            singleRole = role;
-            return true;
-        }
-
-        if (isPassThroughRole(role))
-        {
-            singleRole = multiAssignRole.AnotherRole;
-            return true;
-        }
-
-        if (isPassThroughRole(multiAssignRole.AnotherRole))
-        {
-            singleRole = role;
-            return true;
-        }
-
-        singleRole = role;
-        return false;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool isPassThroughRole(SingleRoleBase role)
-        => role.Core.Id == ExtremeRoleId.Jose;
 }

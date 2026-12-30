@@ -4,11 +4,9 @@ using Moq;
 using Xunit;
 
 using ExtremeRoles.Module.SystemType;
-using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Roles.Combination.Avalon;
 using ExtremeRoles.Roles.Solo.Impostor;
-using ExtremeRoles.Roles.Solo.Neutral.FemmeFatale;
 
 #nullable enable
 
@@ -66,7 +64,7 @@ public sealed class RoleStateTests : IDisposable
 	}
 
 	[Fact]
-	public void TryGetKillCool_StandardMultiAssignRoles_UsesMinimumKillCoolPlusOffset()
+	public void TryGetKillCool_BothHaveOtherKillCool_UsesMinimumPlusOffset()
 	{
 		// Arrange
 		Assassin assassin = new();
@@ -74,7 +72,7 @@ public sealed class RoleStateTests : IDisposable
 		assassin.KillCoolTime = 30.0f;
 		assassin.CanHasAnotherRole = true;
 		SpecialImpostor another = new();
-		another.HasOtherKillCool = false;
+		another.HasOtherKillCool = true;
 		another.KillCoolTime = 15.0f;
 		assassin.SetAnotherRole(another);
 		RoleState.AddKillCoolOffset(2.0f);
@@ -88,7 +86,73 @@ public sealed class RoleStateTests : IDisposable
 	}
 
 	[Fact]
-	public void TryGetVisionMod_StandardMultiAssignRoles_CombinesMaxVisionAndOrFlags()
+	public void TryGetKillCool_OnlyBaseHasOtherKillCool_IgnoresAnotherKillCool()
+	{
+		// Arrange
+		Assassin assassin = new();
+		assassin.HasOtherKillCool = true;
+		assassin.KillCoolTime = 30.0f;
+		assassin.CanHasAnotherRole = true;
+		SpecialImpostor another = new();
+		another.HasOtherKillCool = false;
+		another.KillCoolTime = 0.0f;
+		assassin.SetAnotherRole(another);
+		RoleState.AddKillCoolOffset(2.0f);
+
+		// Act
+		bool hasOtherKillCool = assassin.TryGetKillCool(out float killCool);
+
+		// Assert
+		Assert.True(hasOtherKillCool);
+		Assert.Equal(32.0f, killCool, 2);
+	}
+
+	[Fact]
+	public void TryGetKillCool_OnlyAnotherHasOtherKillCool_IgnoresBaseKillCool()
+	{
+		// Arrange
+		Assassin assassin = new();
+		assassin.HasOtherKillCool = false;
+		assassin.KillCoolTime = 0.0f;
+		assassin.CanHasAnotherRole = true;
+		SpecialImpostor another = new();
+		another.HasOtherKillCool = true;
+		another.KillCoolTime = 45.0f;
+		assassin.SetAnotherRole(another);
+		RoleState.AddKillCoolOffset(3.0f);
+
+		// Act
+		bool hasOtherKillCool = assassin.TryGetKillCool(out float killCool);
+
+		// Assert
+		Assert.True(hasOtherKillCool);
+		Assert.Equal(48.0f, killCool, 2);
+	}
+
+	[Fact]
+	public void TryGetKillCool_NeitherHasOtherKillCool_ReturnsFalseWithOffset()
+	{
+		// Arrange
+		Assassin assassin = new();
+		assassin.HasOtherKillCool = false;
+		assassin.KillCoolTime = 0.0f;
+		assassin.CanHasAnotherRole = true;
+		SpecialImpostor another = new();
+		another.HasOtherKillCool = false;
+		another.KillCoolTime = 20.0f;
+		assassin.SetAnotherRole(another);
+		RoleState.AddKillCoolOffset(5.0f);
+
+		// Act
+		bool hasOtherKillCool = assassin.TryGetKillCool(out float killCool);
+
+		// Assert
+		Assert.False(hasOtherKillCool);
+		Assert.Equal(25.0f, killCool, 2);
+	}
+
+	[Fact]
+	public void TryGetVisionMod_BothHaveOtherVision_UsesMaxVisionAndAndEnvironmentFlag()
 	{
 		// Arrange
 		Assassin assassin = new();
@@ -97,7 +161,7 @@ public sealed class RoleStateTests : IDisposable
 		assassin.IsApplyEnvironmentVision = false;
 		assassin.CanHasAnotherRole = true;
 		SpecialImpostor another = new();
-		another.HasOtherVision = false;
+		another.HasOtherVision = true;
 		another.Vision = 2.5f;
 		another.IsApplyEnvironmentVision = true;
 		assassin.SetAnotherRole(another);
@@ -108,11 +172,122 @@ public sealed class RoleStateTests : IDisposable
 		// Assert
 		Assert.True(hasOtherVision);
 		Assert.Equal(2.5f, vision, 2);
+		Assert.False(isApplyEnv);
+	}
+
+	[Fact]
+	public void TryGetVisionMod_BothHaveOtherVisionAndApplyEnv_ReturnsTrueForApplyEnv()
+	{
+		// Arrange
+		Assassin assassin = new();
+		assassin.HasOtherVision = true;
+		assassin.Vision = 2.0f;
+		assassin.IsApplyEnvironmentVision = true;
+		assassin.CanHasAnotherRole = true;
+		SpecialImpostor another = new();
+		another.HasOtherVision = true;
+		another.Vision = 1.5f;
+		another.IsApplyEnvironmentVision = true;
+		assassin.SetAnotherRole(another);
+
+		// Act
+		bool hasOtherVision = assassin.TryGetVisionMod(out float vision, out bool isApplyEnv);
+
+		// Assert
+		Assert.True(hasOtherVision);
+		Assert.Equal(2.0f, vision, 2);
 		Assert.True(isApplyEnv);
 	}
 
 	[Fact]
-	public void TryGetKillRange_StandardMultiAssignRoles_UsesMaximumKillRange()
+	public void TryGetVisionMod_OnlyBaseHasOtherVision_IgnoresAnotherVision()
+	{
+		// Arrange
+		Assassin assassin = new();
+		assassin.HasOtherVision = true;
+		assassin.Vision = 1.5f;
+		assassin.IsApplyEnvironmentVision = false;
+		assassin.CanHasAnotherRole = true;
+		SpecialImpostor another = new();
+		another.HasOtherVision = false;
+		another.Vision = 3.0f;
+		another.IsApplyEnvironmentVision = true;
+		assassin.SetAnotherRole(another);
+
+		// Act
+		bool hasOtherVision = assassin.TryGetVisionMod(out float vision, out bool isApplyEnv);
+
+		// Assert
+		Assert.True(hasOtherVision);
+		Assert.Equal(1.5f, vision, 2);
+		Assert.False(isApplyEnv);
+	}
+
+	[Fact]
+	public void TryGetVisionMod_OnlyAnotherHasOtherVision_IgnoresBaseVision()
+	{
+		// Arrange
+		Assassin assassin = new();
+		assassin.HasOtherVision = false;
+		assassin.Vision = 3.0f;
+		assassin.IsApplyEnvironmentVision = true;
+		assassin.CanHasAnotherRole = true;
+		SpecialImpostor another = new();
+		another.HasOtherVision = true;
+		another.Vision = 1.75f;
+		another.IsApplyEnvironmentVision = false;
+		assassin.SetAnotherRole(another);
+
+		// Act
+		bool hasOtherVision = assassin.TryGetVisionMod(out float vision, out bool isApplyEnv);
+
+		// Assert
+		Assert.True(hasOtherVision);
+		Assert.Equal(1.75f, vision, 2);
+		Assert.False(isApplyEnv);
+	}
+
+	[Fact]
+	public void TryGetVisionMod_NeitherHasOtherVision_ReturnsFalse()
+	{
+		// Arrange
+		Assassin assassin = new();
+		assassin.HasOtherVision = false;
+		assassin.CanHasAnotherRole = true;
+		SpecialImpostor another = new();
+		another.HasOtherVision = false;
+		assassin.SetAnotherRole(another);
+
+		// Act
+		bool hasOtherVision = assassin.TryGetVisionMod(out _, out _);
+
+		// Assert
+		Assert.False(hasOtherVision);
+	}
+
+	[Fact]
+	public void TryGetKillRange_BothHaveOtherKillRange_UsesMaximum()
+	{
+		// Arrange
+		Assassin assassin = new();
+		assassin.HasOtherKillRange = true;
+		assassin.KillRange = 0;
+		assassin.CanHasAnotherRole = true;
+		SpecialImpostor another = new();
+		another.HasOtherKillRange = true;
+		another.KillRange = 2;
+		assassin.SetAnotherRole(another);
+
+		// Act
+		bool hasOtherKillRange = assassin.TryGetKillRange(out int killRange);
+
+		// Assert
+		Assert.True(hasOtherKillRange);
+		Assert.Equal(2, killRange);
+	}
+
+	[Fact]
+	public void TryGetKillRange_OnlyBaseHasOtherKillRange_IgnoresAnotherKillRange()
 	{
 		// Arrange
 		Assassin assassin = new();
@@ -129,81 +304,45 @@ public sealed class RoleStateTests : IDisposable
 
 		// Assert
 		Assert.True(hasOtherKillRange);
-		Assert.Equal(2, killRange);
+		Assert.Equal(0, killRange);
 	}
 
 	[Fact]
-	public void TryGetSettings_WhenJoseWrapsBaseRole_DelegatesDirectlyToBaseRole()
+	public void TryGetKillRange_OnlyAnotherHasOtherKillRange_IgnoresBaseKillRange()
 	{
 		// Arrange
-		FemmeFataleRole femme = createInitializedFemme(1);
-		SpecialImpostor baseRole = new();
-		baseRole.HasOtherVision = true;
-		baseRole.Vision = 1.75f;
-		baseRole.IsApplyEnvironmentVision = false;
-		baseRole.HasOtherKillCool = true;
-		baseRole.KillCoolTime = 35.0f;
-		baseRole.HasOtherKillRange = true;
-		baseRole.KillRange = 0;
-		JoseRole jose = new(2, 1, femme, baseRole);
-		jose.CanHasAnotherRole = true;
-		jose.SetAnotherRole(baseRole);
-		RoleState.AddKillCoolOffset(5.0f);
+		Assassin assassin = new();
+		assassin.HasOtherKillRange = false;
+		assassin.KillRange = 2;
+		assassin.CanHasAnotherRole = true;
+		SpecialImpostor another = new();
+		another.HasOtherKillRange = true;
+		another.KillRange = 0;
+		assassin.SetAnotherRole(another);
 
 		// Act
-		bool hasOtherVision = jose.TryGetVisionMod(out float vision, out bool isApplyEnv);
-		bool hasOtherKillCool = jose.TryGetKillCool(out float killCool);
-		bool hasOtherKillRange = jose.TryGetKillRange(out int killRange);
+		bool hasOtherKillRange = assassin.TryGetKillRange(out int killRange);
 
 		// Assert
-		Assert.True(hasOtherVision);
-		Assert.Equal(1.75f, vision, 2);
-		Assert.False(isApplyEnv);
-		Assert.True(hasOtherKillCool);
-		Assert.Equal(40.0f, killCool, 2);
 		Assert.True(hasOtherKillRange);
 		Assert.Equal(0, killRange);
 	}
 
 	[Fact]
-	public void TryGetSettings_WhenMultiAssignHasJoseAsAnotherRole_DelegatesDirectlyToBaseRole()
+	public void TryGetKillRange_NeitherHasOtherKillRange_ReturnsFalse()
 	{
 		// Arrange
-		FemmeFataleRole femme = createInitializedFemme(1);
-		Assassin baseRole = new();
-		baseRole.HasOtherVision = true;
-		baseRole.Vision = 1.25f;
-		baseRole.IsApplyEnvironmentVision = false;
-		baseRole.HasOtherKillCool = true;
-		baseRole.KillCoolTime = 28.0f;
-		baseRole.HasOtherKillRange = true;
-		baseRole.KillRange = 0;
-		baseRole.CanHasAnotherRole = true;
-		JoseRole jose = new(2, 1, femme, baseRole);
-		baseRole.SetAnotherRole(jose);
-		RoleState.AddKillCoolOffset(1.5f);
+		Assassin assassin = new();
+		assassin.HasOtherKillRange = false;
+		assassin.CanHasAnotherRole = true;
+		SpecialImpostor another = new();
+		another.HasOtherKillRange = false;
+		assassin.SetAnotherRole(another);
 
 		// Act
-		bool hasOtherVision = baseRole.TryGetVisionMod(out float vision, out bool isApplyEnv);
-		bool hasOtherKillCool = baseRole.TryGetKillCool(out float killCool);
-		bool hasOtherKillRange = baseRole.TryGetKillRange(out int killRange);
+		bool hasOtherKillRange = assassin.TryGetKillRange(out _);
 
 		// Assert
-		Assert.True(hasOtherVision);
-		Assert.Equal(1.25f, vision, 2);
-		Assert.False(isApplyEnv);
-		Assert.True(hasOtherKillCool);
-		Assert.Equal(29.5f, killCool, 2);
-		Assert.True(hasOtherKillRange);
-		Assert.Equal(0, killRange);
-	}
-
-	private static FemmeFataleRole createInitializedFemme(byte femmePlayerId)
-	{
-		FemmeFataleRole femme = new();
-		femme.CreateRoleAllOption();
-		femme.Initialize();
-		ExtremeRoleManager.GameRole[femmePlayerId] = femme;
-		return femme;
+		Assert.False(hasOtherKillRange);
 	}
 }
