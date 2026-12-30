@@ -12,8 +12,15 @@ using ExtremeRoles.Roles.API.Interface;
 
 namespace ExtremeRoles.Roles.Solo.Neutral;
 
-public sealed class TaskMaster : SingleRoleBase, IRoleSpecialSetUp, IRoleUpdate
+public sealed class TaskMaster : SingleRoleBase, IRoleSpecialSetUp, IRoleUpdate, IRoleWinState
 {
+    public bool IsWin { get; private set; } = false;
+
+    public void SetWin()
+    {
+        this.IsWin = true;
+    }
+
     public enum TaskMasterOption
     {
         CanUseSabotage,

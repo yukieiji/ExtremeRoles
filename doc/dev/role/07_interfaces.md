@@ -112,6 +112,20 @@
 役職が剥奪されたり、特殊なリセットが必要な場合に実装します。
 - `void AllReset(PlayerControl rolePlayer)`
 
+#### `IRoleGhostRoleAssign`
+死亡時に幽霊役職へアサイン可能かどうかを制御します（未実装時は `true` 扱い）。
+- `bool IsAssignGhostRole { get; }`: 幽霊役職へアサイン可能なら `true`。
+
+#### `IRoleInfoBlock`
+死亡時に会議中やプレイ中に役職情報を表示するのを制限するかどうかを制御します（未実装時は `false` 扱い）。
+- `bool IsBlockShowMeetingRoleInfo()`: 会議中の情報表示をブロックする場合 `true`。
+- `bool IsBlockShowPlayingRoleInfo()`: プレイ中の情報表示をブロックする場合 `true`。
+
+#### `IRoleWinState`
+役職固有の勝利フラグを保持・更新します（主に特殊勝利条件を持つ中立役職向け）。
+- `bool IsWin { get; }`: 勝利条件を達成しているかどうか。
+- `void SetWin()`: 勝利状態に設定します。
+
 ---
 
 ## 能力・ロジック (AbilityHandler) 向け

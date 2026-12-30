@@ -48,7 +48,4 @@ public abstract partial class SingleRoleBase
     public virtual string GetRolePlayerNameTag(
         SingleRoleBase targetRole,
         byte targetPlayerId) => string.Empty;
-
-    public virtual bool IsBlockShowMeetingRoleInfo() => false;
-    public virtual bool IsBlockShowPlayingRoleInfo() => false;
 }

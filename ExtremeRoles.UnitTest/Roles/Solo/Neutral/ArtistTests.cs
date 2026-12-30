@@ -132,7 +132,7 @@ public sealed class ArtistTests : IDisposable
 	{
 		// Arrange
 		Artist role = createInitializedArtist(4);
-		role.IsWin = true;
+		role.SetWin();
 		attachDrawer(role, 10.0f);
 		this.context.ResetRpcBuffers();
 
@@ -165,7 +165,7 @@ public sealed class ArtistTests : IDisposable
 	{
 		// Arrange
 		Artist role = createInitializedArtist(4);
-		role.IsWin = true;
+		role.SetWin();
 		attachDrawer(role, 6.0f);
 
 		// Act

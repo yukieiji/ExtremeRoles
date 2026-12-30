@@ -5,6 +5,7 @@ using ExtremeRoles.Module.GameEnd;
 using ExtremeRoles.Performance.Il2Cpp;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
+using ExtremeRoles.Roles.API.Interface;
 
 #nullable enable
 
@@ -61,7 +62,7 @@ public sealed class AddNeutralWinnerProcessor : IWinnerProcessor
 			winner.Add(playerInfo);
 			return true;
 		}
-		else if (role.IsNeutral() && role.IsWin)
+		else if (role.IsNeutral() && role is IRoleWinState winState && winState.IsWin)
 		{
 			winRoleCache.Add(item);
 

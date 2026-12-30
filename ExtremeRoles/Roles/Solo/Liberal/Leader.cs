@@ -117,7 +117,7 @@ public sealed class LeaderAbilityHandler(
 		=> false;
 }
 
-public sealed class Leader : SingleRoleBase, IRoleVoteModifier, IRoleUpdate, IRoleMurderPlayerHook
+public sealed class Leader : SingleRoleBase, IRoleInfoBlock, IRoleVoteModifier, IRoleUpdate, IRoleMurderPlayerHook
 {
 	public int Order => 114514;
 
@@ -254,10 +254,10 @@ public sealed class Leader : SingleRoleBase, IRoleVoteModifier, IRoleUpdate, IRo
 
 	}
 
-	public override bool IsBlockShowMeetingRoleInfo()
+	public bool IsBlockShowMeetingRoleInfo()
 		=> this.status.Reviver.IsReviving;
 
-	public override bool IsBlockShowPlayingRoleInfo()
+	public bool IsBlockShowPlayingRoleInfo()
 		=> this.status.Reviver.IsReviving;
 
 	public void Update(PlayerControl rolePlayer)

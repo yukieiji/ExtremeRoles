@@ -24,7 +24,7 @@ namespace ExtremeRoles.UnitTest.Module;
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
 public class InGameVisualUpdaterTests
 {
-	private sealed class DummySingleRole : SingleRoleBase
+	private sealed class DummySingleRole : SingleRoleBase, IRoleInfoBlock
 	{
 		private readonly Color color;
 		private readonly string roleName;
@@ -54,7 +54,8 @@ public class InGameVisualUpdaterTests
 		public override string GetColoredRoleName(bool isDead = false) => roleName;
 		public override string GetRolePlayerNameTag(SingleRoleBase targetRole, byte targetPlayerId) => tag;
 		public override Color GetTargetRoleSeeColor(SingleRoleBase targetRole, byte targetPlayerId) => color;
-		public override bool IsBlockShowPlayingRoleInfo() => blockInfo;
+		public bool IsBlockShowMeetingRoleInfo() => blockInfo;
+		public bool IsBlockShowPlayingRoleInfo() => blockInfo;
 
 		protected override void RoleSpecificInit() { }
 		protected override void CreateSpecificOption(AutoParentSetOptionCategoryFactory parentOps) { }

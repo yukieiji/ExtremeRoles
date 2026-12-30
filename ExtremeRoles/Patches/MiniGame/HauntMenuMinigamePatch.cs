@@ -2,9 +2,10 @@ using HarmonyLib;
 
 using UnityEngine;
 
-using ExtremeRoles.Roles;
 using ExtremeRoles.GameMode;
 using ExtremeRoles.GhostRoles;
+using ExtremeRoles.Roles;
+using ExtremeRoles.Roles.API.Extension.State;
 
 using CommomSystem = ExtremeRoles.Roles.API.Systems.Common;
 

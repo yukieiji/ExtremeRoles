@@ -19,8 +19,15 @@ using ButtonGraphic = ExtremeRoles.Module.Ability.Behavior.ButtonGraphic;
 
 namespace ExtremeRoles.Roles.Solo.Neutral;
 
-public sealed class Umbrer : SingleRoleBase, IRoleAutoBuildAbility, IRoleSpecialSetUp, IRoleUpdate
+public sealed class Umbrer : SingleRoleBase, IRoleAutoBuildAbility, IRoleSpecialSetUp, IRoleUpdate, IRoleWinState
 {
+    public bool IsWin { get; private set; } = false;
+
+    public void SetWin()
+    {
+        this.IsWin = true;
+    }
+
     private sealed class InfectedContainer
     {
         public HashSet<byte> FirstStage => this.firstStage;

@@ -39,6 +39,7 @@ public sealed class CEOStatus : IStatusModel
 
 public sealed class CEO : SingleRoleBase,
 	IRoleAwake<RoleTypes>,
+	IRoleInfoBlock,
 	IRoleVoteModifier,
 	IRoleResetMeeting
 {
@@ -328,9 +329,9 @@ public sealed class CEO : SingleRoleBase,
 		}
 	}
 
-	public override bool IsBlockShowMeetingRoleInfo()
+	public bool IsBlockShowMeetingRoleInfo()
 		=> this.status?.Reviver.IsReviving ?? false;
-	public override bool IsBlockShowPlayingRoleInfo()
+	public bool IsBlockShowPlayingRoleInfo()
 		=> this.status?.Reviver.IsReviving ?? false;
 
 

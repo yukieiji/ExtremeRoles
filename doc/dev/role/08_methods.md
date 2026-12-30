@@ -31,9 +31,8 @@
 - `targetRole`: 比較対象の役職。
 - **戻り値**: 同じチームであれば `true`。
 
-#### `bool IsAssignGhostRole`
-幽霊状態のプレイヤーにこの役職をアサイン可能かどうか。
-- **デフォルト**: `true`
+#### `bool IsAssignGhostRole` (`IRoleGhostRoleAssign`)
+幽霊状態のプレイヤーにこの役職をアサイン可能かどうかは [`IRoleGhostRoleAssign`](./07_interfaces.md) を実装して制御します（未実装時は `true`）。
 
 ---
 
@@ -87,9 +86,8 @@
 役職説明画面で表示される詳細な説明文を返します。
 - **用途**: 現在の残り回数やカウントなどを動的に表示したい場合にオーバーライドします。
 
-#### `bool IsBlockShowMeetingRoleInfo()` / `IsBlockShowPlayingRoleInfo()`
-死亡時に会議中やプレイ中に役職情報を表示するのを制限するかどうか。
-- **戻り値**: `true` で非表示。
+#### `bool IsBlockShowMeetingRoleInfo()` / `IsBlockShowPlayingRoleInfo()` (`IRoleInfoBlock`)
+死亡時に会議中やプレイ中に役職情報を表示するのを制限するかどうかは [`IRoleInfoBlock`](./07_interfaces.md) を実装して制御します（未実装時は `false`）。
 
 ---
 

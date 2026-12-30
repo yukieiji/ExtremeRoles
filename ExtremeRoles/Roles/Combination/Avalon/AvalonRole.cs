@@ -29,7 +29,7 @@ public sealed class AvalonRole : ConstCombinationRoleManagerBase
     }
 }
 
-public sealed class Assassin : MultiAssignRoleBase
+public sealed class Assassin : MultiAssignRoleBase, IRoleInfoBlock
 {
     public enum AssassinOption
     {
@@ -122,12 +122,12 @@ public sealed class Assassin : MultiAssignRoleBase
 		assassinMeetingTriggerOn(rolePlayer, killerPlayer);
 	}
 
-    public override bool IsBlockShowPlayingRoleInfo()
+    public bool IsBlockShowPlayingRoleInfo()
     {
         return this.status is not null && !this.status.IsFirstMeeting && !this.status.IsSeeRoleBeforeFirstMeeting;
     }
 
-    public override bool IsBlockShowMeetingRoleInfo()
+    public bool IsBlockShowMeetingRoleInfo()
     {
 		if (this.status is null)
 		{

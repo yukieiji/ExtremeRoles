@@ -198,7 +198,7 @@ public sealed class TaskMasterTests : IDisposable
 		// Arrange
 		TaskMaster role = createInitializedTaskMaster();
 		role.HasTask = true;
-		role.IsWin = true;
+		role.SetWin();
 		this.context.LocalPlayerMock.Setup(p => p.ClearTasks());
 
 		// Act
@@ -215,7 +215,7 @@ public sealed class TaskMasterTests : IDisposable
 		// Arrange
 		TaskMaster role = createInitializedTaskMaster();
 		role.HasTask = true;
-		role.IsWin = true;
+		role.SetWin();
 		this.context.LocalPlayerMock.Setup(p => p.ClearTasks());
 		var (killer, _) = RoleTestContext.CreatePlayerMock(2, "Killer", Vector3.zero, false, false);
 

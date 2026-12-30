@@ -17,7 +17,7 @@ namespace ExtremeRoles.Roles.Solo.Neutral.Tucker;
 
 #nullable enable
 
-public sealed class ChimeraRole : SingleRoleBase, IRoleUpdate, IRoleSpecialReset
+public sealed class ChimeraRole : SingleRoleBase, IRoleInfoBlock, IRoleUpdate, IRoleSpecialReset
 {
 	public sealed record Option(
 		KillOption KillOption,
@@ -159,9 +159,9 @@ public sealed class ChimeraRole : SingleRoleBase, IRoleUpdate, IRoleSpecialReset
 		}
 	}
 
-	public override bool IsBlockShowMeetingRoleInfo() => infoBlock();
+	public bool IsBlockShowMeetingRoleInfo() => infoBlock();
 
-	public override bool IsBlockShowPlayingRoleInfo() => infoBlock();
+	public bool IsBlockShowPlayingRoleInfo() => infoBlock();
 
 	public override string GetFullDescription()
 	{
