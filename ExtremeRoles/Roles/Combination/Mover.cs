@@ -37,6 +37,7 @@ public sealed class MoverStatus : IStatusModel, IUsableOverrideStatus
 public sealed class Mover :
     MultiAssignRoleBase,
     IRoleAutoBuildAbility,
+    IRoleName,
     IRoleSpecialReset
 {
     public enum MoverRpc : byte
@@ -45,7 +46,7 @@ public sealed class Mover :
         Reset,
     }
 
-    public override string RoleName =>
+    public string RoleName =>
         string.Concat(this.roleNamePrefix, this.Core.Name);
 
     public ExtremeAbilityButton? Button { get; set; }

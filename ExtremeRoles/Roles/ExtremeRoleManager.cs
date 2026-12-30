@@ -12,6 +12,7 @@ using ExtremeRoles.Module.GameResult;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.RoleAssign;
 using ExtremeRoles.Roles.API;
+using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.Combination;
 using ExtremeRoles.Roles.Combination.Guesser;
@@ -639,7 +640,7 @@ public static class ExtremeRoleManager
 		{
 			SetNewAnothorRole(playerId, new Solo.VanillaRoleWrapper(roleType));
 		}
-		Helper.Logging.Debug($"PlayerId:{playerId}   AssignTo:{addRole.RoleName}");
+		Helper.Logging.Debug($"PlayerId:{playerId}   AssignTo:{addRole.GetRoleName()}");
 	}
     public static void SetPlyerIdToSingleRoleId(
         int roleId, byte playerId, int controlId)
@@ -806,7 +807,7 @@ public static class ExtremeRoleManager
 				multiAssignAbilityRole.Button.HotKey = UnityEngine.KeyCode.C;
 			}
 		}
-		Helper.Logging.Debug($"PlayerId:{playerId}   AssignTo:{role.RoleName}");
+		Helper.Logging.Debug($"PlayerId:{playerId}   AssignTo:{role.GetRoleName()}");
 	}
 
 
@@ -842,7 +843,7 @@ public static class ExtremeRoleManager
 				multiAssignAbilityRole.Button.HotKey = UnityEngine.KeyCode.C;
 			}
         }
-        Helper.Logging.Debug($"PlayerId:{playerId}   AssignTo:{addRole.RoleName}");
+        Helper.Logging.Debug($"PlayerId:{playerId}   AssignTo:{addRole.GetRoleName()}");
     }
 
 // TryGet系列：ここでTrueの場合、取得した役職はNullではない！！！！

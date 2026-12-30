@@ -15,7 +15,6 @@ public abstract partial class SingleRoleBase : RoleOptionBase
     public virtual bool IsAssignGhostRole => true;
 
     public OptionTab Tab { get; } = OptionTab.GeneralTab;
-    public virtual string RoleName => this.Core.Name;
 
     public bool CanCallMeeting = true;
     public bool CanRepairSabotage = true;

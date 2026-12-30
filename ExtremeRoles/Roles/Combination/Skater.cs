@@ -38,6 +38,7 @@ public sealed class SkaterStatus(float canUseSpeed) : IStatusModel, IUsableOverr
 public sealed class Skater :
 	MultiAssignRoleBase,
 	IRoleAutoBuildAbility,
+	IRoleName,
 	IRoleSpecialSetUp,
 	IRoleSpecialReset
 {
@@ -51,7 +52,7 @@ public sealed class Skater :
 		CanUseSpeed
 	}
 
-    public override string RoleName =>
+    public string RoleName =>
         string.Concat(this.roleNamePrefix, this.Core.Name);
 
 

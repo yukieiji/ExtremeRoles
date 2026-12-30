@@ -3,6 +3,7 @@ using System.Text;
 
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
+using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.GameMode;
 
 using ExtremeRoles.Module.Interface;
@@ -118,7 +119,7 @@ public sealed class RoleSpawnDataManager : ISpawnDataManager
 			}
 
 			int weight = roleCate.GetValue<RoleCommonOption, int>(RoleCommonOption.AssignWeight);
-			log.LogInfo($"Add Single Role:{role.RoleName} - SpawnRate:{spawnRate} - RoleSetNum:{roleNum}");
+			log.LogInfo($"Add Single Role:{role.GetRoleName()} - SpawnRate:{spawnRate} - RoleSetNum:{roleNum}");
 
 			var team = role.Core.Team;
 			CurrentSingleRoleSpawnData[team].Add(

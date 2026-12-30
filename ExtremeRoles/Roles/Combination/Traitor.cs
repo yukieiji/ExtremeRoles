@@ -6,6 +6,7 @@ using ExtremeRoles.Module;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.API.Extension.Neutral;
+using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Performance;
 using ExtremeRoles.Module.Ability;
 using ExtremeRoles.Module.Ability.Behavior;
@@ -307,7 +308,7 @@ public sealed class Traitor : MultiAssignRoleBase, IRoleAutoBuildAbility, IRoleU
         this.crewRoleStr = this.AnotherRole.Core.Id.ToString();
         if (this.AnotherRole.Core.Id == ExtremeRoleId.VanillaRole)
         {
-            this.crewRoleStr = this.AnotherRole.RoleName;
+            this.crewRoleStr = this.AnotherRole.GetRoleName();
         }
         Logging.Debug($"Traitor Get Role:{this.crewRoleStr}");
 

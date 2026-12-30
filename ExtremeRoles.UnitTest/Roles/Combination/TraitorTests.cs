@@ -15,6 +15,7 @@ using ExtremeRoles.Performance;
 using ExtremeRoles.Resources;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
+using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.Combination;
 using ExtremeRoles.Roles.Solo;
@@ -455,7 +456,7 @@ public sealed class TraitorTests : IDisposable
 			.GetValue(role)!;
 
 		// Assert
-		Assert.Equal(vanilla.RoleName, crewStr);
+		Assert.Equal(vanilla.GetRoleName(), crewStr);
 		Assert.Null(role.AnotherRole);
 	}
 

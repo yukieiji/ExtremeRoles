@@ -9,6 +9,7 @@ using ExtremeRoles.Performance;
 using ExtremeRoles.Module.RoleAssign;
 using ExtremeRoles.Module.CustomOption.OLDS;
 using ExtremeRoles.Module.CustomOption.Interfaces;
+using ExtremeRoles.Roles.API.Extension.State;
 
 #nullable enable
 
@@ -151,7 +152,7 @@ public abstract class MultiAssignRoleBase : SingleRoleBase
 
         string baseRole = Design.ColoredString(
             this.Core.Color,
-            Tr.GetString(this.RoleName));
+            Tr.GetString(this.GetRoleName()));
 
         string anotherRole = this.AnotherRole.GetColoredRoleName(isTruthColor);
 

@@ -57,7 +57,7 @@ public static class DebugTool
             foreach (var (id, role) in dict)
             {
                 Logging.Debug(
-                    $"PlayerId:{id}    AssignedTo:{role.RoleName}   Team:{role.Core.Team}");
+                    $"PlayerId:{id}    AssignedTo:{role.GetRoleName()}   Team:{role.Core.Team}");
             }
         }
 

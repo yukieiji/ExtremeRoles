@@ -35,6 +35,7 @@ public sealed class GuesserManager : FlexibleCombinationRoleManagerBase
 
 public sealed class Guesser :
     MultiAssignRoleBase,
+    IRoleName,
     IRoleResetMeeting,
     IRoleMeetingButtonAbility,
     IRoleUpdate
@@ -72,7 +73,7 @@ public sealed class Guesser :
         EvilGuesserOnly,
     }
 
-    public override string RoleName =>
+    public string RoleName =>
         string.Concat(this.roleNamePrefix, this.Core.Name);
 
     private bool canGuessNoneRole;

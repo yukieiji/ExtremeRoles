@@ -16,6 +16,7 @@ using ExtremeRoles.Performance.Il2Cpp;
 using ExtremeRoles.Resources;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.API.Extension.Neutral;
+using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.API.Interface.Ability;
 using ExtremeRoles.Roles.API.Interface.Status;
@@ -1093,7 +1094,7 @@ public sealed class Vigilante : MultiAssignRoleBase, IRoleAutoBuildAbility, IRol
             string.Format("{0}: {1}",
                 Design.ColoredString(
 					this.Core.Color,
-					Tr.GetString(RoleName)),
+					Tr.GetString(this.GetRoleName())),
                 Tr.GetString(
                     $"{this.Core.Id}{this.Condition}ShortDescription")));
 

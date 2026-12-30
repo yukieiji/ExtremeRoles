@@ -52,10 +52,6 @@
 
 ## ビジュアル・情報表示
 
-#### `string RoleName`
-役職の表示名を返します。
-- **用途**: 翻訳キーを指定することが一般的です。
-
 #### `Color GetNameColor(bool isTruthColor = false)`
 プレイヤー名の色を取得します。
 - `isTruthColor`: この役職のプレイヤー等が死亡時等に`true`になります。覚醒役職等で色を隠したい時に`override`して分岐を実装します
