@@ -170,6 +170,103 @@ public sealed class JoseRoleTests : IDisposable
 		Assert.True(assassin.CanHasAnotherRole);
 	}
 
+	[Fact]
+	public void TryGetSettings_AwakenedShooterPromotedToJoseAndShoots_ClearsFlagsAndPreservesKillCoolOffset()
+	{
+		// Arrange
+		createInitializedFemme(1);
+		Shooter shooter = new();
+		shooter.CreateRoleAllOption();
+		this.context.SetOptionSelection(shooter.Loader, Shooter.ShooterOption.IsInitAwake, 1);
+		this.context.SetOptionSelection(shooter.Loader, Shooter.ShooterOption.NoneAwakeWhenShoot, 1);
+		shooter.Initialize();
+		shooter.HasOtherVision = true;
+		shooter.Vision = 2.5f;
+		shooter.HasOtherKillCool = true;
+		shooter.KillCoolTime = 20.0f;
+		shooter.HasOtherKillRange = true;
+		shooter.KillRange = 2;
+		ExtremeRoleManager.GameRole[2] = shooter;
+		setupTargetPlayer(2, RoleTypes.Impostor);
+		FemmeFataleJosePromotionHandler.TargetToJose(1, 2);
+		SingleRoleBase promotedRole = ExtremeRoleManager.GameRole[2];
+
+		// Act
+		shooter.Shoot();
+		bool hasOtherVision = promotedRole.TryGetVisionMod(out _, out _);
+		bool hasOtherKillCool = promotedRole.TryGetKillCool(out float effectiveKillCool);
+		bool hasOtherKillRange = promotedRole.TryGetKillRange(out _);
+
+		// Assert
+		Assert.IsType<JoseRole>(promotedRole);
+		Assert.False(hasOtherVision);
+		Assert.False(hasOtherKillCool);
+		Assert.False(hasOtherKillRange);
+		Assert.Equal(25.0f, effectiveKillCool, 2);
+	}
+
+	[Fact]
+	public void TryGetKillCool_BountyHunterPromotedToJoseAndKillsNonTarget_ReflectsUpdatedKillCoolAndOffset()
+	{
+		// Arrange
+		createInitializedFemme(1);
+		BountyHunter bountyHunter = new();
+		bountyHunter.CreateRoleAllOption();
+		bountyHunter.Initialize();
+		bountyHunter.HasOtherKillCool = true;
+		bountyHunter.KillCoolTime = 20.0f;
+		ExtremeRoleManager.GameRole[2] = bountyHunter;
+		PlayerControl rolePlayer = setupTargetPlayer(2, RoleTypes.Impostor);
+		var (nonTargetMock, _) = RoleTestContext.CreatePlayerMock(3, "P3", Vector3.zero, false, false);
+		FemmeFataleJosePromotionHandler.TargetToJose(1, 2);
+		SingleRoleBase promotedRole = ExtremeRoleManager.GameRole[2];
+
+		// Act
+		bountyHunter.TryRolePlayerKillTo(rolePlayer, nonTargetMock.Object);
+		RoleState.AddKillCoolOffset(3.0f);
+		bool hasOtherKillCool = promotedRole.TryGetKillCool(out float effectiveKillCool);
+
+		// Assert
+		Assert.IsType<JoseRole>(promotedRole);
+		Assert.True(hasOtherKillCool);
+		Assert.Equal(48.0f, effectiveKillCool, 2);
+	}
+
+	[Fact]
+	public void TryGetSettings_MultiAssignImpostorModifiedAfterJosePromotion_ReflectsUpdatedSettings()
+	{
+		// Arrange
+		createInitializedFemme(1);
+		Assassin assassin = new();
+		assassin.HasOtherVision = true;
+		assassin.Vision = 2.0f;
+		assassin.IsApplyEnvironmentVision = false;
+		assassin.HasOtherKillCool = true;
+		assassin.KillCoolTime = 20.0f;
+		assassin.HasOtherKillRange = true;
+		assassin.KillRange = 0;
+		assassin.CanHasAnotherRole = true;
+		assassin.SetAnotherRole(new SpecialImpostor());
+		ExtremeRoleManager.GameRole[2] = assassin;
+		setupTargetPlayer(2, RoleTypes.Impostor);
+		FemmeFataleJosePromotionHandler.TargetToJose(1, 2);
+
+		// Act
+		assassin.KillCoolTime = 40.0f;
+		assassin.HasOtherVision = false;
+		assassin.HasOtherKillRange = false;
+		RoleState.AddKillCoolOffset(2.5f);
+		bool hasOtherKillCool = assassin.TryGetKillCool(out float effectiveKillCool);
+		bool hasOtherVision = assassin.TryGetVisionMod(out _, out _);
+		bool hasOtherKillRange = assassin.TryGetKillRange(out _);
+
+		// Assert
+		Assert.True(hasOtherKillCool);
+		Assert.Equal(42.5f, effectiveKillCool, 2);
+		Assert.False(hasOtherVision);
+		Assert.False(hasOtherKillRange);
+	}
+
 	private static FemmeFataleRole createInitializedFemme(byte femmePlayerId)
 	{
 		FemmeFataleRole femme = new();
@@ -179,7 +276,7 @@ public sealed class JoseRoleTests : IDisposable
 		return femme;
 	}
 
-	private void setupTargetPlayer(byte playerId, RoleTypes vanillaRoleType)
+	private PlayerControl setupTargetPlayer(byte playerId, RoleTypes vanillaRoleType)
 	{
 		var (mockControl, mockInfo) = RoleTestContext.CreatePlayerMock(
 			playerId, $"P{playerId}", Vector3.zero, false, false);
@@ -191,5 +288,6 @@ public sealed class JoseRoleTests : IDisposable
 		this.context.SetupGameData(this.context.LocalPlayerInfoMock.Object, mockInfo.Object);
 		this.context.SetAllPlayerControls(this.context.LocalPlayerMock.Object, mockControl.Object);
 		PlayerCache.AddPlayerControl(mockControl.Object);
+		return mockControl.Object;
 	}
 }

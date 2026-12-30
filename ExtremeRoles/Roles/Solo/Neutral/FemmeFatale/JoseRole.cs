@@ -37,15 +37,6 @@ public sealed class JoseRole :
 		this.Loader = femmeFatale.Loader;
 		this.statusModel = new JoseStatusModel(josePlayerId, femmeFatalePlayerId, femmeFatale);
 		SetControlId(femmeFatale.GameControlId);
-
-		this.HasOtherVision = baseRole.HasOtherVision;
-		this.Vision = baseRole.Vision;
-		this.IsApplyEnvironmentVision = baseRole.IsApplyEnvironmentVision;
-
-		this.HasOtherKillCool = baseRole.HasOtherKillCool;
-		this.KillCoolTime = baseRole.KillCoolTime;
-		this.HasOtherKillRange = baseRole.HasOtherKillRange;
-		this.KillRange = baseRole.KillRange;
 	}
 
 	public void HookMurderPlayer(
