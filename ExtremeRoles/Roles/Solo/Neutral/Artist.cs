@@ -20,8 +20,16 @@ public sealed class Artist :
 	SingleRoleBase,
 	IRoleAutoBuildAbility,
 	IRoleUpdate,
-	IRoleSpecialReset
+	IRoleSpecialReset,
+	IRoleWinState
 {
+	public bool IsWin { get; private set; } = false;
+
+	public void SetWin()
+	{
+		this.IsWin = true;
+	}
+
     public enum ArtistOption
 	{
 		CanUseVent,

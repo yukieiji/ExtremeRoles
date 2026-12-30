@@ -14,9 +14,9 @@ using ExtremeRoles.Module.CustomOption.Factory;
 
 namespace ExtremeRoles.Roles.Solo.Crewmate;
 
-public sealed class Survivor : SingleRoleBase, IRoleAwake<RoleTypes>, IRoleWinPlayerModifier
+public sealed class Survivor : SingleRoleBase, IRoleAwake<RoleTypes>, IRoleGhostRoleAssign, IRoleWinPlayerModifier
 {
-    public override bool IsAssignGhostRole
+    public bool IsAssignGhostRole
     {
         get => this.isDeadWin || this.isNoWinSurvivorAssignGhostRole;
     }

@@ -5,6 +5,7 @@ using ExtremeRoles.Helper;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
+using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Roles.API.Interface.Visual;
 using System.Text;
 using TMPro;
@@ -173,8 +174,6 @@ public sealed class OtherPlayerMeetingVisualUpdateEvent(
 			multiRole.AnotherRole != null)
 		{
 			blockCondition = blockCondition || isBlockCondition(status.Local, multiRole.AnotherRole);
-			meetingInfoBlock =
-				meetingInfoBlock || multiRole.AnotherRole.IsBlockShowMeetingRoleInfo();
 		}
 
 		setPlayerNameTag(status.Name, role, targetRole);

@@ -108,8 +108,16 @@ public sealed class DeepOne :
 	SingleRoleBase,
 	IRoleAutoBuildAbility,
 	IRoleVoteModifier,
-	IRoleSpecialReset
+	IRoleSpecialReset,
+	IRoleWinState
 {
+	public bool IsWin { get; private set; } = false;
+
+	public void SetWin()
+	{
+		this.IsWin = true;
+	}
+
 	public enum DeepOneOption
 	{
 		RequiredClicks,

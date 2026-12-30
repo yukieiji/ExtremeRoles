@@ -50,7 +50,6 @@ public sealed class HereticTests : IDisposable
 	{
 		// Arrange
 		Heretic role = createInitializedHeretic(Heretic.KillMode.AbilityOnTaskPhase, false, false);
-		role.IsWin = false;
 		var (p2, _) = RoleTestContext.CreatePlayerMock(2, "Target", Vector3.zero, false, false);
 		attachDummyPhysics(p2);
 		attachDummyPhysics(this.context.LocalPlayerMock);

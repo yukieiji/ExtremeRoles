@@ -21,10 +21,12 @@ namespace ExtremeRoles.Roles.Solo.Crewmate;
 public sealed class Resurrecter :
     SingleRoleBase,
     IRoleAwake<RoleTypes>,
+    IRoleGhostRoleAssign,
+    IRoleInfoBlock,
     IRoleResetMeeting,
     IRoleOnRevive
 {
-    public override bool IsAssignGhostRole
+    public bool IsAssignGhostRole
     {
         get => false;
     }
@@ -333,9 +335,9 @@ public sealed class Resurrecter :
         }
     }
 
-    public override bool IsBlockShowMeetingRoleInfo() => this.infoBlock();
+    public bool IsBlockShowMeetingRoleInfo() => this.infoBlock();
 
-    public override bool IsBlockShowPlayingRoleInfo() => this.infoBlock();
+    public bool IsBlockShowPlayingRoleInfo() => this.infoBlock();
 
 
     protected override void CreateSpecificOption(

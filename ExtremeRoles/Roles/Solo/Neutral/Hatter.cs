@@ -27,8 +27,15 @@ public sealed class HatterStatusModel : IStatusModel, IDeadBodyReportOverrideSta
 	public bool CanReport => false;
 }
 
-public sealed class Hatter : SingleRoleBase, IRoleAutoBuildAbility, IRoleUpdate
+public sealed class Hatter : SingleRoleBase, IRoleAutoBuildAbility, IRoleUpdate, IRoleWinState
 {
+	public bool IsWin { get; private set; } = false;
+
+	public void SetWin()
+	{
+		this.IsWin = true;
+	}
+
 	public override IStatusModel? Status { get; } = new HatterStatusModel();
 
 	public enum HatterOption

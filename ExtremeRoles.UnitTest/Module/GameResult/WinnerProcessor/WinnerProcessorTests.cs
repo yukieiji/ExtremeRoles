@@ -3,6 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using BepInEx.Configuration;
+using Moq;
+using UnityEngine;
+using Xunit;
+
+using ExtremeRoles.GameMode;
+using ExtremeRoles.GameMode.Option.ShipGlobal;
 using ExtremeRoles.GhostRoles.API.Interface;
 using ExtremeRoles.Module.CustomOption.Factory;
 using ExtremeRoles.Module.ExtremeShipStatus;
@@ -11,9 +17,9 @@ using ExtremeRoles.Module.GameResult.WinnerProcessor;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.API.Interface;
-using Moq;
-using UnityEngine;
-using Xunit;
+using ExtremeRoles.Roles.Solo.Neutral;
+
+using Il2CppPlayerList = Il2CppSystem.Collections.Generic.List<NetworkedPlayerInfo>;
 
 namespace ExtremeRoles.UnitTest.Module.GameResult.WinnerProcessor;
 
@@ -196,22 +202,138 @@ public class WinnerProcessorTests
         Assert.NotEmpty(final);
     }
 
-    [Fact]
-    public void AddNeutralWinnerProcessor_Process_RunsWithoutException()
+    private static List<CachedPlayerData> getFinalWinners(WinnerContainer container)
     {
+        var finalField = typeof(WinnerContainer).GetField("finalWinPlayer", BindingFlags.NonPublic | BindingFlags.Instance);
+        return (List<CachedPlayerData>)finalField!.GetValue(container)!;
+    }
+
+    private static void setupAllPlayers(params NetworkedPlayerInfo[] players)
+    {
+        var mockGameData = MockSetupHelper.SetupGameDataMock();
+        var mockList = new Mock<Il2CppPlayerList>(IntPtr.Zero);
+        mockList.SetupGet(l => l.Count).Returns(players.Length);
+        mockList.Setup(l => l[It.IsAny<int>()]).Returns((int i) => players[i]);
+        mockGameData.SetupGet(g => g.AllPlayers).Returns(mockList.Object);
+    }
+
+    private static IShipGlobalOption setDisableNeutralSpecialForceEnd(bool enabled)
+    {
+        PropertyInfo shipOptionProp = typeof(ExtremeGameModeManager).GetProperty(
+            nameof(ExtremeGameModeManager.ShipOption),
+            BindingFlags.Public | BindingFlags.Instance)!;
+        IShipGlobalOption previous = ExtremeGameModeManager.Instance.ShipOption;
+        var mockShipOption = new Mock<IShipGlobalOption>();
+        mockShipOption.SetupGet(o => o.DisableNeutralSpecialForceEnd).Returns(enabled);
+        mockShipOption.SetupGet(o => o.IsSameNeutralSameWin).Returns(false);
+        shipOptionProp.SetValue(ExtremeGameModeManager.Instance, mockShipOption.Object);
+        return previous;
+    }
+
+    private static void restoreShipOption(IShipGlobalOption previous)
+    {
+        PropertyInfo shipOptionProp = typeof(ExtremeGameModeManager).GetProperty(
+            nameof(ExtremeGameModeManager.ShipOption),
+            BindingFlags.Public | BindingFlags.Instance)!;
+        shipOptionProp.SetValue(ExtremeGameModeManager.Instance, previous);
+    }
+
+    [Fact]
+    public void AddNeutralWinnerProcessor_Process_WhenNeutralRoleImplementsIRoleWinStateAndIsWin_AddsWinner()
+    {
+        // Arrange
         var container = new WinnerContainer();
-        var player = CreateMockPlayerInfo(1);
+        var player = CreateMockPlayerInfo(1, "Winner");
         AddMockPlayerToPool(container, player);
+        setupAllPlayers(player);
 
-        var role = CreateMockRole(ExtremeRoleId.Jester);
-        role.IsWin = true;
+        var role = new Jester();
+        role.SetWin();
+        ExtremeRoleManager.GameRole.Clear();
+        ExtremeRoleManager.GameRole[1] = role;
 
-        var neutralInfo = new NeutralRoleInfo(player, role);
-        var state = new WinnerState([neutralInfo], [], []);
+        IShipGlobalOption previous = setDisableNeutralSpecialForceEnd(true);
+        try
+        {
+            var processor = new AddNeutralWinnerProcessor();
+            var state = new WinnerState([], [], []);
 
-        var processor = new AddNeutralWinnerProcessor();
-        processor.Process(container, state);
+            // Act
+            processor.Process(container, state);
 
-        Assert.NotNull(processor);
+            // Assert
+            List<CachedPlayerData> final = getFinalWinners(container);
+            Assert.Single(final);
+            Assert.Equal("Winner1", final[0].PlayerName);
+        }
+        finally
+        {
+            restoreShipOption(previous);
+            ExtremeRoleManager.GameRole.Clear();
+        }
+    }
+
+    [Fact]
+    public void AddNeutralWinnerProcessor_Process_WhenNeutralRoleWinStateFalse_DoesNotAddWinner()
+    {
+        // Arrange
+        var container = new WinnerContainer();
+        var player = CreateMockPlayerInfo(1, "Loser");
+        AddMockPlayerToPool(container, player);
+        setupAllPlayers(player);
+
+        ExtremeRoleManager.GameRole.Clear();
+        ExtremeRoleManager.GameRole[1] = new Jester();
+
+        IShipGlobalOption previous = setDisableNeutralSpecialForceEnd(true);
+        try
+        {
+            var processor = new AddNeutralWinnerProcessor();
+            var state = new WinnerState([], [], []);
+
+            // Act
+            processor.Process(container, state);
+
+            // Assert
+            List<CachedPlayerData> final = getFinalWinners(container);
+            Assert.Empty(final);
+        }
+        finally
+        {
+            restoreShipOption(previous);
+            ExtremeRoleManager.GameRole.Clear();
+        }
+    }
+
+    [Fact]
+    public void AddNeutralWinnerProcessor_Process_WhenNeutralRoleWithoutWinStateInterface_DoesNotAddWinner()
+    {
+        // Arrange
+        var container = new WinnerContainer();
+        var player = CreateMockPlayerInfo(1, "Heretic");
+        AddMockPlayerToPool(container, player);
+        setupAllPlayers(player);
+
+        ExtremeRoleManager.GameRole.Clear();
+        ExtremeRoleManager.GameRole[1] = new Heretic();
+
+        IShipGlobalOption previous = setDisableNeutralSpecialForceEnd(true);
+        try
+        {
+            var processor = new AddNeutralWinnerProcessor();
+            var state = new WinnerState([], [], []);
+
+            // Act
+            processor.Process(container, state);
+
+            // Assert
+            List<CachedPlayerData> final = getFinalWinners(container);
+            Assert.Empty(final);
+        }
+        finally
+        {
+            restoreShipOption(previous);
+            ExtremeRoleManager.GameRole.Clear();
+        }
     }
 }

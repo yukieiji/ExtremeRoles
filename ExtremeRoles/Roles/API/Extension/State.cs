@@ -1,6 +1,9 @@
-using AmongUs.GameOptions;
-using ExtremeRoles.Roles.Solo;
 using System.Runtime.CompilerServices;
+
+using AmongUs.GameOptions;
+
+using ExtremeRoles.Roles.API.Interface;
+using ExtremeRoles.Roles.Solo;
 
 namespace ExtremeRoles.Roles.API.Extension.State;
 
@@ -208,16 +211,71 @@ public static class RoleState
 
     public static bool IsAssignGhostRole(this SingleRoleBase role)
     {
-        bool isAssignGhostRole = role.IsAssignGhostRole;
+        bool canAssign = isAssignGhostRole(role);
 
         if (isNotMultiAssign(role, out MultiAssignRoleBase multiAssignRole))
         {
-            return isAssignGhostRole;
+            return canAssign;
         }
         else
         {
-            return isAssignGhostRole && multiAssignRole.AnotherRole.IsAssignGhostRole;
+            return canAssign && isAssignGhostRole(multiAssignRole.AnotherRole);
         }
+    }
+
+    public static bool IsBlockShowMeetingRoleInfo(this SingleRoleBase role)
+    {
+        bool isBlocked = isBlockShowMeetingRoleInfo(role);
+
+        if (isNotMultiAssign(role, out MultiAssignRoleBase multiAssignRole))
+        {
+            return isBlocked;
+        }
+        else
+        {
+            return isBlocked || isBlockShowMeetingRoleInfo(multiAssignRole.AnotherRole);
+        }
+    }
+
+    public static bool IsBlockShowPlayingRoleInfo(this SingleRoleBase role)
+    {
+        bool isBlocked = isBlockShowPlayingRoleInfo(role);
+
+        if (isNotMultiAssign(role, out MultiAssignRoleBase multiAssignRole))
+        {
+            return isBlocked;
+        }
+        else
+        {
+            return isBlocked || isBlockShowPlayingRoleInfo(multiAssignRole.AnotherRole);
+        }
+    }
+
+    private static bool isAssignGhostRole(SingleRoleBase role)
+    {
+        if (role is IRoleGhostRoleAssign ghostRoleAssign)
+        {
+            return ghostRoleAssign.IsAssignGhostRole;
+        }
+        return true;
+    }
+
+    private static bool isBlockShowMeetingRoleInfo(SingleRoleBase role)
+    {
+        if (role is IRoleInfoBlock infoBlock)
+        {
+            return infoBlock.IsBlockShowMeetingRoleInfo();
+        }
+        return false;
+    }
+
+    private static bool isBlockShowPlayingRoleInfo(SingleRoleBase role)
+    {
+        if (role is IRoleInfoBlock infoBlock)
+        {
+            return infoBlock.IsBlockShowPlayingRoleInfo();
+        }
+        return false;
     }
 
     public static bool IsContainVanillaRole(this SingleRoleBase role)

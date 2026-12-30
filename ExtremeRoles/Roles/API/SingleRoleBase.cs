@@ -12,8 +12,6 @@ namespace ExtremeRoles.Roles.API;
 
 public abstract partial class SingleRoleBase : RoleOptionBase
 {
-    public virtual bool IsAssignGhostRole => true;
-
     public OptionTab Tab { get; } = OptionTab.GeneralTab;
     public virtual string RoleName => this.Core.Name;
 
@@ -31,7 +29,6 @@ public abstract partial class SingleRoleBase : RoleOptionBase
     public bool HasOtherKillCool = false;
     public bool HasOtherKillRange = false;
     public bool IsApplyEnvironmentVision = true;
-	public bool IsWin = false;
 
     public float Vision = 0f;
     public float KillCoolTime = 0f;

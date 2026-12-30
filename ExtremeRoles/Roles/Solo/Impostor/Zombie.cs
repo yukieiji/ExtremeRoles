@@ -30,10 +30,12 @@ public sealed class Zombie :
     SingleRoleBase,
     IRoleAutoBuildAbility,
     IRoleAwake<RoleTypes>,
+    IRoleGhostRoleAssign,
+    IRoleInfoBlock,
     IRoleOnRevive,
 	ITryKillTo
 {
-    public override bool IsAssignGhostRole
+    public bool IsAssignGhostRole
     {
         get => false;
     }
@@ -393,9 +395,9 @@ public sealed class Zombie :
         }
     }
 
-    public override bool IsBlockShowMeetingRoleInfo() => this.infoBlock();
+    public bool IsBlockShowMeetingRoleInfo() => this.infoBlock();
 
-    public override bool IsBlockShowPlayingRoleInfo() => this.infoBlock();
+    public bool IsBlockShowPlayingRoleInfo() => this.infoBlock();
 
     protected override void CreateSpecificOption(
         AutoParentSetOptionCategoryFactory factory)

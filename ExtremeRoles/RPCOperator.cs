@@ -465,10 +465,21 @@ public static class RPCOperator
 
     public static void SetRoleWin(byte winPlayerId)
     {
-		if (Roles.ExtremeRoleManager.TryGetRole(winPlayerId, out var role))
-		{
-			role.IsWin = true;
-		}
+        if (!Roles.ExtremeRoleManager.TryGetRole(winPlayerId, out var role))
+        {
+            return;
+        }
+
+        if (role is Roles.API.Interface.IRoleWinState winState)
+        {
+            winState.SetWin();
+        }
+
+        if (role is Roles.API.MultiAssignRoleBase multiRole &&
+            multiRole.AnotherRole is Roles.API.Interface.IRoleWinState anotherWinState)
+        {
+            anotherWinState.SetWin();
+        }
     }
     public static void ShareMapId(byte mapId)
     {

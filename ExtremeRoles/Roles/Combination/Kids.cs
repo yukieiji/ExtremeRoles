@@ -63,7 +63,7 @@ public sealed class Kids : GhostAndAliveCombinationRoleManagerBase
     }
 }
 
-public sealed class Delinquent : MultiAssignRoleBase, IRoleAutoBuildAbility
+public sealed class Delinquent : MultiAssignRoleBase, IRoleAutoBuildAbility, IRoleGhostRoleAssign
 {
 	public enum AbilityType : byte
 	{
@@ -71,7 +71,7 @@ public sealed class Delinquent : MultiAssignRoleBase, IRoleAutoBuildAbility
 		SelfBomb,
 	}
 
-	public override bool IsAssignGhostRole => this.canAssignWisp;
+	public bool IsAssignGhostRole => this.canAssignWisp;
 
     public sealed class DelinquentAbilityBehavior : BehaviorBase
     {

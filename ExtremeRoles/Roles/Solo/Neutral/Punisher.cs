@@ -16,8 +16,15 @@ using ExtremeRoles.Roles.API.Interface;
 
 namespace ExtremeRoles.Roles.Solo.Neutral;
 
-public sealed class Punisher : SingleRoleBase, IRoleUpdate, IRolePerformKillHook, ITryKillTo
+public sealed class Punisher : SingleRoleBase, IRoleUpdate, IRolePerformKillHook, ITryKillTo, IRoleWinState
 {
+	public bool IsWin { get; private set; } = false;
+
+	public void SetWin()
+	{
+		this.IsWin = true;
+	}
+
 	public enum Option
 	{
 		CanUseVent,

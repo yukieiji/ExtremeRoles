@@ -8,6 +8,7 @@ using ExtremeRoles.GhostRoles.API;
 using ExtremeRoles.Helper;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
+using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Roles.API.Interface.Visual;
 
 using CommomSystem = ExtremeRoles.Roles.API.Systems.Common;
@@ -42,8 +43,6 @@ public sealed class OtherPlayerVisualUpdater(
 				multiRole.AnotherRole != null)
 			{
 				this.IsBlockShowName = this.IsBlockShowName || isBlockCondition(multiRole.AnotherRole);
-				this.IsBlockShowPlayerInfo =
-				   this.IsBlockShowPlayerInfo || multiRole.AnotherRole.IsBlockShowPlayingRoleInfo();
 			}
 		}
 

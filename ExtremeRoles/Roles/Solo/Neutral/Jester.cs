@@ -12,8 +12,15 @@ using ExtremeRoles.Patches.Button;
 
 namespace ExtremeRoles.Roles.Solo.Neutral;
 
-public sealed class Jester : SingleRoleBase, IRoleAutoBuildAbility
+public sealed class Jester : SingleRoleBase, IRoleAutoBuildAbility, IRoleWinState
 {
+    public bool IsWin { get; private set; } = false;
+
+    public void SetWin()
+    {
+        this.IsWin = true;
+    }
+
     public enum JesterOption
     {
         UseSabotage,

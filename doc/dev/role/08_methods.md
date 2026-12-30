@@ -31,10 +31,6 @@
 - `targetRole`: 比較対象の役職。
 - **戻り値**: 同じチームであれば `true`。
 
-#### `bool IsAssignGhostRole`
-幽霊状態のプレイヤーにこの役職をアサイン可能かどうか。
-- **デフォルト**: `true`
-
 ---
 
 ## アクション・イベント
@@ -86,10 +82,6 @@
 #### `string GetFullDescription()`
 役職説明画面で表示される詳細な説明文を返します。
 - **用途**: 現在の残り回数やカウントなどを動的に表示したい場合にオーバーライドします。
-
-#### `bool IsBlockShowMeetingRoleInfo()` / `IsBlockShowPlayingRoleInfo()`
-死亡時に会議中やプレイ中に役職情報を表示するのを制限するかどうか。
-- **戻り値**: `true` で非表示。
 
 ---
 

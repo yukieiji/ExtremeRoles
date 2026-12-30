@@ -22,8 +22,15 @@ using ExtremeRoles.Module.CustomOption.Factory;
 
 namespace ExtremeRoles.Roles.Solo.Neutral;
 
-public sealed class Eater : SingleRoleBase, IRoleAutoBuildAbility, IRoleMurderPlayerHook, IRoleUpdate
+public sealed class Eater : SingleRoleBase, IRoleAutoBuildAbility, IRoleMurderPlayerHook, IRoleUpdate, IRoleWinState
 {
+    public bool IsWin { get; private set; } = false;
+
+    public void SetWin()
+    {
+        this.IsWin = true;
+    }
+
     public enum EaterOption
     {
         CanUseVent,

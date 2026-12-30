@@ -56,16 +56,94 @@ public sealed class NeutralSpecialWinCheckerTests
     [Fact]
     public void TryCheckGameEnd_NeutralRoleIsWin_ReturnsTrueWithRoleReason()
     {
+        // Arrange
         ExtremeRoleManager.GameRole.Clear();
         Jester jester = new Jester();
-        jester.IsWin = true;
+        jester.SetWin();
 
         ExtremeRoleManager.GameRole[1] = jester;
 
         NeutralSpecialWinChecker checker = new NeutralSpecialWinChecker();
 
+        // Act
         bool result = checker.TryCheckGameEnd(out GameOverReason reason);
 
+        // Assert
+        Assert.True(result);
+        Assert.Equal((GameOverReason)RoleGameOverReason.JesterMeetingFavorite, reason);
+    }
+
+    [Fact]
+    public void TryCheckGameEnd_NeutralRoleWinStateFalse_ReturnsFalse()
+    {
+        // Arrange
+        ExtremeRoleManager.GameRole.Clear();
+        Jester jester = new Jester();
+        ExtremeRoleManager.GameRole[1] = jester;
+
+        NeutralSpecialWinChecker checker = new NeutralSpecialWinChecker();
+
+        // Act
+        bool result = checker.TryCheckGameEnd(out GameOverReason reason);
+
+        // Assert
+        Assert.False(result);
+        Assert.Equal((GameOverReason)RoleGameOverReason.UnKnown, reason);
+    }
+
+    [Fact]
+    public void TryCheckGameEnd_NeutralRoleWithoutWinStateInterface_ReturnsFalse()
+    {
+        // Arrange
+        ExtremeRoleManager.GameRole.Clear();
+        ExtremeRoleManager.GameRole[1] = new Heretic();
+
+        NeutralSpecialWinChecker checker = new NeutralSpecialWinChecker();
+
+        // Act
+        bool result = checker.TryCheckGameEnd(out GameOverReason reason);
+
+        // Assert
+        Assert.False(result);
+        Assert.Equal((GameOverReason)RoleGameOverReason.UnKnown, reason);
+    }
+
+    private sealed class DummyMultiRole : ExtremeRoles.Roles.API.MultiAssignRoleBase
+    {
+        public DummyMultiRole()
+            : base(new ExtremeRoles.Roles.API.RoleArgs(
+                new ExtremeRoles.Roles.API.RoleCore(ExtremeRoleId.Lover, ExtremeRoles.Roles.API.ExtremeRoleType.Crewmate, UnityEngine.Color.white),
+                ExtremeRoles.Roles.API.RoleProp.None))
+        {
+            this.CanHasAnotherRole = true;
+        }
+
+        protected override void CreateSpecificOption(ExtremeRoles.Module.CustomOption.Factory.AutoParentSetOptionCategoryFactory factory)
+        {
+        }
+
+        protected override void RoleSpecificInit()
+        {
+        }
+    }
+
+    [Fact]
+    public void TryCheckGameEnd_MultiAssignAnotherRoleIsWin_ReturnsTrueWithAnotherRoleReason()
+    {
+        // Arrange
+        ExtremeRoleManager.GameRole.Clear();
+        Jester jester = new Jester();
+        jester.SetWin();
+        DummyMultiRole multiRole = new DummyMultiRole();
+        multiRole.SetAnotherRole(jester);
+        ExtremeRoleManager.GameRole[1] = multiRole;
+
+        NeutralSpecialWinChecker checker = new NeutralSpecialWinChecker();
+
+        // Act
+        bool result = checker.TryCheckGameEnd(out GameOverReason reason);
+
+        // Assert
         Assert.True(result);
         Assert.Equal((GameOverReason)RoleGameOverReason.JesterMeetingFavorite, reason);
     }
