@@ -1,18 +1,20 @@
 using System;
 
-using HarmonyLib;
 using AmongUs.GameOptions;
+using HarmonyLib;
+using Microsoft.Extensions.DependencyInjection;
 using UnityEngine;
 
-using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Core.Abstract;
-using Microsoft.Extensions.DependencyInjection;
-
-namespace ExtremeRoles.Patches.Player;
+using ExtremeRoles.Roles.API.Extension.State;
 
 #nullable enable
 
-public class PlayerControlShapeshiftPatchBody(IGameProgress progress, IGameRuntime runtime)
+namespace ExtremeRoles.Patches.Player;
+
+public sealed class PlayerControlShapeshiftPatchBody(
+	IGameProgress progress,
+	IGameRuntime runtime)
 {
 	private readonly IGameProgress _progress = progress;
 	private readonly IGameRuntime _runtime = runtime;
@@ -156,17 +158,22 @@ public class PlayerControlShapeshiftPatchBody(IGameProgress progress, IGameRunti
 [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.Shapeshift))]
 public static class PlayerControlShapeshiftPatch
 {
-	private static PlayerControlShapeshiftPatchBody? _body;
+	private static PlayerControlShapeshiftPatchBody? body;
+
+	private static PlayerControlShapeshiftPatchBody getBody()
+	{
+		if (body is null)
+		{
+			body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<PlayerControlShapeshiftPatchBody>();
+		}
+		return body;
+	}
 
 	public static bool Prefix(
 		PlayerControl __instance,
 		[HarmonyArgument(0)] PlayerControl targetPlayer,
 		[HarmonyArgument(1)] bool animate)
 	{
-		if (_body is null)
-		{
-			_body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<PlayerControlShapeshiftPatchBody>();
-		}
-		return _body.Prefix(__instance, targetPlayer, animate);
+		return getBody().Prefix(__instance, targetPlayer, animate);
 	}
 }

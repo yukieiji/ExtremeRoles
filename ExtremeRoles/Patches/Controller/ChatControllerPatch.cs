@@ -1,4 +1,11 @@
+using System;
+using System.Diagnostics.CodeAnalysis;
+
 using AmongUs.Data;
+using HarmonyLib;
+using Microsoft.Extensions.DependencyInjection;
+using UnityEngine;
+
 using ExtremeRoles.Core.Abstract;
 using ExtremeRoles.Extension.Player;
 using ExtremeRoles.GameMode;
@@ -8,14 +15,6 @@ using ExtremeRoles.Module.SystemType.OnemanMeetingSystem;
 using ExtremeRoles.Module.SystemType.Roles;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
-using HarmonyLib;
-using Microsoft.Extensions.DependencyInjection;
-using System;
-using System.Diagnostics.CodeAnalysis;
-using UnityEngine;
-using UnityEngine.UIElements;
-
-
 
 #nullable enable
 
@@ -42,7 +41,10 @@ public record PlayerDataContext(PlayerControl Control, SingleRoleBase Role)
 	}
 }
 
-public class ChatControllerAddChatPatchBody(IModLogger logger, IGameProgress progress, IGameRuntime runtime)
+public sealed class ChatControllerAddChatPatchBody(
+	IModLogger logger,
+	IGameProgress progress,
+	IGameRuntime runtime)
 {
 	private readonly IGameProgress _progress = progress;
 	private readonly IGameRuntime _runtime = runtime;
@@ -75,7 +77,6 @@ public class ChatControllerAddChatPatchBody(IModLogger logger, IGameProgress pro
 
 		bool isOneMan = OnemanMeetingSystemManager.TryGetActiveSystem(out var system);
 		bool isMonikaOn = MonikaTrashSystem.TryGet(out var monikaSystem);
-		bool isBlackmailerOn = BlackmailerSystem.TryGet(out var blackmailerSystem);
 
 		if ((
 				!isOneMan && (source.IsDead && !local.IsDead)
@@ -176,19 +177,24 @@ public static class ChatControllerAddChatNotePatch
 [HarmonyPatch(typeof(ChatController), nameof(ChatController.AddChat))]
 public static class ChatControllerAddChatPatch
 {
-	private static ChatControllerAddChatPatchBody? _body;
+	private static ChatControllerAddChatPatchBody? body;
+
+	private static ChatControllerAddChatPatchBody getBody()
+	{
+		if (body is null)
+		{
+			body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<ChatControllerAddChatPatchBody>();
+		}
+		return body;
+	}
 
 	public static bool Prefix(
-        ChatController __instance,
-        [HarmonyArgument(0)] PlayerControl sourcePlayer,
-        [HarmonyArgument(1)] string chatText,
+		ChatController __instance,
+		[HarmonyArgument(0)] PlayerControl sourcePlayer,
+		[HarmonyArgument(1)] string chatText,
 		[HarmonyArgument(2)] bool censor)
-    {
-		if (_body is null)
-		{
-			_body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<ChatControllerAddChatPatchBody>();
-		}
-		return _body.Prefix(__instance, sourcePlayer, chatText, censor);
+	{
+		return getBody().Prefix(__instance, sourcePlayer, chatText, censor);
 	}
 }
 

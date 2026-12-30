@@ -7,7 +7,7 @@ public static class FungleShipStatusOnEnablePatch
 {
 	public static void Postfix(FungleShipStatus __instance)
 	{
-		ShipStatusOnEnablePatchBody.StaticPostfix(__instance);
+		ShipStatusOnEnablePatch.Postfix(__instance);
 	}
 }
 

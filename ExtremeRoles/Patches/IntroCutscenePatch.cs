@@ -1,5 +1,11 @@
+using System.Collections;
+
 using AmongUs.GameOptions;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
+using HarmonyLib;
+using Microsoft.Extensions.DependencyInjection;
+using UnityEngine;
+
 using ExtremeRoles.Core.Abstract;
 using ExtremeRoles.GameMode;
 using ExtremeRoles.GameMode.IntroRunner;
@@ -11,10 +17,6 @@ using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Roles.API.Interface;
-using HarmonyLib;
-using Microsoft.Extensions.DependencyInjection;
-using UnityEngine;
-using System.Collections;
 
 using Il2CppIEnumerator = Il2CppSystem.Collections.IEnumerator;
 using PlayerIl2CppList = Il2CppSystem.Collections.Generic.List<PlayerControl>;
@@ -23,27 +25,22 @@ using PlayerIl2CppList = Il2CppSystem.Collections.Generic.List<PlayerControl>;
 
 namespace ExtremeRoles.Patches;
 
-public class IntroCutScenceBeginPatch(IModLogger logger, IGameRuntime gameRuntime)
+public sealed class IntroCutsceneBeginPatchBody(
+	IModLogger logger,
+	IGameRuntime gameRuntime)
 {
-	public static IntroCutScenceBeginPatch Instance
-	{
-		get
-		{
-			if (field is null)
-			{
-				field = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<IntroCutScenceBeginPatch>();
-			}
-			return field;
-		}
-	}
-
 	private readonly IModLogger _logger = logger;
 	private readonly IGameRuntime _gameRuntime = gameRuntime;
 
 	public void BeginImpostorPrefix(IntroCutscene __instance, ref PlayerIl2CppList yourTeam)
 	{
-		commonBeginPrefix(__instance, ref yourTeam);
-		addFakeTeam(yourTeam, ExtremeRoleType.Impostor);
+		if (!_gameRuntime.TryGetGameContext(out var ctx))
+		{
+			return;
+		}
+
+		commonBeginPrefix(ctx, __instance, ref yourTeam);
+		addFakeTeam(ctx, yourTeam, ExtremeRoleType.Impostor);
 	}
 
 	public void BeginImpostorPostfix(IntroCutscene __instance)
@@ -53,20 +50,21 @@ public class IntroCutScenceBeginPatch(IModLogger logger, IGameRuntime gameRuntim
 
 	public void BeginCrewmatePrefix(IntroCutscene __instance, ref PlayerIl2CppList teamToDisplay)
 	{
-		commonBeginPrefix(__instance, ref teamToDisplay);
-	}
-	public void BeginCrewmatePostfix(IntroCutscene __instance)
-	{
-		CommonBeginPostfix(__instance);
-	}
-
-	private void commonBeginPrefix(IntroCutscene instance, ref PlayerIl2CppList yourTeam)
-	{
 		if (!_gameRuntime.TryGetGameContext(out var ctx))
 		{
 			return;
 		}
 
+		commonBeginPrefix(ctx, __instance, ref teamToDisplay);
+	}
+
+	public void BeginCrewmatePostfix(IntroCutscene __instance)
+	{
+		CommonBeginPostfix(__instance);
+	}
+
+	private void commonBeginPrefix(IGameContext ctx, IntroCutscene instance, ref PlayerIl2CppList yourTeam)
+	{
 		setupIntroTeamIcons(ctx, ref yourTeam);
 		setupPlayerPrefab(instance);
 	}
@@ -82,10 +80,10 @@ public class IntroCutScenceBeginPatch(IModLogger logger, IGameRuntime gameRuntim
 		setupRole(ctx);
 	}
 
-	private void addFakeTeam(PlayerIl2CppList team, ExtremeRoleType temaId)
+	private void addFakeTeam(IGameContext ctx, PlayerIl2CppList team, ExtremeRoleType temaId)
 	{
 		byte localPlayerId = PlayerControl.LocalPlayer.PlayerId;
-		foreach (var (playerId, role) in ExtremeRoleManager.GameRole)
+		foreach (var (playerId, role) in ctx.Roles.All)
 		{
 			if (playerId == localPlayerId)
 			{
@@ -220,7 +218,9 @@ public class IntroCutScenceBeginPatch(IModLogger logger, IGameRuntime gameRuntim
 	}
 }
 
-public class IntroCutScenceCoBeginPatchBody(IGameProgress progress, IGameRuntimeStarter starter)
+public sealed class IntroCutsceneCoBeginPatchBody(
+	IGameProgress progress,
+	IGameRuntimeStarter starter)
 {
 	private readonly IGameProgress _progress = progress;
 	private readonly IGameRuntimeStarter _starter = starter;
@@ -242,7 +242,7 @@ public class IntroCutScenceCoBeginPatchBody(IGameProgress progress, IGameRuntime
 	}
 }
 
-public class IntroCutScenceShowRolePatchBody(IGameRuntime runtime)
+public sealed class IntroCutsceneShowRolePatchBody(IGameRuntime runtime)
 {
 	private readonly IGameRuntime _runtime = runtime;
 
@@ -329,53 +329,100 @@ public class IntroCutScenceShowRolePatchBody(IGameRuntime runtime)
 }
 
 
+public static class IntroCutsceneBeginPatch
+{
+	private static IntroCutsceneBeginPatchBody? body;
+
+	private static IntroCutsceneBeginPatchBody getBody()
+	{
+		if (body is null)
+		{
+			body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<IntroCutsceneBeginPatchBody>();
+		}
+		return body;
+	}
+
+	public static void BeginImpostorPrefix(
+		IntroCutscene instance,
+		ref PlayerIl2CppList yourTeam)
+	{
+		getBody().BeginImpostorPrefix(instance, ref yourTeam);
+	}
+
+	public static void BeginImpostorPostfix(IntroCutscene instance)
+	{
+		getBody().BeginImpostorPostfix(instance);
+	}
+
+	public static void BeginCrewmatePrefix(
+		IntroCutscene instance,
+		ref PlayerIl2CppList teamToDisplay)
+	{
+		getBody().BeginCrewmatePrefix(instance, ref teamToDisplay);
+	}
+
+	public static void BeginCrewmatePostfix(IntroCutscene instance)
+	{
+		getBody().BeginCrewmatePostfix(instance);
+	}
+
+	public static void CommonBeginPostfix(IntroCutscene instance)
+	{
+		getBody().CommonBeginPostfix(instance);
+	}
+}
+
 [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.BeginImpostor))]
 public static class IntroCutsceneBeginImpostorPatch
 {
-    public static void Prefix(
-        IntroCutscene __instance,
-        ref PlayerIl2CppList yourTeam)
-    {
-		IntroCutScenceBeginPatch.Instance.BeginImpostorPrefix(__instance, ref yourTeam);
+	public static void Prefix(
+		IntroCutscene __instance,
+		ref PlayerIl2CppList yourTeam)
+	{
+		IntroCutsceneBeginPatch.BeginImpostorPrefix(__instance, ref yourTeam);
 	}
 
-	public static void Postfix(
-		IntroCutscene __instance)
+	public static void Postfix(IntroCutscene __instance)
 	{
-		IntroCutScenceBeginPatch.Instance.BeginImpostorPostfix(__instance);
+		IntroCutsceneBeginPatch.BeginImpostorPostfix(__instance);
 	}
 }
 
 [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.BeginCrewmate))]
 public static class BeginCrewmatePatch
 {
-    public static void Prefix(
-        IntroCutscene __instance,
-        ref PlayerIl2CppList teamToDisplay)
-    {
-		IntroCutScenceBeginPatch.Instance.BeginCrewmatePrefix(__instance, ref teamToDisplay);
+	public static void Prefix(
+		IntroCutscene __instance,
+		ref PlayerIl2CppList teamToDisplay)
+	{
+		IntroCutsceneBeginPatch.BeginCrewmatePrefix(__instance, ref teamToDisplay);
 	}
 
-    public static void Postfix(
-        IntroCutscene __instance)
-    {
-		IntroCutScenceBeginPatch.Instance.BeginCrewmatePostfix(__instance);
+	public static void Postfix(IntroCutscene __instance)
+	{
+		IntroCutsceneBeginPatch.BeginCrewmatePostfix(__instance);
 	}
 }
 
 [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.CoBegin))]
 public static class IntroCutsceneCoBeginPatch
 {
-	private static IntroCutScenceCoBeginPatchBody? _body;
+	private static IntroCutsceneCoBeginPatchBody? body;
+
+	private static IntroCutsceneCoBeginPatchBody getBody()
+	{
+		if (body is null)
+		{
+			body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<IntroCutsceneCoBeginPatchBody>();
+		}
+		return body;
+	}
 
 	public static bool Prefix(
-        IntroCutscene __instance, ref Il2CppIEnumerator __result)
-    {
-		if (_body is null)
-		{
-			_body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<IntroCutScenceCoBeginPatchBody>();
-		}
-		return _body.CoBeginPrefix(__instance, ref __result);
+		IntroCutscene __instance,
+		ref Il2CppIEnumerator __result)
+	{
+		return getBody().CoBeginPrefix(__instance, ref __result);
 	}
 }
 
@@ -400,19 +447,24 @@ public static class IntroCutsceneCreatePlayerPatch
 	}
 }
 
-
 [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.ShowRole))]
 public static class IntroCutsceneSetUpRoleTextPatch
 {
-	private static IntroCutScenceShowRolePatchBody? _body;
+	private static IntroCutsceneShowRolePatchBody? body;
+
+	private static IntroCutsceneShowRolePatchBody getBody()
+	{
+		if (body is null)
+		{
+			body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<IntroCutsceneShowRolePatchBody>();
+		}
+		return body;
+	}
 
 	public static bool Prefix(
-        IntroCutscene __instance, ref Il2CppIEnumerator __result)
+		IntroCutscene __instance,
+		ref Il2CppIEnumerator __result)
 	{
-		if (_body is null)
-		{
-			_body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<IntroCutScenceShowRolePatchBody>();
-		}
-		return _body.ShowRolePrefix(__instance, ref __result);
+		return getBody().ShowRolePrefix(__instance, ref __result);
 	}
 }

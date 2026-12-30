@@ -71,7 +71,7 @@ public sealed class HideNSeekIntroRunner : IIntroRunner
 			impostor.Data.PlayerName : "???";
 
 		// HnSではイントロの初期化周りが呼ばれないのでここで呼ぶ
-		IntroCutScenceBeginPatch.Instance.CommonBeginPostfix(instance);
+		IntroCutsceneBeginPatch.CommonBeginPostfix(instance);
 
 		SingleRoleBase role = ExtremeRoleManager.GetLocalPlayerRole();
         TextMeshPro roleText = Object.Instantiate(

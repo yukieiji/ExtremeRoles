@@ -1,18 +1,20 @@
+using AmongUs.GameOptions;
 using HarmonyLib;
+using Microsoft.Extensions.DependencyInjection;
 
+using ExtremeRoles.Core.Abstract;
+using ExtremeRoles.Extension.Player;
 using ExtremeRoles.Helper;
 using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Roles.API.Interface.Ability;
-using AmongUs.GameOptions;
-using ExtremeRoles.Extension.Player;
-using ExtremeRoles.Core.Abstract;
-using Microsoft.Extensions.DependencyInjection;
 
 #nullable enable
 
 namespace ExtremeRoles.Patches.Role;
 
-public class RoleBehaviourGetAbilityDistancePatchBody(IGameProgress progress, IGameRuntime runtime)
+public sealed class RoleBehaviourGetAbilityDistancePatchBody(
+	IGameProgress progress,
+	IGameRuntime runtime)
 {
 	private readonly IGameProgress _progress = progress;
 	private readonly IGameRuntime _runtime = runtime;
@@ -38,7 +40,9 @@ public class RoleBehaviourGetAbilityDistancePatchBody(IGameProgress progress, IG
 	}
 }
 
-public class RoleBehaviourIsValidTargetPatchBody(IGameProgress progress, IGameRuntime runtime)
+public sealed class RoleBehaviourIsValidTargetPatchBody(
+	IGameProgress progress,
+	IGameRuntime runtime)
 {
 	private readonly IGameProgress _progress = progress;
 	private readonly IGameRuntime _runtime = runtime;
@@ -53,7 +57,7 @@ public class RoleBehaviourIsValidTargetPatchBody(IGameProgress progress, IGameRu
 			return true;
 		}
 		byte instancePlayerId = __instance.Player.PlayerId;
-		
+
 		if (!(
 				ctx.Roles.TryGetRole(instancePlayerId, out var role) &&
 				role.CanKill()
@@ -102,39 +106,48 @@ public class RoleBehaviourIsValidTargetPatchBody(IGameProgress progress, IGameRu
 	}
 }
 
-
 [HarmonyPatch(typeof(RoleBehaviour), nameof(RoleBehaviour.GetAbilityDistance))]
 public static class RoleBehaviourGetAbilityDistancePatch
 {
-	private static RoleBehaviourGetAbilityDistancePatchBody? _body;
+	private static RoleBehaviourGetAbilityDistancePatchBody? body;
+
+	private static RoleBehaviourGetAbilityDistancePatchBody getBody()
+	{
+		if (body is null)
+		{
+			body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<RoleBehaviourGetAbilityDistancePatchBody>();
+		}
+		return body;
+	}
 
 	public static bool Prefix(
-        RoleBehaviour __instance,
-        ref float __result)
-    {
-		if (_body is null)
-		{
-			_body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<RoleBehaviourGetAbilityDistancePatchBody>();
-		}
-		return _body.Prefix(__instance, ref __result);
+		RoleBehaviour __instance,
+		ref float __result)
+	{
+		return getBody().Prefix(__instance, ref __result);
 	}
 }
 
 [HarmonyPatch(typeof(RoleBehaviour), nameof(RoleBehaviour.IsValidTarget))]
 public static class RoleBehaviourIsValidTargetPatch
 {
-	private static RoleBehaviourIsValidTargetPatchBody? _body;
+	private static RoleBehaviourIsValidTargetPatchBody? body;
+
+	private static RoleBehaviourIsValidTargetPatchBody getBody()
+	{
+		if (body is null)
+		{
+			body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<RoleBehaviourIsValidTargetPatchBody>();
+		}
+		return body;
+	}
 
 	public static bool Prefix(
-        RoleBehaviour __instance,
-        ref bool __result,
-        [HarmonyArgument(0)] NetworkedPlayerInfo target)
-    {
-		if (_body is null)
-		{
-			_body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<RoleBehaviourIsValidTargetPatchBody>();
-		}
-		return _body.Prefix(__instance, ref __result, target);
+		RoleBehaviour __instance,
+		ref bool __result,
+		[HarmonyArgument(0)] NetworkedPlayerInfo target)
+	{
+		return getBody().Prefix(__instance, ref __result, target);
 	}
 
 	public static void Postfix(
@@ -142,6 +155,6 @@ public static class RoleBehaviourIsValidTargetPatch
 		ref bool __result,
 		[HarmonyArgument(0)] NetworkedPlayerInfo target)
 	{
-		_body?.Postfix(__instance, ref __result, target);
+		getBody().Postfix(__instance, ref __result, target);
 	}
 }

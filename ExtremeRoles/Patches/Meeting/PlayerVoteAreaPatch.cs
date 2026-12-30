@@ -1,4 +1,12 @@
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Linq;
+
 using AmongUs.GameOptions;
+using HarmonyLib;
+using Microsoft.Extensions.DependencyInjection;
+using UnityEngine;
+
 using ExtremeRoles.Core.Abstract;
 using ExtremeRoles.Extension.Il2Cpp;
 using ExtremeRoles.GameMode;
@@ -9,19 +17,16 @@ using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.Solo;
-using HarmonyLib;
-using Microsoft.Extensions.DependencyInjection;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.Linq;
-using UnityEngine;
 
 #nullable enable
 
-
 namespace ExtremeRoles.Patches.Meeting;
 
-public class PlayerVoteAreaSelectPatchBody(IGameProgress progress, IGameRuntime runtime, IIl2CppObjectProvider objectProvider, IModLogger logger)
+public sealed class PlayerVoteAreaSelectPatchBody(
+	IGameProgress progress,
+	IGameRuntime runtime,
+	IIl2CppObjectProvider objectProvider,
+	IModLogger logger)
 {
 	private readonly IGameProgress _progress = progress;
 	private readonly IGameRuntime _runtime = runtime;
@@ -341,13 +346,18 @@ public static class PlayerVoteAreaSelectPatch
 {
 	private static PlayerVoteAreaSelectPatchBody? body;
 
-	public static bool Prefix(PlayerVoteArea __instance)
+	private static PlayerVoteAreaSelectPatchBody getBody()
 	{
-		if (body == null)
+		if (body is null)
 		{
 			body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<PlayerVoteAreaSelectPatchBody>();
 		}
-		return body.Prefix(__instance);
+		return body;
+	}
+
+	public static bool Prefix(PlayerVoteArea __instance)
+	{
+		return getBody().Prefix(__instance);
 	}
 }
 

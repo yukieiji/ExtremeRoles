@@ -1,19 +1,22 @@
+using HarmonyLib;
+using Microsoft.Extensions.DependencyInjection;
+using UnityEngine;
+
 using ExtremeRoles.Core.Abstract;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Module.SystemType.Roles;
 using ExtremeRoles.Roles.API.Extension.State;
 using ExtremeRoles.Roles.API.Interface.Status;
-using HarmonyLib;
-using Microsoft.Extensions.DependencyInjection;
-using UnityEngine;
-
 
 #nullable enable
 
 namespace ExtremeRoles.Patches;
 
-public class PlayerPhysicsFixedUpdatePatchBody(IExtremeSystemTypeManager system, IGameProgress progress, IGameRuntime runtime)
+public sealed class PlayerPhysicsFixedUpdatePatchBody(
+	IExtremeSystemTypeManager system,
+	IGameProgress progress,
+	IGameRuntime runtime)
 {
 	private readonly IGameProgress _progress = progress;
 	private readonly IGameRuntime _runtime = runtime;
@@ -60,28 +63,28 @@ public class PlayerPhysicsFixedUpdatePatchBody(IExtremeSystemTypeManager system,
 	}
 }
 
-
 [HarmonyPatch(typeof(PlayerPhysics), nameof(PlayerPhysics.FixedUpdate))]
 public static class PlayerPhysicsFixedUpdatePatch
 {
-	private static PlayerPhysicsFixedUpdatePatchBody? _body;
+	private static PlayerPhysicsFixedUpdatePatchBody? body;
+
+	private static PlayerPhysicsFixedUpdatePatchBody getBody()
+	{
+		if (body is null)
+		{
+			body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<PlayerPhysicsFixedUpdatePatchBody>();
+		}
+		return body;
+	}
 
 	public static bool Prefix(PlayerPhysics __instance)
 	{
-		if (_body is null)
-		{
-			_body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<PlayerPhysicsFixedUpdatePatchBody>();
-		}
-		return _body.Prefix(__instance);
+		return getBody().Prefix(__instance);
 	}
 
-    public static void Postfix(PlayerPhysics __instance)
-    {
-		if (_body is null)
-		{
-			_body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<PlayerPhysicsFixedUpdatePatchBody>();
-		}
-		_body.Postfix(__instance);
+	public static void Postfix(PlayerPhysics __instance)
+	{
+		getBody().Postfix(__instance);
 	}
 }
 

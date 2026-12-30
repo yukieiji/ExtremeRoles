@@ -168,7 +168,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		MockObjectInstantiateHelper10.Instance = m10.Object;
 	}
 
-	#region IntroCutScenceBeginPatch Tests
+	#region IntroCutsceneBeginPatchBody Tests
 
 	[Fact]
 	public void BeginImpostorPrefix_WhenGameContextNotAvailable_DoesNotThrow()
@@ -178,7 +178,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		IGameContext? context = null;
 		runtime.Setup(r => r.TryGetGameContext(out context)).Returns(false);
 
-		var patch = new IntroCutScenceBeginPatch(logger.Object, runtime.Object);
+		var patch = new IntroCutsceneBeginPatchBody(logger.Object, runtime.Object);
 		var mockIntro = new Mock<IntroCutscene>(IntPtr.Zero);
 		var mockTeamList = new Mock<PlayerIl2CppList>(IntPtr.Zero);
 		var teamList = mockTeamList.Object;
@@ -194,7 +194,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		IGameContext? context = null;
 		runtime.Setup(r => r.TryGetGameContext(out context)).Returns(false);
 
-		var patch = new IntroCutScenceBeginPatch(logger.Object, runtime.Object);
+		var patch = new IntroCutsceneBeginPatchBody(logger.Object, runtime.Object);
 		var mockIntro = new Mock<IntroCutscene>(IntPtr.Zero);
 		var mockTeamList = new Mock<PlayerIl2CppList>(IntPtr.Zero);
 		var teamList = mockTeamList.Object;
@@ -210,7 +210,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		IGameContext? context = null;
 		runtime.Setup(r => r.TryGetGameContext(out context)).Returns(false);
 
-		var patch = new IntroCutScenceBeginPatch(logger.Object, runtime.Object);
+		var patch = new IntroCutsceneBeginPatchBody(logger.Object, runtime.Object);
 		var mockIntro = new Mock<IntroCutscene>(IntPtr.Zero);
 
 		patch.BeginImpostorPostfix(mockIntro.Object);
@@ -224,7 +224,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		IGameContext? context = null;
 		runtime.Setup(r => r.TryGetGameContext(out context)).Returns(false);
 
-		var patch = new IntroCutScenceBeginPatch(logger.Object, runtime.Object);
+		var patch = new IntroCutsceneBeginPatchBody(logger.Object, runtime.Object);
 		var mockIntro = new Mock<IntroCutscene>(IntPtr.Zero);
 
 		patch.BeginCrewmatePostfix(mockIntro.Object);
@@ -253,13 +253,17 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		var fakeRole = new DummySingleRole(RoleCore.BuildCrewmate(ExtremeRoleId.Bait, Color.white), mockStatus.As<IStatusModel>().Object);
 		var localRole = new DummySingleRole(RoleCore.BuildImpostor(ExtremeRoleId.Bait));
 
-		ExtremeRoleManager.GameRole[(byte)0] = localRole;
-		ExtremeRoleManager.GameRole[(byte)1] = fakeRole;
+		var roleMap = new Dictionary<byte, SingleRoleBase>
+		{
+			[(byte)0] = localRole,
+			[(byte)1] = fakeRole,
+		};
 
 		PlayerCache.AddPlayerControl(localPlayer.Object);
 		PlayerCache.AddPlayerControl(fakePlayer.Object);
 
 		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
+		mockRoleContainer.SetupGet(r => r.All).Returns(roleMap);
 		mockRoleContainer.Setup(r => r.GetLocalPlayerRole()).Returns(localRole);
 
 		var mockContext = new Mock<IGameContext>();
@@ -275,7 +279,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 
 		SetupInstantiateReturn(mockPlayerPrefab.Object);
 
-		var patch = new IntroCutScenceBeginPatch(logger.Object, runtime.Object);
+		var patch = new IntroCutsceneBeginPatchBody(logger.Object, runtime.Object);
 		var mockIntro = new Mock<IntroCutscene>(IntPtr.Zero);
 		mockIntro.SetupGet(i => i.PlayerPrefab).Returns(mockPlayerPrefab.Object);
 
@@ -312,13 +316,17 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 
 		var localRole = new DummySingleRole(RoleCore.BuildImpostor(ExtremeRoleId.Bait));
 
-		ExtremeRoleManager.GameRole[(byte)0] = localRole;
-		ExtremeRoleManager.GameRole[(byte)1] = fakeMultiRole;
+		var roleMap = new Dictionary<byte, SingleRoleBase>
+		{
+			[(byte)0] = localRole,
+			[(byte)1] = fakeMultiRole,
+		};
 
 		PlayerCache.AddPlayerControl(localPlayer.Object);
 		PlayerCache.AddPlayerControl(fakePlayer.Object);
 
 		var mockRoleContainer = new Mock<INomalGameRoleContainer>();
+		mockRoleContainer.SetupGet(r => r.All).Returns(roleMap);
 		mockRoleContainer.Setup(r => r.GetLocalPlayerRole()).Returns(localRole);
 
 		var mockContext = new Mock<IGameContext>();
@@ -333,7 +341,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 
 		SetupInstantiateReturn(mockPlayerPrefab.Object);
 
-		var patch = new IntroCutScenceBeginPatch(logger.Object, runtime.Object);
+		var patch = new IntroCutsceneBeginPatchBody(logger.Object, runtime.Object);
 		var mockIntro = new Mock<IntroCutscene>(IntPtr.Zero);
 		mockIntro.SetupGet(i => i.PlayerPrefab).Returns(mockPlayerPrefab.Object);
 
@@ -367,7 +375,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		IGameContext? context = mockContext.Object;
 		runtime.Setup(r => r.TryGetGameContext(out context)).Returns(true);
 
-		var patch = new IntroCutScenceBeginPatch(logger.Object, runtime.Object);
+		var patch = new IntroCutsceneBeginPatchBody(logger.Object, runtime.Object);
 
 		var mockIntro = new Mock<IntroCutscene>(IntPtr.Zero);
 		var mockTeamTitle = new Mock<TMPro.TextMeshPro>(IntPtr.Zero);
@@ -407,7 +415,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		IGameContext? context = mockContext.Object;
 		runtime.Setup(r => r.TryGetGameContext(out context)).Returns(true);
 
-		var patch = new IntroCutScenceBeginPatch(logger.Object, runtime.Object);
+		var patch = new IntroCutsceneBeginPatchBody(logger.Object, runtime.Object);
 
 		var mockIntro = new Mock<IntroCutscene>(IntPtr.Zero);
 		var mockTeamTitle = new Mock<TMPro.TextMeshPro>(IntPtr.Zero);
@@ -435,7 +443,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		IGameContext? context = mockContext.Object;
 		runtime.Setup(r => r.TryGetGameContext(out context)).Returns(true);
 
-		var patch = new IntroCutScenceBeginPatch(logger.Object, runtime.Object);
+		var patch = new IntroCutsceneBeginPatchBody(logger.Object, runtime.Object);
 
 		var mockIntro = new Mock<IntroCutscene>(IntPtr.Zero);
 		var mockTeamTitle = new Mock<TMPro.TextMeshPro>(IntPtr.Zero);
@@ -471,7 +479,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		IGameContext? context = mockContext.Object;
 		runtime.Setup(r => r.TryGetGameContext(out context)).Returns(true);
 
-		var patch = new IntroCutScenceBeginPatch(logger.Object, runtime.Object);
+		var patch = new IntroCutsceneBeginPatchBody(logger.Object, runtime.Object);
 
 		var mockIntro = new Mock<IntroCutscene>(IntPtr.Zero);
 		var mockTeamTitle = new Mock<TMPro.TextMeshPro>(IntPtr.Zero);
@@ -507,7 +515,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		IGameContext? context = mockContext.Object;
 		runtime.Setup(r => r.TryGetGameContext(out context)).Returns(true);
 
-		var patch = new IntroCutScenceBeginPatch(logger.Object, runtime.Object);
+		var patch = new IntroCutsceneBeginPatchBody(logger.Object, runtime.Object);
 		var mockIntro = new Mock<IntroCutscene>(IntPtr.Zero);
 
 		patch.CommonBeginPostfix(mockIntro.Object);
@@ -533,7 +541,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		IGameContext? context = mockContext.Object;
 		runtime.Setup(r => r.TryGetGameContext(out context)).Returns(true);
 
-		var patch = new IntroCutScenceBeginPatch(logger.Object, runtime.Object);
+		var patch = new IntroCutsceneBeginPatchBody(logger.Object, runtime.Object);
 		var mockIntro = new Mock<IntroCutscene>(IntPtr.Zero);
 
 		patch.CommonBeginPostfix(mockIntro.Object);
@@ -572,7 +580,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
 		mockContext.SetupGet(c => c.CanSeeOtherLiberal).Returns(true);
 
-		var patch = new IntroCutScenceBeginPatch(logger.Object, runtime.Object);
+		var patch = new IntroCutsceneBeginPatchBody(logger.Object, runtime.Object);
 		var mockTeamList = new Mock<PlayerIl2CppList>(IntPtr.Zero);
 		var teamList = mockTeamList.Object;
 
@@ -601,7 +609,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		var mockContext = new Mock<IGameContext>();
 		mockContext.SetupGet(c => c.Roles).Returns(mockRoleContainer.Object);
 
-		var patch = new IntroCutScenceBeginPatch(logger.Object, runtime.Object);
+		var patch = new IntroCutsceneBeginPatchBody(logger.Object, runtime.Object);
 		var mockTeamList = new Mock<PlayerIl2CppList>(IntPtr.Zero);
 		var teamList = mockTeamList.Object;
 
@@ -613,7 +621,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 
 	#endregion
 
-	#region IntroCutScenceCoBeginPatchBody Tests
+	#region IntroCutsceneCoBeginPatchBody Tests
 
 	[Fact]
 	public void CoBeginPrefix_WhenNoIntroRunner_StartsRuntimeAndReturnsTrue()
@@ -623,7 +631,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		var progress = new Mock<IGameProgress>();
 		var runtime = new Mock<IGameRuntimeStarter>();
 
-		var patchBody = new IntroCutScenceCoBeginPatchBody(progress.Object, runtime.Object);
+		var patchBody = new IntroCutsceneCoBeginPatchBody(progress.Object, runtime.Object);
 		var mockIntro = new Mock<IntroCutscene>(IntPtr.Zero);
 
 		Il2CppIEnumerator? dummyResult = null;
@@ -637,7 +645,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 
 	#endregion
 
-	#region IntroCutScenceShowRolePatchBody Tests
+	#region IntroCutsceneShowRolePatchBody Tests
 
 	[Fact]
 	public void ShowRolePrefix_WhenGameContextNotAvailable_ReturnsTrue()
@@ -646,7 +654,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		IGameContext? context = null;
 		runtime.Setup(r => r.TryGetGameContext(out context)).Returns(false);
 
-		var patchBody = new IntroCutScenceShowRolePatchBody(runtime.Object);
+		var patchBody = new IntroCutsceneShowRolePatchBody(runtime.Object);
 		var mockIntro = new Mock<IntroCutscene>(IntPtr.Zero);
 		Il2CppIEnumerator? result = null;
 
@@ -671,7 +679,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		IGameContext? context = mockContext.Object;
 		runtime.Setup(r => r.TryGetGameContext(out context)).Returns(true);
 
-		var patchBody = new IntroCutScenceShowRolePatchBody(runtime.Object);
+		var patchBody = new IntroCutsceneShowRolePatchBody(runtime.Object);
 		var mockIntro = new Mock<IntroCutscene>(IntPtr.Zero);
 		Il2CppIEnumerator? result = null;
 
@@ -696,7 +704,7 @@ public class IntroCutScenceBeginPatchTests : IDisposable
 		IGameContext? context = mockContext.Object;
 		runtime.Setup(r => r.TryGetGameContext(out context)).Returns(true);
 
-		var patchBody = new IntroCutScenceShowRolePatchBody(runtime.Object);
+		var patchBody = new IntroCutsceneShowRolePatchBody(runtime.Object);
 		var mockIntro = new Mock<IntroCutscene>(IntPtr.Zero);
 		Il2CppIEnumerator? result = null;
 
