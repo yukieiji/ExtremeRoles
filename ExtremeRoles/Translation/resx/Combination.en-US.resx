@@ -1212,4 +1212,31 @@ After awakening, the KILL button changes to "CASTLING" and can be used a specifi
   <data name="NiceBarter" xml:space="preserve">
     <value>Nice Barter</value>
   </data>
+  <data name="Entangle" xml:space="preserve">
+    <value>Entangle</value>
+  </data>
+  <data name="EntangleAbilityCoolTime" xml:space="preserve">
+    <value>Entangle Cool Time</value>
+  </data>
+  <data name="EntangleAbilityCount" xml:space="preserve">
+    <value>Entangle Count</value>
+  </data>
+  <data name="EntangleAbility" xml:space="preserve">
+    <value>Entangle</value>
+  </data>
+  <data name="EntangleIntroDescription" xml:space="preserve">
+    <value>Swap places with your unseen partner</value>
+  </data>
+  <data name="EntangleShortDescription" xml:space="preserve">
+    <value>Swap positions with an Entangle in the same group</value>
+  </data>
+  <data name="EntangleFullDescription" xml:space="preserve">
+    <value>A Crewmate combination role that shares ability cooldown and uses
+within the same group to swap positions with each other.
+Members cannot recognize who their partners are.
+
+Button Ability "Entangle"
+  - Swap positions with an alive Entangle in the same group
+  - When no swap partner remains, the cooldown stops and the ability becomes unusable</value>
+  </data>
 </root>

@@ -1027,4 +1027,31 @@ Glissez comme sur de la glace et prenez de la vitesse !</value>
   <data name="NiceBarter" xml:space="preserve">
     <value>Gentil Trocanteur</value>
   </data>
+  <data name="Entangle" xml:space="preserve">
+    <value>Intriqué</value>
+  </data>
+  <data name="EntangleAbilityCoolTime" xml:space="preserve">
+    <value>Intriqué : Temps de recharge</value>
+  </data>
+  <data name="EntangleAbilityCount" xml:space="preserve">
+    <value>Intriqué : Nombre d'utilisations</value>
+  </data>
+  <data name="EntangleAbility" xml:space="preserve">
+    <value>Intrication</value>
+  </data>
+  <data name="EntangleIntroDescription" xml:space="preserve">
+    <value>Échangez votre place avec votre partenaire invisible</value>
+  </data>
+  <data name="EntangleShortDescription" xml:space="preserve">
+    <value>Échangez votre position avec un Intriqué du même groupe</value>
+  </data>
+  <data name="EntangleFullDescription" xml:space="preserve">
+    <value>Un rôle combiné Équipier qui partage son temps de recharge et ses utilisations
+dans le même groupe pour échanger des positions entre membres.
+Les membres ne peuvent pas reconnaître leurs partenaires.
+
+Capacité bouton « Intrication »
+  - Échangez votre position avec un Intriqué vivant du même groupe
+  - Lorsqu'il n'y a plus de partenaire d'échange, le temps de recharge s'arrête et la capacité devient inutilisable</value>
+  </data>
 </root>

@@ -215,6 +215,7 @@ public sealed class ClassicGameModeRoleSelector : IRoleSelector
 			CombinationRoleType.Accelerator,
 			CombinationRoleType.Skater,
 			CombinationRoleType.Barter,
+			CombinationRoleType.Entangle,
 
 			CombinationRoleType.Traitor,
         ];

@@ -25,6 +25,8 @@ public static class ColorPalette
 		172, 219, 218, byte.MaxValue);
 	public readonly static Color BarterUsusuou = new Color32(
 		135, 28, 64, byte.MaxValue);
+	public readonly static Color EntangleTurquoise = new Color32(
+		45, 200, 185, byte.MaxValue);
 
 	public readonly static Color TraitorLightShikon = new Color32(
 		76, 16, 80, byte.MaxValue);

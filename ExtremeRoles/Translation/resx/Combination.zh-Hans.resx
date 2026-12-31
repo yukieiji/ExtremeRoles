@@ -1191,4 +1191,31 @@
   <data name="AssassinCanKilledFromLiberal" xml:space="preserve">
     <value>激进派能否击杀刺客</value>
   </data>
+  <data name="Entangle" xml:space="preserve">
+    <value>纠缠者</value>
+  </data>
+  <data name="EntangleAbilityCoolTime" xml:space="preserve">
+    <value>“纠缠”冷却时间</value>
+  </data>
+  <data name="EntangleAbilityCount" xml:space="preserve">
+    <value>“纠缠”使用次数</value>
+  </data>
+  <data name="EntangleAbility" xml:space="preserve">
+    <value>纠缠</value>
+  </data>
+  <data name="EntangleIntroDescription" xml:space="preserve">
+    <value>与看不见的另一半连接空间</value>
+  </data>
+  <data name="EntangleShortDescription" xml:space="preserve">
+    <value>使用“纠缠”与同组的纠缠者互换位置</value>
+  </data>
+  <data name="EntangleFullDescription" xml:space="preserve">
+    <value>属于船员阵营的组合职业，同组成员共享技能冷却时间和使用次数，
+可以互相交换位置。
+彼此无法识别对方的身份。
+
+按钮技能“纠缠”
+　·与同组存活的纠缠者交换位置
+　·当没有可交换对象时，冷却时间停止且技能不可用</value>
+  </data>
 </root>
