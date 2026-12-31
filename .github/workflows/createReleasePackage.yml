@@ -15,6 +15,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: true
+      - name: CacheNugetPackages
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.nuget/packages
+            packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', '**/packages.config', 'nuget.config', 'nuget/*.nupkg') }}
       - name: SetupNuget
         uses: nuget/setup-nuget@v4
       - name: RestoreNugetPackage
