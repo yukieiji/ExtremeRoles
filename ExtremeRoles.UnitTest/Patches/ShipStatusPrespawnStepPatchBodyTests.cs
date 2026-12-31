@@ -41,7 +41,7 @@ public class ShipStatusPrespawnStepPatchBodyTests : IDisposable
 	}
 
 	[Fact]
-	public void Postfix_WhenGameManagerInstanceIsNull_ReturnsTrueAndDoesNotModifyResult()
+	public void Prefix_WhenGameManagerInstanceIsNull_ReturnsTrueAndDoesNotModifyResult()
 	{
 		// Arrange
 		var mockGameManagerHelper = new Mock<MockGameManagerget_InstanceHelper>();
@@ -54,7 +54,7 @@ public class ShipStatusPrespawnStepPatchBodyTests : IDisposable
 		IEnumerator? resultEnumerator = null;
 
 		// Act
-		bool result = patchBody.Postfix(ref resultEnumerator!);
+		bool result = patchBody.Prefix(ref resultEnumerator!);
 
 		// Assert
 		Assert.True(result);
@@ -62,7 +62,7 @@ public class ShipStatusPrespawnStepPatchBodyTests : IDisposable
 	}
 
 	[Fact]
-	public void Postfix_WhenLogicOptionsIsNull_ReturnsTrueAndDoesNotModifyResult()
+	public void Prefix_WhenLogicOptionsIsNull_ReturnsTrueAndDoesNotModifyResult()
 	{
 		// Arrange
 		var mockGameManager = new Mock<GameManager>(IntPtr.Zero);
@@ -78,7 +78,7 @@ public class ShipStatusPrespawnStepPatchBodyTests : IDisposable
 		IEnumerator? resultEnumerator = null;
 
 		// Act
-		bool result = patchBody.Postfix(ref resultEnumerator!);
+		bool result = patchBody.Prefix(ref resultEnumerator!);
 
 		// Assert
 		Assert.True(result);
@@ -86,7 +86,7 @@ public class ShipStatusPrespawnStepPatchBodyTests : IDisposable
 	}
 
 	[Fact]
-	public void Postfix_WhenTryGetGameContextReturnsFalse_ReturnsTrueAndDoesNotModifyResult()
+	public void Prefix_WhenTryGetGameContextReturnsFalse_ReturnsTrueAndDoesNotModifyResult()
 	{
 		// Arrange
 		var mockLogicOptions = new Mock<LogicOptions>(IntPtr.Zero);
@@ -106,7 +106,7 @@ public class ShipStatusPrespawnStepPatchBodyTests : IDisposable
 		IEnumerator? resultEnumerator = null;
 
 		// Act
-		bool result = patchBody.Postfix(ref resultEnumerator!);
+		bool result = patchBody.Prefix(ref resultEnumerator!);
 
 		// Assert
 		Assert.True(result);
@@ -114,7 +114,7 @@ public class ShipStatusPrespawnStepPatchBodyTests : IDisposable
 	}
 
 	[Fact]
-	public void Postfix_WhenEnableSpecialSettingIsFalse_ReturnsTrueAndDoesNotModifyResult()
+	public void Prefix_WhenEnableSpecialSettingIsFalse_ReturnsTrueAndDoesNotModifyResult()
 	{
 		// Arrange
 		var mockLogicOptions = new Mock<LogicOptions>(IntPtr.Zero);
@@ -141,7 +141,7 @@ public class ShipStatusPrespawnStepPatchBodyTests : IDisposable
 		IEnumerator? resultEnumerator = null;
 
 		// Act
-		bool result = patchBody.Postfix(ref resultEnumerator!);
+		bool result = patchBody.Prefix(ref resultEnumerator!);
 
 		// Assert
 		Assert.True(result);
@@ -155,7 +155,7 @@ public class ShipStatusPrespawnStepPatchBodyTests : IDisposable
 	[InlineData((byte)5, false, false, false, false, true)]  // Fungle disabled -> true
 	[InlineData((byte)3, true, true, true, true, true)]      // Airship (3) -> true (default)
 	[InlineData((byte)99, true, true, true, true, true)]     // Unknown map -> true (default)
-	public void Postfix_WhenMapDisabledOrDefault_ReturnsTrueAndDoesNotModifyResult(byte mapId, bool skeld, bool miraHq, bool polus, bool fungle, bool expectedResult)
+	public void Prefix_WhenMapDisabledOrDefault_ReturnsTrueAndDoesNotModifyResult(byte mapId, bool skeld, bool miraHq, bool polus, bool fungle, bool expectedResult)
 	{
 		// Arrange
 		var mockLogicOptions = new Mock<LogicOptions>(IntPtr.Zero);
@@ -184,7 +184,7 @@ public class ShipStatusPrespawnStepPatchBodyTests : IDisposable
 		IEnumerator? resultEnumerator = null;
 
 		// Act
-		bool result = patchBody.Postfix(ref resultEnumerator!);
+		bool result = patchBody.Prefix(ref resultEnumerator!);
 
 		// Assert
 		Assert.Equal(expectedResult, result);
@@ -196,7 +196,7 @@ public class ShipStatusPrespawnStepPatchBodyTests : IDisposable
 	[InlineData((byte)1, false, true, false, false)]   // MiraHq enabled -> false
 	[InlineData((byte)2, false, false, true, false)]   // Polus enabled -> false
 	[InlineData((byte)5, false, false, false, true)]   // Fungle enabled -> false
-	public void Postfix_WhenMapEnabled_ReturnsFalse(byte mapId, bool skeld, bool miraHq, bool polus, bool fungle)
+	public void Prefix_WhenMapEnabled_ReturnsFalse(byte mapId, bool skeld, bool miraHq, bool polus, bool fungle)
 	{
 		// Arrange
 		var mockLogicOptions = new Mock<LogicOptions>(IntPtr.Zero);
@@ -226,6 +226,6 @@ public class ShipStatusPrespawnStepPatchBodyTests : IDisposable
 
 		// Act & Assert
 		// WrapToIl2Cpp in test env throws TypeInitializationException for Il2CppManagedEnumerator due to headless environment
-		Assert.Throws<TypeInitializationException>(() => patchBody.Postfix(ref resultEnumerator!));
+		Assert.Throws<TypeInitializationException>(() => patchBody.Prefix(ref resultEnumerator!));
 	}
 }

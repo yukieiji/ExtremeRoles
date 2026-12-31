@@ -1,36 +1,25 @@
-using Il2CppSystem.Collections;
-
-using HarmonyLib;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
+using HarmonyLib;
+using Il2CppSystem.Collections;
+using Microsoft.Extensions.DependencyInjection;
 
 using ExtremeRoles.Compat;
+using ExtremeRoles.Core.Abstract;
 using ExtremeRoles.GameMode;
-using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Module.CustomMonoBehaviour;
 using ExtremeRoles.Module.CustomMonoBehaviour.Minigames;
+using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Performance;
-using ExtremeRoles.Core.Abstract;
-using Microsoft.Extensions.DependencyInjection;
 
 #nullable enable
 
 namespace ExtremeRoles.Patches.Ship;
 
-public class ShipStatusOnEnablePatchBody(IGameRuntime runtime)
+public sealed class ShipStatusOnEnablePatchBody(IGameRuntime runtime)
 {
 	private readonly IGameRuntime _runtime = runtime;
-	private static ShipStatusOnEnablePatchBody? body;
 
-	public static void StaticPostfix(ShipStatus __instance)
-	{
-		if (body is null)
-		{
-			body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<ShipStatusOnEnablePatchBody>();
-		}
-		body.Postfix(__instance);
-	}
-
-	private void Postfix(ShipStatus __instance)
+	public void Postfix(ShipStatus __instance)
 	{
 		if (_runtime.TryGetGameContext(out var ctx))
 		{
@@ -39,11 +28,11 @@ public class ShipStatusOnEnablePatchBody(IGameRuntime runtime)
 	}
 }
 
-public class ShipStatusPrespawnStepPatchBody(IGameRuntime runtime)
+public sealed class ShipStatusPrespawnStepPatchBody(IGameRuntime runtime)
 {
 	private readonly IGameRuntime _runtime = runtime;
 
-	public bool Postfix(ref IEnumerator __result)
+	public bool Prefix(ref IEnumerator __result)
 	{
 		var gmg = GameManager.Instance;
 		if (gmg == null ||
@@ -78,58 +67,72 @@ public class ShipStatusPrespawnStepPatchBody(IGameRuntime runtime)
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Awake))]
 public static class ShipStatusAwakePatch
 {
-    [HarmonyPostfix, HarmonyPriority(Priority.Last)]
-    public static void Postfix(ShipStatus __instance)
-    {
+	[HarmonyPostfix, HarmonyPriority(Priority.Last)]
+	public static void Postfix(ShipStatus __instance)
+	{
 		ShipStatusCache.SetUp(__instance);
-        CompatModManager.Instance.SetUpMap(__instance);
+		CompatModManager.Instance.SetUpMap(__instance);
 	}
 }
 
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.OnEnable))]
 public static class ShipStatusOnEnablePatch
 {
+	private static ShipStatusOnEnablePatchBody? body;
+
+	private static ShipStatusOnEnablePatchBody getBody()
+	{
+		if (body is null)
+		{
+			body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<ShipStatusOnEnablePatchBody>();
+		}
+		return body;
+	}
+
 	public static void Postfix(ShipStatus __instance)
 	{
-		ShipStatusOnEnablePatchBody.StaticPostfix(__instance);
+		getBody().Postfix(__instance);
 	}
 }
 
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.CalculateLightRadius))]
 public static class ShipStatusCalculateLightRadiusPatch
 {
-    public static bool Prefix(
-        ref float __result,
-        ShipStatus __instance,
-        [HarmonyArgument(0)] NetworkedPlayerInfo playerInfo)
+	public static bool Prefix(
+		ref float __result,
+		ShipStatus __instance,
+		[HarmonyArgument(0)] NetworkedPlayerInfo playerInfo)
 		=> ExtremeVisionModder.Instance.IsVanillaVisionAndGetVision(__instance, playerInfo, out __result);
-
 }
 
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.OnDestroy))]
 public static class ShipStatusOnDestroyPatch
 {
-    [HarmonyPostfix, HarmonyPriority(Priority.Last)]
-    public static void Postfix()
-    {
-        ShipStatusCache.Destroy();
+	[HarmonyPostfix, HarmonyPriority(Priority.Last)]
+	public static void Postfix()
+	{
+		ShipStatusCache.Destroy();
 		CompatModManager.Instance.RemoveMap();
 		ExtremeSystemTypeManager.Instance.RemoveSystem();
 	}
 }
 
-
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.PrespawnStep))]
 public static class ShipStatusPrespawnStepPatch
 {
-	private static ShipStatusPrespawnStepPatchBody? _body;
+	private static ShipStatusPrespawnStepPatchBody? body;
+
+	private static ShipStatusPrespawnStepPatchBody getBody()
+	{
+		if (body is null)
+		{
+			body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<ShipStatusPrespawnStepPatchBody>();
+		}
+		return body;
+	}
 
 	public static bool Prefix(ref IEnumerator __result)
 	{
-		if (_body is null)
-		{
-			_body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<ShipStatusPrespawnStepPatchBody>();
-		}
-		return _body.Postfix(ref __result);
+		return getBody().Prefix(ref __result);
 	}
 }

@@ -1,3 +1,10 @@
+using System.Collections.Generic;
+using System.Linq;
+
+using HarmonyLib;
+using Microsoft.Extensions.DependencyInjection;
+using UnityEngine;
+
 using ExtremeRoles.Core.Abstract;
 using ExtremeRoles.Helper;
 using ExtremeRoles.Module.SystemType;
@@ -5,13 +12,6 @@ using ExtremeRoles.Performance;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.Solo.Impostor.Tracer;
-using HarmonyLib;
-using Microsoft.Extensions.DependencyInjection;
-using System.Collections.Generic;
-using System.Linq;
-using UnityEngine;
-
-
 
 #nullable enable
 
@@ -22,7 +22,7 @@ public interface ICountMapBehavior
 	void Update(CounterArea counterArea);
 }
 
-public class ZeroCountMapBehavior : ICountMapBehavior
+public sealed class ZeroCountMapBehavior : ICountMapBehavior
 {
 	public void Update(CounterArea counterArea)
 	{
@@ -200,15 +200,13 @@ public sealed class TracerPlayerColorContainer(
 	}
 }
 
-public class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runtime)
+public sealed class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runtime)
 {
 	private readonly IModLogger _logger = logger;
 	private readonly IGameRuntime _runtime = runtime;
 
-
 	public IReadOnlyDictionary<SystemTypes, int[]> PlayerColors => _playerColors;
 	private readonly Dictionary<SystemTypes, int[]> _playerColors = [];
-
 
 	private float? _adminTimer = null;
 	private TMPro.TextMeshPro? _timerText;
@@ -219,19 +217,6 @@ public class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runt
 		ExtremeRoleId.Traitor,
 		ExtremeRoleId.Doll
 	};
-
-	public static MapCountOverlayUpdatePatchBody Instance
-	{
-		get
-		{
-			if (_instance is null)
-			{
-				_instance = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<MapCountOverlayUpdatePatchBody>();
-			}
-			return _instance;
-		}
-	}
-	private static MapCountOverlayUpdatePatchBody? _instance;
 
 	public bool IsAbilityUse()
 		=> IRoleAbility.IsLocalPlayerAbilityUse(adminUseRole);
@@ -395,15 +380,34 @@ public class MapCountOverlayUpdatePatchBody(IModLogger logger, IGameRuntime runt
 [HarmonyPatch(typeof(MapCountOverlay), nameof(MapCountOverlay.Update))]
 public static class MapCountOverlayUpdatePatch
 {
+	private static MapCountOverlayUpdatePatchBody? body;
+
+	private static MapCountOverlayUpdatePatchBody getBody()
+	{
+		if (body is null)
+		{
+			body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<MapCountOverlayUpdatePatchBody>();
+		}
+		return body;
+	}
+
 	public static bool Prefix(MapCountOverlay __instance)
-		=> MapCountOverlayUpdatePatchBody.Instance.Prefix(__instance);
+	{
+		return getBody().Prefix(__instance);
+	}
 
 	public static void Postfix(MapCountOverlay __instance)
-		=> MapCountOverlayUpdatePatchBody.Instance.Postfix(__instance);
+	{
+		getBody().Postfix(__instance);
+	}
 
 	public static bool IsAbilityUse()
-		=> MapCountOverlayUpdatePatchBody.Instance.IsAbilityUse();
+	{
+		return getBody().IsAbilityUse();
+	}
 
 	public static void LoadOptionValue()
-		=> MapCountOverlayUpdatePatchBody.Instance.Initialize();
+	{
+		getBody().Initialize();
+	}
 }

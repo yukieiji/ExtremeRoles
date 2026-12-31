@@ -1,18 +1,20 @@
+using HarmonyLib;
+using Microsoft.Extensions.DependencyInjection;
 using UnityEngine;
 
-using HarmonyLib;
-using ExtremeRoles.Performance.Il2Cpp;
 using ExtremeRoles.Core.Abstract;
-using Microsoft.Extensions.DependencyInjection;
+using ExtremeRoles.Performance.Il2Cpp;
 
 #nullable enable
 
 namespace ExtremeRoles.Patches.MapOverlay;
 
-public class CounterAreaUpdatePatchBody(IGameRuntime runtime, MapCountOverlayUpdatePatchBody countOverlayUpdatePatchBoidy)
+public sealed class CounterAreaUpdatePatchBody(
+	IGameRuntime runtime,
+	MapCountOverlayUpdatePatchBody countOverlayUpdatePatchBody)
 {
 	private readonly IGameRuntime _runtime = runtime;
-	private readonly MapCountOverlayUpdatePatchBody _countOverlayUpdatePatchBoidy = countOverlayUpdatePatchBoidy;
+	private readonly MapCountOverlayUpdatePatchBody _countOverlayUpdatePatchBody = countOverlayUpdatePatchBody;
 
 	public void Postfix(CounterArea __instance)
 	{
@@ -31,7 +33,7 @@ public class CounterAreaUpdatePatchBody(IGameRuntime runtime, MapCountOverlayUpd
 		var defaultMat = Object.Instantiate(defaultRenderer.material);
 		pool.OwnerPool.Reclaim(pool);
 
-		if (!_countOverlayUpdatePatchBoidy.PlayerColors.TryGetValue(__instance.RoomType, out int[]? colors) ||
+		if (!_countOverlayUpdatePatchBody.PlayerColors.TryGetValue(__instance.RoomType, out int[]? colors) ||
 			colors is null ||
 			colors.Length == 0)
 		{
@@ -61,18 +63,22 @@ public class CounterAreaUpdatePatchBody(IGameRuntime runtime, MapCountOverlayUpd
 	}
 }
 
-
 [HarmonyPatch(typeof(CounterArea), nameof(CounterArea.UpdateCount))]
 public static class CounterAreaUpdateCountPatch
 {
 	private static CounterAreaUpdatePatchBody? body;
 
-    public static void Postfix(CounterArea __instance)
-    {
+	private static CounterAreaUpdatePatchBody getBody()
+	{
 		if (body is null)
 		{
 			body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<CounterAreaUpdatePatchBody>();
 		}
-		body.Postfix(__instance);
+		return body;
+	}
+
+	public static void Postfix(CounterArea __instance)
+	{
+		getBody().Postfix(__instance);
 	}
 }

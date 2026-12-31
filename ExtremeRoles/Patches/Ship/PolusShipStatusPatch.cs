@@ -7,7 +7,7 @@ public static class PolusShipStatusOnEnablePatch
 {
 	public static void Postfix(PolusShipStatus __instance)
 	{
-		ShipStatusOnEnablePatchBody.StaticPostfix(__instance);
+		ShipStatusOnEnablePatch.Postfix(__instance);
 	}
 }
 

@@ -2,19 +2,20 @@ using System.Linq;
 
 using AmongUs.GameOptions;
 using HarmonyLib;
-
+using Microsoft.Extensions.DependencyInjection;
 using UnityEngine;
 
+using ExtremeRoles.Core.Abstract;
 using ExtremeRoles.Roles.Solo.Crewmate;
 using ExtremeRoles.Roles.Solo.Impostor;
-using ExtremeRoles.Core.Abstract;
-using Microsoft.Extensions.DependencyInjection;
 
 #nullable enable
 
 namespace ExtremeRoles.Patches;
 
-public class ProgressTrackerFixedUpdatePatchBody(IGameProgress progress, IGameRuntime runtime)
+public sealed class ProgressTrackerFixedUpdatePatchBody(
+	IGameProgress progress,
+	IGameRuntime runtime)
 {
 	private readonly IGameProgress _progress = progress;
 	private readonly IGameRuntime _runtime = runtime;
@@ -48,9 +49,9 @@ public class ProgressTrackerFixedUpdatePatchBody(IGameProgress progress, IGameRu
 		{
 			__instance.TileParent.enabled = true;
 		}
-		
+
 		GameData gameData = GameData.Instance;
-		
+
 		if (gameData == null || gameData.TotalTasks <= 0)
 		{
 			return;
@@ -71,29 +72,27 @@ public class ProgressTrackerFixedUpdatePatchBody(IGameProgress progress, IGameRu
 	}
 }
 
-
 [HarmonyPatch(typeof(ProgressTracker), nameof(ProgressTracker.FixedUpdate))]
 public static class ProgressTrackerFixedUpdatePatch
 {
-	private static ProgressTrackerFixedUpdatePatchBody? _body;
+	private static ProgressTrackerFixedUpdatePatchBody? body;
+
+	private static ProgressTrackerFixedUpdatePatchBody getBody()
+	{
+		if (body is null)
+		{
+			body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<ProgressTrackerFixedUpdatePatchBody>();
+		}
+		return body;
+	}
 
 	public static bool Prefix(ProgressTracker __instance)
 	{
-		if (_body is null)
-		{
-			_body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<ProgressTrackerFixedUpdatePatchBody>();
-		}
-		return _body.Prefix(__instance);
+		return getBody().Prefix(__instance);
 	}
-
 
 	public static void Postfix(ProgressTracker __instance)
 	{
-		if (_body is null)
-		{
-			_body = ExtremeRolesPlugin.Instance.Provider.GetRequiredService<ProgressTrackerFixedUpdatePatchBody>();
-		}
-		_body.Postfix(__instance);
+		getBody().Postfix(__instance);
 	}
-
 }
