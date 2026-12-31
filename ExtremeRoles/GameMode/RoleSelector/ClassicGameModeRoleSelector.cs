@@ -208,6 +208,7 @@ public sealed class ClassicGameModeRoleSelector : IRoleSelector
             CombinationRoleType.Buddy,
 
             CombinationRoleType.Sharer,
+            CombinationRoleType.Broker,
 
             CombinationRoleType.Supporter,
             CombinationRoleType.Guesser,

@@ -72,6 +72,7 @@ public enum ExtremeSystemType : byte
 	ForestallerSystem,
 	InvisibleSystem,
 	NullifierSystem,
+	BrokerSystem,
 }
 
 public enum ResetTiming : byte

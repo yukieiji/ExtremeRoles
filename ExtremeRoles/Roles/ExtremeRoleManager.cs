@@ -17,6 +17,7 @@ using ExtremeRoles.Roles.Combination;
 using ExtremeRoles.Roles.Combination.Guesser;
 using ExtremeRoles.Roles.Combination.Avalon;
 using ExtremeRoles.Roles.Combination.Barter;
+using ExtremeRoles.Roles.Combination.Broker;
 using ExtremeRoles.Roles.Combination.HeroAcademia;
 using ExtremeRoles.Roles.Combination.InvestigatorOffice;
 using ExtremeRoles.Roles.Solo.Crewmate;
@@ -76,6 +77,7 @@ public enum ExtremeRoleId : int
 	Accelerator,
 	Skater,
 	Barter,
+	Broker,
 
 	SpecialCrew,
     Sheriff,
@@ -237,6 +239,7 @@ public enum CombinationRoleType : byte
 	Barter,
 
 	Traitor,
+	Broker,
 }
 
 public enum RoleGameOverReason
@@ -501,6 +504,7 @@ public static class ExtremeRoleManager
 			{(byte)CombinationRoleType.Skater         , new SkaterManager()},
 			{(byte)CombinationRoleType.Barter         , new BarterManager()},
 			{(byte)CombinationRoleType.Traitor        , new TraitorManager()},
+			{(byte)CombinationRoleType.Broker         , new BrokerManager()},
         }.ToImmutableDictionary();
 
     public static readonly Dictionary<byte, SingleRoleBase> GameRole = new();
