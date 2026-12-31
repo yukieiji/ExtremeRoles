@@ -26,6 +26,14 @@ jobs:
           ref: ${{ github.event.pull_request.head.ref }}
           repository: ${{github.event.pull_request.head.repo.full_name}}
           submodules: true
+      - name: RestoreNugetCache
+        id: cache-nuget
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.nuget/packages
+            packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', '**/packages.config', 'nuget.config', 'nuget/*.nupkg') }}
       - name: SetupNuget
         uses: nuget/setup-nuget@v4
       - name: RestoreNugetPackage
@@ -60,6 +68,15 @@ jobs:
       - name: RunBuild
         id: build
         run: msbuild ExtremeRoles.sln -t:restore,build -p:Configuration=Release -p:RestorePackagesConfig=true
+      - name: SaveNugetCache
+        if: steps.cache-nuget.outputs.cache-hit != 'true' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: |
+            ~/.nuget/packages
+            packages
+          key: ${{ steps.cache-nuget.outputs.cache-primary-key }}
       - name: CheckTransData
         if: always() && steps.build.outcome != 'skipped'
         run: python scripts/translation/create_trans_data_report.py ${{ steps.build.outcome }}
