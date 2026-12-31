@@ -1171,4 +1171,31 @@
   <data name="GuesserCanMilitant" xml:space="preserve">
     <value>「ミリタント」の「推殺」</value>
   </data>
+  <data name="Entangle" xml:space="preserve">
+    <value>エンタングル</value>
+  </data>
+  <data name="EntangleAbilityCoolTime" xml:space="preserve">
+    <value>「もつれ」のクールタイム</value>
+  </data>
+  <data name="EntangleAbilityCount" xml:space="preserve">
+    <value>「もつれ」の使用回数</value>
+  </data>
+  <data name="EntangleAbility" xml:space="preserve">
+    <value>もつれ</value>
+  </data>
+  <data name="EntangleIntroDescription" xml:space="preserve">
+    <value>姿なき片割れと空間を繋げ</value>
+  </data>
+  <data name="EntangleShortDescription" xml:space="preserve">
+    <value>「もつれ」で同じグループのエンタングルと場所を交換しよう</value>
+  </data>
+  <data name="EntangleFullDescription" xml:space="preserve">
+    <value>同じ役職同士で能力のクールタイムと使用回数を共有し、
+場所を交換できるクルーメイト陣営のコンビ役職
+お互いが誰なのかは認識できない
+
+ボタン能力「もつれ」
+　・生存している同じグループのエンタングルと場所を交換する
+　・交換できる相手がいなくなるとクールタイムが停止し使用不可になる</value>
+  </data>
 </root>

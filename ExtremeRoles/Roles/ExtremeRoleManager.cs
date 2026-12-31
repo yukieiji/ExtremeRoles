@@ -14,9 +14,10 @@ using ExtremeRoles.Module.RoleAssign;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.API.Interface;
 using ExtremeRoles.Roles.Combination;
-using ExtremeRoles.Roles.Combination.Guesser;
 using ExtremeRoles.Roles.Combination.Avalon;
 using ExtremeRoles.Roles.Combination.Barter;
+using ExtremeRoles.Roles.Combination.Entangle;
+using ExtremeRoles.Roles.Combination.Guesser;
 using ExtremeRoles.Roles.Combination.HeroAcademia;
 using ExtremeRoles.Roles.Combination.InvestigatorOffice;
 using ExtremeRoles.Roles.Solo.Crewmate;
@@ -76,6 +77,7 @@ public enum ExtremeRoleId : int
 	Accelerator,
 	Skater,
 	Barter,
+	Entangle,
 
 	SpecialCrew,
     Sheriff,
@@ -235,6 +237,7 @@ public enum CombinationRoleType : byte
 	Accelerator,
 	Skater,
 	Barter,
+	Entangle,
 
 	Traitor,
 }
@@ -500,6 +503,7 @@ public static class ExtremeRoleManager
 			{(byte)CombinationRoleType.Accelerator    , new AcceleratorManager()},
 			{(byte)CombinationRoleType.Skater         , new SkaterManager()},
 			{(byte)CombinationRoleType.Barter         , new BarterManager()},
+			{(byte)CombinationRoleType.Entangle       , new EntangleManager()},
 			{(byte)CombinationRoleType.Traitor        , new TraitorManager()},
         }.ToImmutableDictionary();
 
