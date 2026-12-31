@@ -2,6 +2,8 @@
 
 using UnityEngine;
 
+using ExtremeRoles.Module.Ability;
+
 namespace ExtremeRoles.Module.Ability.Behavior.Interface;
 
 public interface ICountBehavior
@@ -12,6 +14,21 @@ public interface ICountBehavior
 	public void SetAbilityCount(int newAbilityNum);
 
 	public void SetButtonTextFormat(string newTextFormat);
+
+	public static AbilityState UpdateState(AbilityState curState, int abilityCount)
+	{
+		if (curState is AbilityState.Charging or AbilityState.Activating)
+		{
+			return curState;
+		}
+
+		if (abilityCount <= 0)
+		{
+			return AbilityState.None;
+		}
+
+		return curState is AbilityState.None ? AbilityState.CoolDown : curState;
+	}
 
 	public static TextMeshPro CreateCountText(ActionButton targetButton)
 	{

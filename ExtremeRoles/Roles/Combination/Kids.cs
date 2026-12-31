@@ -85,8 +85,6 @@ public sealed class Delinquent : MultiAssignRoleBase, IRoleAutoBuildAbility
 			}
 		}
 
-        private bool isUpdate;
-
         private TextMeshPro? abilityCountText;
         private Func<bool> useAbility;
         private Func<bool> canUse;
@@ -110,7 +108,6 @@ public sealed class Delinquent : MultiAssignRoleBase, IRoleAutoBuildAbility
         public void SetAbilityCount(int newAbilityNum)
         {
             this.AbilityCount = newAbilityNum;
-            this.isUpdate = true;
             updateAbilityInfoText();
         }
 
@@ -176,15 +173,7 @@ public sealed class Delinquent : MultiAssignRoleBase, IRoleAutoBuildAbility
         }
 
         public override AbilityState Update(AbilityState curState)
-        {
-            if (this.isUpdate)
-            {
-                this.isUpdate = false;
-                return AbilityState.CoolDown;
-            }
-
-            return this.AbilityCount > 0 ? curState : AbilityState.None;
-        }
+            => ICountBehavior.UpdateState(curState, this.AbilityCount);
 
         private void updateAbilityInfoText()
         {

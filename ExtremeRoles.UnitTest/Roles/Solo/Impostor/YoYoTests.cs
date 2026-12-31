@@ -310,28 +310,27 @@ public sealed class YoYoTests : IDisposable
 	}
 
 	[Fact]
-	public void Behavior_Update_AfterSetAbilityCountPositive_ReturnsCoolDownThenCurrentState()
+	public void Behavior_Update_AfterSetAbilityCountPositive_ReturnsCoolDownFromNoneAndKeepsReady()
 	{
 		// Arrange
 		YoYo.YoYoAbilityBehavior behavior = new("Test", null!, () => true, () => true);
 		behavior.SetAbilityCount(1);
 
 		// Act
-		AbilityState first = behavior.Update(AbilityState.Ready);
-		AbilityState second = behavior.Update(AbilityState.Ready);
+		AbilityState fromNone = behavior.Update(AbilityState.None);
+		AbilityState fromReady = behavior.Update(AbilityState.Ready);
 
 		// Assert
-		Assert.Equal(AbilityState.CoolDown, first);
-		Assert.Equal(AbilityState.Ready, second);
+		Assert.Equal(AbilityState.CoolDown, fromNone);
+		Assert.Equal(AbilityState.Ready, fromReady);
 	}
 
 	[Fact]
-	public void Behavior_Update_WhenCountZero_ReturnsNoneAfterFlagConsumed()
+	public void Behavior_Update_WhenCountZero_ReturnsNoneImmediately()
 	{
 		// Arrange
 		YoYo.YoYoAbilityBehavior behavior = new("Test", null!, () => true, () => true);
 		behavior.SetAbilityCount(0);
-		behavior.Update(AbilityState.Ready);
 
 		// Act
 		AbilityState state = behavior.Update(AbilityState.Ready);

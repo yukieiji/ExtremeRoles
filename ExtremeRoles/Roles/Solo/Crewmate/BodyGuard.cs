@@ -37,7 +37,6 @@ public sealed class BodyGuard :
     {
         public int AbilityCount { get; private set; }
 
-		private bool isUpdate;
 		private Func<bool> featShield;
         private Func<bool> canUse;
         private Action resetShield;
@@ -70,7 +69,6 @@ public sealed class BodyGuard :
 		public void SetAbilityCount(int newAbilityNum)
         {
             this.AbilityCount = newAbilityNum;
-            this.isUpdate = true;
             updateAbilityCountText();
         }
 
@@ -137,13 +135,12 @@ public sealed class BodyGuard :
                 this.switcher.Switch(BodyGuardAbilityMode.FeatShield);
             }
 
-            if (this.isUpdate)
+            if (this.AbilityCount <= 0 && !this.isReset)
             {
-                this.isUpdate = false;
-                return AbilityState.CoolDown;
+                return AbilityState.None;
             }
 
-            return this.AbilityCount <= 0 && !this.isReset ? AbilityState.None : curState;
+            return curState is AbilityState.None ? AbilityState.CoolDown : curState;
         }
 
         private void updateAbilityCountText()

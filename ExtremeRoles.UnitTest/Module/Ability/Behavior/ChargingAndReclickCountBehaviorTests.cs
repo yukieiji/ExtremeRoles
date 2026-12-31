@@ -127,6 +127,7 @@ public class ChargingAndReclickCountBehaviorTests
     [Fact]
     public void Update_WhenChargingOrActivating_ReturnsCurrentState()
     {
+        // Arrange
         var behavior = new ChargingAndReclickCountBehavior(
             "Test", null!,
             (isCharge, gage) => true,
@@ -135,8 +136,40 @@ public class ChargingAndReclickCountBehaviorTests
         );
         behavior.SetAbilityCount(1);
 
-        Assert.Equal(AbilityState.Charging, behavior.Update(AbilityState.Charging));
-        Assert.Equal(AbilityState.Activating, behavior.Update(AbilityState.Activating));
+        // Act
+        AbilityState chargingState = behavior.Update(AbilityState.Charging);
+        AbilityState activatingState = behavior.Update(AbilityState.Activating);
+
+        // Assert
+        Assert.Equal(AbilityState.Charging, chargingState);
+        Assert.Equal(AbilityState.Activating, activatingState);
+    }
+
+    [Fact]
+    public void Update_AfterSetAbilityCountDuringChargingOrActivating_KeepsReadyState()
+    {
+        // Arrange
+        var behavior = new ChargingAndReclickCountBehavior(
+            "Test", null!,
+            (isCharge, gage) => true,
+            () => true,
+            gage => true
+        );
+        behavior.SetAbilityCount(1);
+        behavior.SetAbilityCount(2);
+
+        // Act
+        AbilityState chargingState = behavior.Update(AbilityState.Charging);
+        AbilityState readyAfterCharge = behavior.Update(AbilityState.Ready);
+        behavior.SetAbilityCount(3);
+        AbilityState activatingState = behavior.Update(AbilityState.Activating);
+        AbilityState readyAfterActive = behavior.Update(AbilityState.Ready);
+
+        // Assert
+        Assert.Equal(AbilityState.Charging, chargingState);
+        Assert.Equal(AbilityState.Ready, readyAfterCharge);
+        Assert.Equal(AbilityState.Activating, activatingState);
+        Assert.Equal(AbilityState.Ready, readyAfterActive);
     }
 
     [Fact]

@@ -79,23 +79,8 @@ public sealed class Charger :
 	{
 		var (ability1, ability2) = ExtremeRoleManager.GetInterfaceCastedLocalRole<IRoleAbility>();
 
-		if (ability1?.Button != null)
-		{
-			ability1.Button.SetCooldownTimer(0.1f);
-			if (ability1.Button.Behavior is ICountBehavior countBehavior)
-			{
-				countBehavior.SetAbilityCount(countBehavior.AbilityCount + addCount);
-			}
-		}
-
-		if (ability2?.Button != null)
-		{
-			ability2.Button.SetCooldownTimer(0.1f);
-			if (ability2.Button.Behavior is ICountBehavior countBehavior)
-			{
-				countBehavior.SetAbilityCount(countBehavior.AbilityCount + addCount);
-			}
-		}
+		chargeButton(ability1?.Button, addCount);
+		chargeButton(ability2?.Button, addCount);
 
 		var localRole = ExtremeRoleManager.GetLocalPlayerRole();
 		if (restoreKillCool && localRole.CanKill())
@@ -103,6 +88,20 @@ public sealed class Charger :
 			PlayerControl.LocalPlayer.killTimer = 0.1f;
 		}
 		Sound.PlaySound(Sound.Type.ChargerCharge, 0.75f);
+	}
+
+	private static void chargeButton(ExtremeAbilityButton? button, int addCount)
+	{
+		if (button is null)
+		{
+			return;
+		}
+
+		if (button.Behavior is ICountBehavior countBehavior)
+		{
+			countBehavior.SetAbilityCount(countBehavior.AbilityCount + addCount);
+		}
+		button.ClearCoolTime();
 	}
 
 	public void CreateAbility()

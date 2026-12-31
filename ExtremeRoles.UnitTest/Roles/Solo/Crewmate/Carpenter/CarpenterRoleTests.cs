@@ -1053,13 +1053,13 @@ public class CarpenterRoleTests : IDisposable
 
 		// Act
 		behavior.SetAbilityCount(15);
+		AbilityState stateFromNone = behavior.Update(AbilityState.None);
+		AbilityState stateFromReady = behavior.Update(AbilityState.Ready);
 
 		// Assert
 		Assert.Equal(15, behavior.AbilityCount);
-
-		// Updating behavior in non-activating state should return CoolDown because isUpdate was set to true
-		var newState = behavior.Update(AbilityState.Ready);
-		Assert.Equal(AbilityState.CoolDown, newState);
+		Assert.Equal(AbilityState.CoolDown, stateFromNone);
+		Assert.Equal(AbilityState.Ready, stateFromReady);
 	}
 
 	[Fact]

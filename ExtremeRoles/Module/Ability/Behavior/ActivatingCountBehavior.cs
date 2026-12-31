@@ -24,7 +24,6 @@ public sealed class ActivatingCountBehavior : BehaviorBase, ICountBehavior, IHid
 	private TMPro.TextMeshPro? abilityCountText = null;
 	private string buttonTextFormat = ICountBehavior.DefaultButtonCountText;
 
-	private bool isUpdate = false;
 	private bool isActivating;
 
 	public ActivatingCountBehavior(
@@ -65,7 +64,6 @@ public sealed class ActivatingCountBehavior : BehaviorBase, ICountBehavior, IHid
 	public void SetAbilityCount(int newAbilityNum)
 	{
 		AbilityCount = newAbilityNum;
-		isUpdate = true;
 		updateAbilityCountText();
 	}
 
@@ -93,21 +91,7 @@ public sealed class ActivatingCountBehavior : BehaviorBase, ICountBehavior, IHid
 		=> this.canUse.Invoke() && (this.AbilityCount > 0 || this.isActivating);
 
 	public override AbilityState Update(AbilityState curState)
-	{
-		if (curState is AbilityState.Activating)
-		{
-			return curState;
-		}
-
-		if (isUpdate)
-		{
-			isUpdate = false;
-			return AbilityState.CoolDown;
-		}
-
-		return
-			AbilityCount > 0 ? curState : AbilityState.None;
-	}
+		=> ICountBehavior.UpdateState(curState, this.AbilityCount);
 
 	public override bool TryUseAbility(
 		float timer, AbilityState curState, out AbilityState newState)

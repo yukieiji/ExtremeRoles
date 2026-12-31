@@ -33,7 +33,6 @@ public sealed class Teleporter :
 
         private Func<bool> ability;
         private Func<bool> canUse;
-        private bool isUpdate = false;
         private TMPro.TextMeshPro abilityCountText = null;
         private string buttonTextFormat = ICountBehavior.DefaultButtonCountText;
 
@@ -102,26 +101,11 @@ public sealed class Teleporter :
         }
 
         public override AbilityState Update(AbilityState curState)
-        {
-            if (curState == AbilityState.Activating)
-            {
-                return curState;
-            }
-
-            if (this.isUpdate)
-            {
-                this.isUpdate = false;
-                return AbilityState.CoolDown;
-            }
-
-            return
-                this.AbilityCount > 0 ? curState : AbilityState.None;
-        }
+            => ICountBehavior.UpdateState(curState, this.AbilityCount);
 
         public void SetAbilityCount(int newAbilityNum)
         {
             this.AbilityCount = newAbilityNum;
-            this.isUpdate = true;
             updateAbilityCountText();
         }
 
