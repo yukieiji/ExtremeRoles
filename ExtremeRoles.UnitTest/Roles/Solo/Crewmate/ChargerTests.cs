@@ -9,17 +9,20 @@ using MonoMod.RuntimeDetour;
 using Moq;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using Xunit;
 
 using ExtremeRoles.GameMode;
 using ExtremeRoles.Helper;
 using ExtremeRoles.Module;
-using ExtremeRoles.Resources;
 using ExtremeRoles.Module.Ability;
+using ExtremeRoles.Module.Ability.AutoActivator;
 using ExtremeRoles.Module.Ability.Behavior;
 using ExtremeRoles.Module.Ability.Behavior.Interface;
-using ExtremeRoles.Module.Ability.AutoActivator;
+using ExtremeRoles.Module.CustomOption.Factory;
 using ExtremeRoles.Module.ExtremeShipStatus;
+using ExtremeRoles.Module.Interface;
+using ExtremeRoles.Resources;
 using ExtremeRoles.Roles;
 using ExtremeRoles.Roles.API;
 using ExtremeRoles.Roles.API.Interface;
@@ -774,5 +777,445 @@ public class ChargerTests : IDisposable
 
 		// Assert
 		Assert.Equal(Palette.White, color);
+	}
+
+	private sealed class DummyAbilityRole : SingleRoleBase, IRoleAbility
+	{
+		public ExtremeAbilityButton? Button { get; set; }
+
+		public DummyAbilityRole(ExtremeAbilityButton button) : base(
+			RoleArgs.BuildCrewmate(
+				ExtremeRoleId.Sheriff,
+				Color.white))
+		{
+			this.Button = button;
+		}
+
+		public void CreateAbility()
+		{
+		}
+
+		public bool IsAbilityUse()
+			=> true;
+
+		public bool UseAbility()
+			=> true;
+
+		public void ResetOnMeetingStart()
+		{
+		}
+
+		public void ResetOnMeetingEnd(NetworkedPlayerInfo? exiledPlayer = null)
+		{
+		}
+
+		protected override void CreateSpecificOption(AutoParentSetOptionCategoryFactory factory)
+		{
+		}
+
+		protected override void RoleSpecificInit()
+		{
+		}
+	}
+
+	private sealed class DummyMultiAbilityRole : MultiAssignRoleBase, IRoleAbility
+	{
+		public ExtremeAbilityButton? Button { get; set; }
+
+		public DummyMultiAbilityRole(
+			ExtremeAbilityButton button1,
+			ExtremeAbilityButton button2) : base(
+			RoleArgs.BuildCrewmate(
+				ExtremeRoleId.Sheriff,
+				Color.white))
+		{
+			this.Button = button1;
+			this.AnotherRole = new DummyAbilityRole(button2);
+		}
+
+		public void CreateAbility()
+		{
+		}
+
+		public bool IsAbilityUse()
+			=> true;
+
+		public bool UseAbility()
+			=> true;
+
+		public void ResetOnMeetingStart()
+		{
+		}
+
+		public void ResetOnMeetingEnd(NetworkedPlayerInfo? exiledPlayer = null)
+		{
+		}
+
+		protected override void CreateSpecificOption(AutoParentSetOptionCategoryFactory factory)
+		{
+		}
+
+		protected override void RoleSpecificInit()
+		{
+		}
+	}
+
+	private static ExtremeAbilityButton createTestAbilityButton(BehaviorBase behavior)
+	{
+		MockSetupHelper.SetupLogger();
+		MockSetupHelper.SetupExtremeSystemTypeManagerMock();
+
+		var mockIntroHelper = new Mock<MockIntroCutsceneget_InstanceHelper>();
+		mockIntroHelper.Setup(x => x.Invoke()).Returns((IntroCutscene)null!);
+		MockIntroCutsceneget_InstanceHelper.Instance = mockIntroHelper.Object;
+
+		var mockGetKeyDown = new Mock<MockInputGetKeyDownHelper>();
+		mockGetKeyDown.Setup(x => x.Invoke(It.IsAny<KeyCode>())).Returns(false);
+		MockInputGetKeyDownHelper.Instance = mockGetKeyDown.Object;
+
+		var mockGetKeyDownInt = new Mock<MockInputGetKeyDownIntHelper>();
+		mockGetKeyDownInt.Setup(x => x.Invoke(It.IsAny<KeyCode>())).Returns(false);
+		MockInputGetKeyDownIntHelper.Instance = mockGetKeyDownInt.Object;
+
+		var mockObjectImplicitInt = new Mock<Il2CppSystem.MockObjectop_ImplicitHelper6>();
+		mockObjectImplicitInt.Setup(x => x.Invoke(It.IsAny<int>()))
+			.Returns(new Mock<Il2CppSystem.Object>(IntPtr.Zero).Object);
+		Il2CppSystem.MockObjectop_ImplicitHelper6.Instance = mockObjectImplicitInt.Object;
+
+		var mockTranslation = MockSetupHelper.SetupDestroyableSingletonMock<TranslationController>();
+		mockTranslation.Setup(t => t.GetString(
+			It.IsAny<StringNames>(),
+			It.IsAny<Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Il2CppSystem.Object>>()))
+			.Returns("100%");
+		mockTranslation.Setup(t => t.GetString(
+			It.IsAny<string>(),
+			It.IsAny<string>(),
+			It.IsAny<Il2CppSystem.Object[]>()))
+			.Returns((string id, string defaultStr, Il2CppSystem.Object[] parts) => defaultStr ?? id);
+
+		var hudMock = MockSetupHelper.SetupDestroyableSingletonMock<HudManager>();
+
+		var mockGameObject = new Mock<GameObject>(IntPtr.Zero);
+		mockGameObject.Setup(g => g.SetActive(It.IsAny<bool>()));
+
+		var mockGridArrange = new Mock<GridArrange>(IntPtr.Zero);
+		mockGridArrange.Setup(g => g.ArrangeChilds());
+
+		var mockParentGameObject = new Mock<GameObject>(IntPtr.Zero);
+		mockParentGameObject.Setup(g => g.GetComponent<GridArrange>()).Returns(mockGridArrange.Object);
+
+		var mockParentTransform = new Mock<Transform>(IntPtr.Zero);
+		mockParentTransform.SetupGet(t => t.gameObject).Returns(mockParentGameObject.Object);
+
+		var mockTransform = new Mock<Transform>(IntPtr.Zero);
+		mockTransform.SetupGet(t => t.parent).Returns(mockParentTransform.Object);
+		mockTransform.Setup(t => t.FindChild(It.IsAny<string>())).Returns((Transform)null!);
+
+		var mockMaterial = new Mock<Material>(IntPtr.Zero);
+		mockMaterial.Setup(m => m.SetFloat(It.IsAny<string>(), It.IsAny<float>()));
+
+		var mockSpriteRenderer = new Mock<SpriteRenderer>(IntPtr.Zero);
+		mockSpriteRenderer.SetupProperty(s => s.sprite);
+		mockSpriteRenderer.SetupProperty(s => s.color);
+		mockSpriteRenderer.SetupProperty(s => s.enabled);
+		mockSpriteRenderer.SetupGet(s => s.material).Returns(mockMaterial.Object);
+
+		var mockLabelText = new Mock<TextMeshPro>(IntPtr.Zero);
+		mockLabelText.SetupProperty(t => t.color);
+		mockLabelText.SetupProperty(t => t.fontMaterial);
+		mockLabelText.SetupProperty(t => t.text);
+		mockLabelText.SetupGet(t => t.transform).Returns(mockTransform.Object);
+
+		var mockCoolText = new Mock<TextMeshPro>(IntPtr.Zero);
+		mockCoolText.SetupProperty(t => t.color);
+		mockCoolText.SetupProperty(t => t.enableWordWrapping);
+		mockCoolText.SetupProperty(t => t.text);
+		mockCoolText.SetupGet(t => t.gameObject).Returns(mockGameObject.Object);
+		mockCoolText.SetupGet(t => t.transform).Returns(mockTransform.Object);
+
+		var mockPersistentCallGroup = new Mock<PersistentCallGroup>(IntPtr.Zero);
+		mockPersistentCallGroup.Setup(p => p.Clear());
+
+		var mockOnClick = new Mock<UnityEngine.UI.Button.ButtonClickedEvent>(IntPtr.Zero);
+		mockOnClick.Setup(e => e.RemoveAllListeners());
+		mockOnClick.Setup(e => e.AddListener(It.IsAny<UnityAction>()));
+		mockOnClick.SetupGet(e => e.m_PersistentCalls).Returns(mockPersistentCallGroup.Object);
+
+		var mockPassiveButton = new Mock<PassiveButton>(IntPtr.Zero);
+		mockPassiveButton.SetupGet(p => p.OnClick).Returns(mockOnClick.Object);
+
+		var mockKillButton = new Mock<KillButton>(IntPtr.Zero);
+		mockKillButton.SetupGet(b => b.transform).Returns(mockTransform.Object);
+		mockKillButton.SetupGet(b => b.gameObject).Returns(mockGameObject.Object);
+		mockKillButton.SetupGet(b => b.graphic).Returns(mockSpriteRenderer.Object);
+		mockKillButton.SetupGet(b => b.buttonLabelText).Returns(mockLabelText.Object);
+		mockKillButton.SetupGet(b => b.cooldownTimerText).Returns(mockCoolText.Object);
+		mockKillButton.Setup(b => b.GetComponent<PassiveButton>()).Returns(mockPassiveButton.Object);
+		mockKillButton.SetupGet(b => b.isActiveAndEnabled).Returns(true);
+		mockKillButton.Setup(b => b.OverrideText(It.IsAny<string>()));
+		mockKillButton.Setup(b => b.SetCoolDown(It.IsAny<float>(), It.IsAny<float>()));
+		mockKillButton.Setup(b => b.SetCooldownFill(It.IsAny<float>()));
+
+		var mockUseButton = new Mock<UseButton>(IntPtr.Zero);
+		mockUseButton.SetupGet(b => b.buttonLabelText).Returns(mockLabelText.Object);
+		mockUseButton.SetupGet(b => b.transform).Returns(mockTransform.Object);
+
+		hudMock.SetupGet(h => h.KillButton).Returns(mockKillButton.Object);
+		hudMock.SetupGet(h => h.UseButton).Returns(mockUseButton.Object);
+
+		var mockInstantiate5 = new Mock<MockObjectInstantiateHelper5>();
+		mockInstantiate5.Setup(x => x.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
+			.Returns((UnityEngine.Object original, Transform parent) => original);
+		MockObjectInstantiateHelper5.Instance = mockInstantiate5.Object;
+
+		var mockInstantiate10 = new Mock<MockObjectInstantiateHelper10>();
+		mockInstantiate10.Setup(x => x.Invoke(It.IsAny<UnityEngine.Object>(), It.IsAny<Transform>()))
+			.Returns((UnityEngine.Object original, Transform parent) => original);
+		MockObjectInstantiateHelper10.Instance = mockInstantiate10.Object;
+
+		var mockUnityActionImplicit = new Mock<MockUnityActionop_ImplicitHelper>();
+		mockUnityActionImplicit.Setup(x => x.Invoke(It.IsAny<Action>()))
+			.Returns((Action action) => action != null ? new UnityAction(IntPtr.Zero) : null!);
+		MockUnityActionop_ImplicitHelper.Instance = mockUnityActionImplicit.Object;
+
+		var mockActivator = new Mock<IButtonAutoActivator>();
+		mockActivator.Setup(a => a.IsActive()).Returns(true);
+
+		return new ExtremeAbilityButton(behavior, mockActivator.Object, KeyCode.F);
+	}
+
+	private static void setButtonState(ExtremeAbilityButton button, AbilityState state)
+	{
+		typeof(ExtremeAbilityButton)
+			.GetProperty(nameof(ExtremeAbilityButton.State), BindingFlags.Public | BindingFlags.Instance)?
+			.SetValue(button, state);
+	}
+
+	private static void setButtonTimer(ExtremeAbilityButton button, float timer)
+	{
+		typeof(ExtremeAbilityButton)
+			.GetProperty(nameof(ExtremeAbilityButton.Timer), BindingFlags.Public | BindingFlags.Instance)?
+			.SetValue(button, timer);
+	}
+
+	[Fact]
+	public void ApplyChargeEffect_WhenActivatingAndCancelled_KeepsReadyWithoutEnteringCoolDown()
+	{
+		// Arrange
+		SetLobbyMode(false);
+		bool canActivating = true;
+		var behavior = new ActivatingCountBehavior(
+			"test",
+			null!,
+			() => true,
+			() => true,
+			canActivating: () => canActivating);
+		behavior.SetCoolTime(15.0f);
+		behavior.ActiveTime = 5.0f;
+		behavior.SetAbilityCount(1);
+
+		var button = createTestAbilityButton(behavior);
+		setButtonState(button, AbilityState.Activating);
+		setButtonTimer(button, 3.0f);
+
+		ExtremeRoleManager.GameRole[(byte)1] = new DummyAbilityRole(button);
+
+		// Act
+		Charger.ApplyChargeEffect(addCount: 2, restoreKillCool: false);
+		float timerAfterCharge = button.Timer;
+		button.Update();
+		AbilityState stateWhileActivating = button.State;
+
+		canActivating = false;
+		button.Update();
+		AbilityState stateAfterCancel = button.State;
+
+		button.Update();
+		AbilityState stateNextFrame = button.State;
+
+		// Assert
+		Assert.Equal(3, behavior.AbilityCount);
+		Assert.Equal(3.0f, timerAfterCharge);
+		Assert.Equal(AbilityState.Activating, stateWhileActivating);
+		Assert.Equal(AbilityState.Ready, stateAfterCancel);
+		Assert.Equal(AbilityState.Ready, stateNextFrame);
+	}
+
+	[Fact]
+	public void ApplyChargeEffect_WhenChargingAndCancelled_KeepsReadyWithoutEnteringCoolDown()
+	{
+		// Arrange
+		SetLobbyMode(false);
+		bool isCharging = true;
+		var behavior = new ChargingAndActivatingCountBehaviour(
+			"test",
+			null!,
+			(_, _) => true,
+			_ => true,
+			() => true,
+			ChargingAndActivatingCountBehaviour.ReduceTiming.OnActive,
+			isCharge: () => isCharging);
+		behavior.SetCoolTime(15.0f);
+		behavior.ChargeTime = 5.0f;
+		behavior.ActiveTime = 5.0f;
+		behavior.SetAbilityCount(1);
+
+		var button = createTestAbilityButton(behavior);
+		setButtonState(button, AbilityState.Charging);
+		setButtonTimer(button, 1.0f);
+
+		ExtremeRoleManager.GameRole[(byte)1] = new DummyAbilityRole(button);
+
+		// Act
+		Charger.ApplyChargeEffect(addCount: 2, restoreKillCool: false);
+		float timerAfterCharge = button.Timer;
+		button.Update();
+		AbilityState stateWhileCharging = button.State;
+
+		isCharging = false;
+		button.Update();
+		AbilityState stateAfterCancel = button.State;
+
+		button.Update();
+		AbilityState stateNextFrame = button.State;
+
+		// Assert
+		Assert.Equal(3, behavior.AbilityCount);
+		Assert.Equal(1.0f, timerAfterCharge);
+		Assert.Equal(AbilityState.Charging, stateWhileCharging);
+		Assert.Equal(AbilityState.Ready, stateAfterCancel);
+		Assert.Equal(AbilityState.Ready, stateNextFrame);
+	}
+
+	[Fact]
+	public void ApplyChargeEffect_WhenReady_IncreasesCountAndKeepsReady()
+	{
+		// Arrange
+		SetLobbyMode(false);
+		var behavior = new CountBehavior("test", null!, () => true, () => true);
+		behavior.SetCoolTime(15.0f);
+		behavior.SetAbilityCount(1);
+
+		var button = createTestAbilityButton(behavior);
+		setButtonState(button, AbilityState.Ready);
+		setButtonTimer(button, 0.0f);
+
+		ExtremeRoleManager.GameRole[(byte)1] = new DummyAbilityRole(button);
+
+		// Act
+		Charger.ApplyChargeEffect(addCount: 2, restoreKillCool: false);
+		button.Update();
+
+		// Assert
+		Assert.Equal(3, behavior.AbilityCount);
+		Assert.Equal(AbilityState.Ready, button.State);
+	}
+
+	[Fact]
+	public void ApplyChargeEffect_WhenCoolDown_IncreasesCountAndSetsTimer()
+	{
+		// Arrange
+		SetLobbyMode(false);
+		var behavior = new CountBehavior("test", null!, () => true, () => true);
+		behavior.SetCoolTime(15.0f);
+		behavior.SetAbilityCount(1);
+
+		var button = createTestAbilityButton(behavior);
+		setButtonState(button, AbilityState.CoolDown);
+		setButtonTimer(button, 10.0f);
+
+		ExtremeRoleManager.GameRole[(byte)1] = new DummyAbilityRole(button);
+
+		// Act
+		Charger.ApplyChargeEffect(addCount: 2, restoreKillCool: false);
+
+		// Assert
+		Assert.Equal(3, behavior.AbilityCount);
+		Assert.Equal(AbilityState.CoolDown, button.State);
+		Assert.Equal(0.1f, button.Timer);
+	}
+
+	[Fact]
+	public void ApplyChargeEffect_WhenNoneWithZeroCount_RecoversToCoolDownWithShortTimer()
+	{
+		// Arrange
+		SetLobbyMode(false);
+		var behavior = new CountBehavior("test", null!, () => true, () => true);
+		behavior.SetCoolTime(15.0f);
+		behavior.SetAbilityCount(0);
+
+		var button = createTestAbilityButton(behavior);
+		setButtonState(button, AbilityState.None);
+		setButtonTimer(button, 0.0f);
+
+		ExtremeRoleManager.GameRole[(byte)1] = new DummyAbilityRole(button);
+
+		// Act
+		Charger.ApplyChargeEffect(addCount: 2, restoreKillCool: false);
+		AbilityState stateAfterCharge = button.State;
+		float timerAfterCharge = button.Timer;
+		button.Update();
+
+		// Assert
+		Assert.Equal(2, behavior.AbilityCount);
+		Assert.Equal(AbilityState.CoolDown, stateAfterCharge);
+		Assert.Equal(0.1f, timerAfterCharge);
+		Assert.Equal(AbilityState.CoolDown, button.State);
+		Assert.Equal(0.0f, button.Timer);
+	}
+
+	[Fact]
+	public void ApplyChargeEffect_WhenNonCountBehaviorInCoolDown_SetsCooldownTimer()
+	{
+		// Arrange
+		SetLobbyMode(false);
+		var behavior = new ReusableBehavior("test", null!, () => true, () => true);
+		behavior.SetCoolTime(15.0f);
+
+		var button = createTestAbilityButton(behavior);
+		setButtonState(button, AbilityState.CoolDown);
+		setButtonTimer(button, 10.0f);
+
+		ExtremeRoleManager.GameRole[(byte)1] = new DummyAbilityRole(button);
+
+		// Act
+		Charger.ApplyChargeEffect(addCount: 2, restoreKillCool: false);
+
+		// Assert
+		Assert.Equal(AbilityState.CoolDown, button.State);
+		Assert.Equal(0.1f, button.Timer);
+	}
+
+	[Fact]
+	public void ApplyChargeEffect_WhenMultiAssignRoleHasTwoButtons_ChargesBothButtons()
+	{
+		// Arrange
+		SetLobbyMode(false);
+		var behavior1 = new CountBehavior("test1", null!, () => true, () => true);
+		behavior1.SetCoolTime(15.0f);
+		behavior1.SetAbilityCount(1);
+		var button1 = createTestAbilityButton(behavior1);
+		setButtonState(button1, AbilityState.CoolDown);
+		setButtonTimer(button1, 10.0f);
+
+		var behavior2 = new CountBehavior("test2", null!, () => true, () => true);
+		behavior2.SetCoolTime(20.0f);
+		behavior2.SetAbilityCount(0);
+		var button2 = createTestAbilityButton(behavior2);
+		setButtonState(button2, AbilityState.None);
+		setButtonTimer(button2, 0.0f);
+
+		ExtremeRoleManager.GameRole[(byte)1] = new DummyMultiAbilityRole(button1, button2);
+
+		// Act
+		Charger.ApplyChargeEffect(addCount: 2, restoreKillCool: false);
+
+		// Assert
+		Assert.Equal(3, behavior1.AbilityCount);
+		Assert.Equal(AbilityState.CoolDown, button1.State);
+		Assert.Equal(0.1f, button1.Timer);
+		Assert.Equal(2, behavior2.AbilityCount);
+		Assert.Equal(AbilityState.CoolDown, button2.State);
+		Assert.Equal(0.1f, button2.Timer);
 	}
 }

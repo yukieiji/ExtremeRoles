@@ -52,6 +52,7 @@ public class ExtremeAbilityButton
 
 	private const string materialName = "_Desat";
 	private const float chargeFailureTime = 2.5f;
+	private const float clearedCoolTime = 0.1f;
 
 	private static readonly Color TimerOnColor = new Color(0f, 0.8f, 0f);
 	private static readonly Color TimerChargeColor = Color.yellow;
@@ -312,6 +313,18 @@ public class ExtremeAbilityButton
 		{
 			this.Timer = time;
 		}
+	}
+
+	public void ClearCoolTime()
+	{
+		if (this.State is AbilityState.None &&
+			this.Behavior is ICountBehavior countBehavior &&
+			countBehavior.AbilityCount > 0)
+		{
+			this.setStatus(AbilityState.CoolDown);
+		}
+
+		this.SetCooldownTimer(clearedCoolTime);
 	}
 
 	protected void AddTimerOffset(in float offsetTime)

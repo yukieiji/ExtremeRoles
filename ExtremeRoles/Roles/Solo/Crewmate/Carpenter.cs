@@ -38,8 +38,6 @@ public sealed class Carpenter : SingleRoleBase, IRoleAbility, IRoleAwake<RoleTyp
 
 		public bool CanAbilityActiving => this.abilityCheck.Invoke();
 
-		private bool isUpdate;
-
         private TextMeshPro abilityCountText;
         private bool isVentRemoveMode = true;
 
@@ -83,7 +81,6 @@ public sealed class Carpenter : SingleRoleBase, IRoleAbility, IRoleAwake<RoleTyp
         public void SetAbilityCount(int newAbilityNum)
         {
             this.AbilityCount = newAbilityNum;
-            this.isUpdate = true;
             updateAbilityCountText();
         }
 
@@ -153,13 +150,7 @@ public sealed class Carpenter : SingleRoleBase, IRoleAbility, IRoleAwake<RoleTyp
                 updateAbilityCountText();
             }
 
-            if (this.isUpdate)
-            {
-                this.isUpdate = false;
-                return AbilityState.CoolDown;
-            }
-
-            return this.AbilityCount > 0 ? curState : AbilityState.None;
+            return ICountBehavior.UpdateState(curState, this.AbilityCount);
         }
 
         private void updateAbilityCountText()

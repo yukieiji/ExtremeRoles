@@ -44,7 +44,6 @@ public sealed class ChargingAndReclickCountBehavior(
 	private readonly Func<bool> onCharge = onCharge;
 	private readonly Func<bool> isCharging = isCharge ?? new Func<bool>(() => true);
 
-	private bool isUpdate = false;
 	private bool isCharge = false;
 	private bool isActive = false;
 
@@ -134,26 +133,11 @@ public sealed class ChargingAndReclickCountBehavior(
 	}
 
 	public override AbilityState Update(AbilityState curState)
-	{
-		if (curState is AbilityState.Charging or AbilityState.Activating)
-		{
-			return curState;
-		}
-
-		if (isUpdate)
-		{
-			isUpdate = false;
-			return AbilityState.CoolDown;
-		}
-
-		return
-			AbilityCount > 0 ? curState : AbilityState.None;
-	}
+		=> ICountBehavior.UpdateState(curState, this.AbilityCount);
 
 	public void SetAbilityCount(int newAbilityNum)
 	{
 		AbilityCount = newAbilityNum;
-		isUpdate = true;
 		updateAbilityCountText();
 	}
 

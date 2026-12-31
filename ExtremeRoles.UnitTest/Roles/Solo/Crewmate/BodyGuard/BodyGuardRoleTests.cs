@@ -604,4 +604,35 @@ public class BodyGuardRoleTests : IDisposable
 			Assert.Equal(ExtremeRoles.Module.Ability.AbilityState.CoolDown, state);
 		}
 	}
+
+	[Theory]
+	[InlineData(AbilityState.None, 2, false, AbilityState.CoolDown)]
+	[InlineData(AbilityState.Ready, 2, false, AbilityState.Ready)]
+	[InlineData(AbilityState.Ready, 0, false, AbilityState.None)]
+	[InlineData(AbilityState.Ready, 0, true, AbilityState.Ready)]
+	[InlineData(AbilityState.None, 0, true, AbilityState.CoolDown)]
+	public void AbilityBehavior_Update_ReturnsExpectedState(
+		AbilityState initialState,
+		int abilityCount,
+		bool isReset,
+		AbilityState expectedState)
+	{
+		// Arrange
+		SetupHudManagerMock();
+		var role = new BodyGuard();
+		InitializeBodyGuardRole(role, 1);
+		role.CreateAbility();
+
+		var behavior = (BodyGuard.BodyGuardAbilityBehavior)role.Button!.Behavior;
+		FieldInfo resetModeCheckField = typeof(BodyGuard.BodyGuardAbilityBehavior)
+			.GetField("resetModeCheck", BindingFlags.NonPublic | BindingFlags.Instance)!;
+		resetModeCheckField.SetValue(behavior, new Func<bool>(() => isReset));
+		behavior.SetAbilityCount(abilityCount);
+
+		// Act
+		AbilityState actualState = behavior.Update(initialState);
+
+		// Assert
+		Assert.Equal(expectedState, actualState);
+	}
 }

@@ -13,8 +13,6 @@ public sealed class CountBehavior : BehaviorBase, ICountBehavior, IHideLogic
 	public int AbilityCount { get; private set; }
 	private readonly Func<bool> canUse;
 
-	private bool isUpdate = false;
-
 	private readonly Func<bool> ability;
 	private readonly Action? forceAbilityOff;
 	private readonly Action? abilityOff;
@@ -80,21 +78,11 @@ public sealed class CountBehavior : BehaviorBase, ICountBehavior, IHideLogic
 	}
 
 	public override AbilityState Update(AbilityState curState)
-	{
-		if (isUpdate)
-		{
-			isUpdate = false;
-			return AbilityState.CoolDown;
-		}
-
-		return
-			AbilityCount > 0 ? curState : AbilityState.None;
-	}
+		=> ICountBehavior.UpdateState(curState, this.AbilityCount);
 
 	public void SetAbilityCount(int newAbilityNum)
 	{
 		AbilityCount = newAbilityNum;
-		isUpdate = true;
 		updateAbilityCountText();
 	}
 

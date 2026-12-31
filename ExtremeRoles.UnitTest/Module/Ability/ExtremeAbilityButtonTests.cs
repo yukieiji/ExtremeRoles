@@ -517,4 +517,181 @@ public class ExtremeAbilityButtonTests
         InvokeAddTimerOffset(button, 2.0f);
         Assert.Equal(5.0f, button.Timer);
     }
+
+    private sealed class TestCountBehavior : BehaviorBase, ICountBehavior
+    {
+        public int AbilityCount { get; private set; }
+
+        public TestCountBehavior() : base("CountTest", null!)
+        {
+            SetCoolTime(10.0f);
+        }
+
+        public void SetAbilityCount(int newAbilityNum)
+        {
+            AbilityCount = newAbilityNum;
+        }
+
+        public void SetButtonTextFormat(string newTextFormat)
+        {
+        }
+
+        public override void Initialize(ActionButton button)
+        {
+        }
+
+        public override void ForceAbilityOff()
+        {
+        }
+
+        public override void AbilityOff()
+        {
+        }
+
+        public override bool IsUse()
+            => AbilityCount > 0;
+
+        public override bool TryUseAbility(float timer, AbilityState curState, out AbilityState newState)
+        {
+            newState = curState;
+            return false;
+        }
+
+        public override AbilityState Update(AbilityState curState)
+            => ICountBehavior.UpdateState(curState, AbilityCount);
+    }
+
+    [Fact]
+    public void SetCooldownTimer_WhenCoolDown_UpdatesTimer()
+    {
+        // Arrange
+        var (button, _, _, _, _) = CreateTestButton<TestBehavior>();
+        SetPrivateState(button, AbilityState.CoolDown);
+        SetPrivateTimer(button, 8.0f);
+
+        // Act
+        button.SetCooldownTimer(0.1f);
+
+        // Assert
+        Assert.Equal(AbilityState.CoolDown, button.State);
+        Assert.Equal(0.1f, button.Timer);
+    }
+
+    [Theory]
+    [InlineData(AbilityState.None)]
+    [InlineData(AbilityState.Ready)]
+    [InlineData(AbilityState.Activating)]
+    [InlineData(AbilityState.Charging)]
+    [InlineData(AbilityState.Stop)]
+    public void SetCooldownTimer_WhenNotCoolDown_DoesNotChangeStateOrTimer(AbilityState initialState)
+    {
+        // Arrange
+        var countBehavior = new TestCountBehavior();
+        countBehavior.SetAbilityCount(2);
+        var (button, _, _, _, _) = CreateTestButton(behavior: countBehavior);
+        SetPrivateState(button, initialState);
+        SetPrivateTimer(button, 3.0f);
+
+        // Act
+        button.SetCooldownTimer(0.1f);
+
+        // Assert
+        Assert.Equal(initialState, button.State);
+        Assert.Equal(3.0f, button.Timer);
+    }
+
+    [Fact]
+    public void ClearCoolTime_WhenCoolDown_UpdatesTimer()
+    {
+        // Arrange
+        var (button, _, _, _, _) = CreateTestButton<TestBehavior>();
+        SetPrivateState(button, AbilityState.CoolDown);
+        SetPrivateTimer(button, 8.0f);
+
+        // Act
+        button.ClearCoolTime();
+
+        // Assert
+        Assert.Equal(AbilityState.CoolDown, button.State);
+        Assert.Equal(0.1f, button.Timer);
+    }
+
+    [Fact]
+    public void ClearCoolTime_WhenNoneWithPositiveCountBehavior_TransitionsToCoolDownAndKeepsShortTimerAfterUpdate()
+    {
+        // Arrange
+        var countBehavior = new TestCountBehavior();
+        countBehavior.SetAbilityCount(1);
+        var (button, _, _, _, _) = CreateTestButton(behavior: countBehavior);
+        SetPrivateState(button, AbilityState.None);
+        SetPrivateTimer(button, 0.0f);
+
+        // Act
+        button.ClearCoolTime();
+        AbilityState stateAfterClear = button.State;
+        float timerAfterClear = button.Timer;
+        button.Update();
+
+        // Assert
+        Assert.Equal(AbilityState.CoolDown, stateAfterClear);
+        Assert.Equal(0.1f, timerAfterClear);
+        Assert.Equal(AbilityState.CoolDown, button.State);
+        Assert.Equal(0.0f, button.Timer);
+    }
+
+    [Fact]
+    public void ClearCoolTime_WhenNoneWithZeroCountBehavior_StaysNone()
+    {
+        // Arrange
+        var countBehavior = new TestCountBehavior();
+        countBehavior.SetAbilityCount(0);
+        var (button, _, _, _, _) = CreateTestButton(behavior: countBehavior);
+        SetPrivateState(button, AbilityState.None);
+        SetPrivateTimer(button, 0.0f);
+
+        // Act
+        button.ClearCoolTime();
+
+        // Assert
+        Assert.Equal(AbilityState.None, button.State);
+        Assert.Equal(0.0f, button.Timer);
+    }
+
+    [Fact]
+    public void ClearCoolTime_WhenNoneWithNonCountBehavior_StaysNone()
+    {
+        // Arrange
+        var (button, _, _, _, _) = CreateTestButton<TestBehavior>();
+        SetPrivateState(button, AbilityState.None);
+        SetPrivateTimer(button, 0.0f);
+
+        // Act
+        button.ClearCoolTime();
+
+        // Assert
+        Assert.Equal(AbilityState.None, button.State);
+        Assert.Equal(0.0f, button.Timer);
+    }
+
+    [Theory]
+    [InlineData(AbilityState.Ready)]
+    [InlineData(AbilityState.Activating)]
+    [InlineData(AbilityState.Charging)]
+    [InlineData(AbilityState.Stop)]
+    public void ClearCoolTime_WhenReadyActivatingChargingOrStop_DoesNotChangeStateOrTimer(AbilityState initialState)
+    {
+        // Arrange
+        var countBehavior = new TestCountBehavior();
+        countBehavior.SetAbilityCount(2);
+        var (button, _, _, _, _) = CreateTestButton(behavior: countBehavior);
+        SetPrivateState(button, initialState);
+        SetPrivateTimer(button, 3.0f);
+
+        // Act
+        button.ClearCoolTime();
+
+        // Assert
+        Assert.Equal(initialState, button.State);
+        Assert.Equal(3.0f, button.Timer);
+    }
 }

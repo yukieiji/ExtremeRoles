@@ -104,10 +104,32 @@ public class ActivatingCountBehaviorTests
     [Fact]
     public void Update_WhenActivating_ReturnsActivating()
     {
+        // Arrange
         var behavior = new ActivatingCountBehavior("Test", null!, () => true, () => true);
         behavior.SetAbilityCount(1);
 
-        Assert.Equal(AbilityState.Activating, behavior.Update(AbilityState.Activating));
+        // Act
+        AbilityState state = behavior.Update(AbilityState.Activating);
+
+        // Assert
+        Assert.Equal(AbilityState.Activating, state);
+    }
+
+    [Fact]
+    public void Update_AfterSetAbilityCountDuringActivating_KeepsReadyState()
+    {
+        // Arrange
+        var behavior = new ActivatingCountBehavior("Test", null!, () => true, () => true);
+        behavior.SetAbilityCount(1);
+        behavior.SetAbilityCount(2);
+
+        // Act
+        AbilityState activatingState = behavior.Update(AbilityState.Activating);
+        AbilityState readyState = behavior.Update(AbilityState.Ready);
+
+        // Assert
+        Assert.Equal(AbilityState.Activating, activatingState);
+        Assert.Equal(AbilityState.Ready, readyState);
     }
 
     [Fact]

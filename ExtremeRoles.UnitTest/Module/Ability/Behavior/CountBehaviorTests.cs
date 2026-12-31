@@ -64,18 +64,29 @@ public class CountBehaviorTests
     }
 
     [Fact]
-    public void Update_WhenSetAbilityCount_FirstUpdateReturnsCoolDown_ThenBasedOnCount()
+    public void Update_ReturnsExpectedState_BasedOnCurrentStateAndAbilityCount()
     {
+        // Arrange
         var behavior = new CountBehavior("Test", null!, () => true, () => true);
         behavior.SetAbilityCount(1);
 
-        Assert.Equal(AbilityState.CoolDown, behavior.Update(AbilityState.Ready));
-        Assert.Equal(AbilityState.Ready, behavior.Update(AbilityState.Ready));
+        // Act
+        AbilityState fromNone = behavior.Update(AbilityState.None);
+        AbilityState fromReady = behavior.Update(AbilityState.Ready);
 
+        // Assert
+        Assert.Equal(AbilityState.CoolDown, fromNone);
+        Assert.Equal(AbilityState.Ready, fromReady);
+
+        // Arrange
         var behaviorZero = new CountBehavior("Test", null!, () => true, () => true);
         behaviorZero.SetAbilityCount(0);
-        behaviorZero.Update(AbilityState.Ready);
-        Assert.Equal(AbilityState.None, behaviorZero.Update(AbilityState.Ready));
+
+        // Act
+        AbilityState zeroFromReady = behaviorZero.Update(AbilityState.Ready);
+
+        // Assert
+        Assert.Equal(AbilityState.None, zeroFromReady);
     }
 
     [Fact]

@@ -123,6 +123,7 @@ public class ChargingCountBehaviourTests
     [Fact]
     public void Update_WhenChargingOrActivating_ReturnsCurrentState()
     {
+        // Arrange
         var behavior = new ChargingCountBehaviour(
             "Test", null!,
             (isCharge, gage) => true,
@@ -132,8 +133,36 @@ public class ChargingCountBehaviourTests
         );
         behavior.SetAbilityCount(1);
 
-        Assert.Equal(AbilityState.Charging, behavior.Update(AbilityState.Charging));
-        Assert.Equal(AbilityState.Activating, behavior.Update(AbilityState.Activating));
+        // Act
+        AbilityState chargingState = behavior.Update(AbilityState.Charging);
+        AbilityState activatingState = behavior.Update(AbilityState.Activating);
+
+        // Assert
+        Assert.Equal(AbilityState.Charging, chargingState);
+        Assert.Equal(AbilityState.Activating, activatingState);
+    }
+
+    [Fact]
+    public void Update_AfterSetAbilityCountDuringCharging_KeepsReadyState()
+    {
+        // Arrange
+        var behavior = new ChargingCountBehaviour(
+            "Test", null!,
+            (isCharge, gage) => true,
+            gage => true,
+            () => true,
+            ChargingCountBehaviour.ReduceTiming.OnCharge
+        );
+        behavior.SetAbilityCount(1);
+        behavior.SetAbilityCount(2);
+
+        // Act
+        AbilityState chargingState = behavior.Update(AbilityState.Charging);
+        AbilityState readyState = behavior.Update(AbilityState.Ready);
+
+        // Assert
+        Assert.Equal(AbilityState.Charging, chargingState);
+        Assert.Equal(AbilityState.Ready, readyState);
     }
 
     [Fact]

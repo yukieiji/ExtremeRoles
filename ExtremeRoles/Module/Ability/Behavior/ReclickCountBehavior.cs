@@ -21,7 +21,6 @@ public sealed class ReclickCountBehavior :
 
 	public bool CanAbilityActiving => this.canActivating.Invoke();
 
-	private bool isUpdate = false;
 	private readonly Func<bool> ability;
 	private readonly Func<bool> canUse;
 	private readonly Func<bool> canActivating;
@@ -107,26 +106,11 @@ public sealed class ReclickCountBehavior :
 	}
 
 	public override AbilityState Update(AbilityState curState)
-	{
-		if (curState == AbilityState.Activating)
-		{
-			return curState;
-		}
-
-		if (isUpdate)
-		{
-			isUpdate = false;
-			return AbilityState.CoolDown;
-		}
-
-		return
-			AbilityCount > 0 ? curState : AbilityState.None;
-	}
+		=> ICountBehavior.UpdateState(curState, this.AbilityCount);
 
 	public void SetAbilityCount(int newAbilityNum)
 	{
 		AbilityCount = newAbilityNum;
-		isUpdate = true;
 		updateAbilityCountText();
 	}
 

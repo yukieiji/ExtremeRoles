@@ -145,16 +145,30 @@ public sealed class TeleporterTests : IDisposable
 	}
 
 	[Fact]
-	public void TeleporterAbilityBehavior_Update_AfterSetAbilityCount_ReturnsCoolDown()
+	public void TeleporterAbilityBehavior_Update_WhenNoneWithPositiveCount_ReturnsCoolDown()
 	{
 		// Arrange
 		Teleporter.TeleporterAbilityBehavior behavior = createInitializedBehavior(() => true, () => true, 1);
 
 		// Act
-		AbilityState result = behavior.Update(AbilityState.Ready);
+		AbilityState result = behavior.Update(AbilityState.None);
 
 		// Assert
 		Assert.Equal(AbilityState.CoolDown, result);
+	}
+
+	[Fact]
+	public void TeleporterAbilityBehavior_Update_AfterSetAbilityCountWhenReady_ReturnsReady()
+	{
+		// Arrange
+		Teleporter.TeleporterAbilityBehavior behavior = createInitializedBehavior(() => true, () => true, 1);
+		behavior.SetAbilityCount(2);
+
+		// Act
+		AbilityState result = behavior.Update(AbilityState.Ready);
+
+		// Assert
+		Assert.Equal(AbilityState.Ready, result);
 	}
 
 	[Fact]
@@ -175,7 +189,6 @@ public sealed class TeleporterTests : IDisposable
 	{
 		// Arrange
 		Teleporter.TeleporterAbilityBehavior behavior = createInitializedBehavior(() => true, () => true, 1);
-		behavior.Update(AbilityState.Ready);
 
 		// Act
 		AbilityState result = behavior.Update(AbilityState.Ready);
@@ -185,11 +198,10 @@ public sealed class TeleporterTests : IDisposable
 	}
 
 	[Fact]
-	public void TeleporterAbilityBehavior_Update_WhenSteadyWithZeroCount_ReturnsNone()
+	public void TeleporterAbilityBehavior_Update_WhenZeroCount_ReturnsNoneImmediately()
 	{
 		// Arrange
 		Teleporter.TeleporterAbilityBehavior behavior = createInitializedBehavior(() => true, () => true, 0);
-		behavior.Update(AbilityState.Ready);
 
 		// Act
 		AbilityState result = behavior.Update(AbilityState.Ready);

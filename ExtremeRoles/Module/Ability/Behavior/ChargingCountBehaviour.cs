@@ -24,7 +24,6 @@ public sealed class ChargingCountBehaviour : BehaviorBase, IChargingBehavior, IC
 		OnCharge,
 	}
 
-	private bool isUpdate = false;
 	private bool isCharge = false;
 	private TMPro.TextMeshPro? abilityCountText = null;
 	private string buttonTextFormat = ICountBehavior.DefaultButtonCountText;
@@ -81,7 +80,6 @@ public sealed class ChargingCountBehaviour : BehaviorBase, IChargingBehavior, IC
 	public void SetAbilityCount(int newAbilityNum)
 	{
 		this.AbilityCount = newAbilityNum;
-		this.isUpdate = true;
 		updateAbilityCountText();
 	}
 
@@ -132,21 +130,7 @@ public sealed class ChargingCountBehaviour : BehaviorBase, IChargingBehavior, IC
 	}
 
 	public override AbilityState Update(AbilityState curState)
-	{
-		if (curState is AbilityState.Charging or AbilityState.Activating)
-		{
-			return curState;
-		}
-
-		if (this.isUpdate)
-		{
-			this.isUpdate = false;
-			return AbilityState.CoolDown;
-		}
-
-		return
-			this.AbilityCount > 0 ? curState : AbilityState.None;
-	}
+		=> ICountBehavior.UpdateState(curState, this.AbilityCount);
 
 	private void updateAbilityCountText()
 	{
