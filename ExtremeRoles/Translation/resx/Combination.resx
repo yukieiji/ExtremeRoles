@@ -1171,4 +1171,57 @@
   <data name="GuesserCanMilitant" xml:space="preserve">
     <value>「ミリタント」の「推殺」</value>
   </data>
+  <data name="Broker" xml:space="preserve">
+    <value>ブローカー</value>
+  </data>
+  <data name="BrokerAbilityCoolTime" xml:space="preserve">
+    <value>「指名手配」のクールタイム</value>
+  </data>
+  <data name="BrokerAbilityCount" xml:space="preserve">
+    <value>「指名手配」の使用回数</value>
+  </data>
+  <data name="BrokerWantedRange" xml:space="preserve">
+    <value>「指名手配」の有効範囲</value>
+  </data>
+  <data name="BrokerIsExcludeFakeImpostor" xml:space="preserve">
+    <value>偽インポスターを指名手配対象から除外するか</value>
+  </data>
+  <data name="BrokerKillCoolReduceTime" xml:space="preserve">
+    <value>ターゲットキル時のキルクール減少時間</value>
+  </data>
+  <data name="BrokerAbilityCoolReduceTime" xml:space="preserve">
+    <value>ターゲットキル時の能力クール減少時間</value>
+  </data>
+  <data name="BrokerAddAbilityCount" xml:space="preserve">
+    <value>ターゲットキル時の能力回数増加数</value>
+  </data>
+  <data name="BrokerIsShowArrow" xml:space="preserve">
+    <value>ターゲットの矢印を表示するか</value>
+  </data>
+  <data name="BrokerArrowUpdateCycle" xml:space="preserve">
+    <value>ターゲット矢印の更新間隔</value>
+  </data>
+  <data name="BrokerWanted" xml:space="preserve">
+    <value>指名手配</value>
+  </data>
+  <data name="BrokerIntroDescription" xml:space="preserve">
+    <value>相方に標的を示し、狩りを加速させろ</value>
+  </data>
+  <data name="BrokerShortDescription" xml:space="preserve">
+    <value>相方に指名手配ターゲットを指定しろ</value>
+  </data>
+  <data name="BrokerFullDescription" xml:space="preserve">
+    <value>相方にボーナスキルターゲットを指定できるインポスター
+ブローカー同士は互いに誰か分からない
+ボタン能力「指名手配」でプレイヤーをボーナスキル対象に指定する
+同じ組の相方が対象をキルすると、キルクール減少や自身・複合役職の能力クールタイム減少・能力回数増加等のボーナスを得られる
+偽インポスター除外が有効な場合、偽インポスターを指定しても対象は変更されず使用回数のみ消費する
+ターゲットは自動では切り替わらず、会議を跨いでも維持される</value>
+  </data>
+  <data name="BrokerCurrentTarget" xml:space="preserve">
+    <value>現在の指名手配対象</value>
+  </data>
+  <data name="BrokerNoTarget" xml:space="preserve">
+    <value>なし</value>
+  </data>
 </root>

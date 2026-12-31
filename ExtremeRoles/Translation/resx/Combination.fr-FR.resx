@@ -1027,4 +1027,57 @@ Glissez comme sur de la glace et prenez de la vitesse !</value>
   <data name="NiceBarter" xml:space="preserve">
     <value>Gentil Trocanteur</value>
   </data>
+  <data name="Broker" xml:space="preserve">
+    <value>Courtier</value>
+  </data>
+  <data name="BrokerAbilityCoolTime" xml:space="preserve">
+    <value>"RECHERCHÉ" : Temps de recharge</value>
+  </data>
+  <data name="BrokerAbilityCount" xml:space="preserve">
+    <value>"RECHERCHÉ" : Utilisations max</value>
+  </data>
+  <data name="BrokerWantedRange" xml:space="preserve">
+    <value>"RECHERCHÉ" : Portée</value>
+  </data>
+  <data name="BrokerIsExcludeFakeImpostor" xml:space="preserve">
+    <value>Exclure les faux imposteurs des cibles recherchées</value>
+  </data>
+  <data name="BrokerKillCoolReduceTime" xml:space="preserve">
+    <value>Réduction du temps de recharge d'élimination à l'élimination de la cible</value>
+  </data>
+  <data name="BrokerAbilityCoolReduceTime" xml:space="preserve">
+    <value>Réduction du temps de recharge de capacité à l'élimination de la cible</value>
+  </data>
+  <data name="BrokerAddAbilityCount" xml:space="preserve">
+    <value>Gain d'utilisations de capacité à l'élimination de la cible</value>
+  </data>
+  <data name="BrokerIsShowArrow" xml:space="preserve">
+    <value>Afficher la flèche vers la cible</value>
+  </data>
+  <data name="BrokerArrowUpdateCycle" xml:space="preserve">
+    <value>Intervalle de mise à jour de la flèche</value>
+  </data>
+  <data name="BrokerWanted" xml:space="preserve">
+    <value>Recherché</value>
+  </data>
+  <data name="BrokerIntroDescription" xml:space="preserve">
+    <value>Désignez la proie à votre partenaire et accélérez la chasse</value>
+  </data>
+  <data name="BrokerShortDescription" xml:space="preserve">
+    <value>Désignez une cible recherchée pour votre partenaire</value>
+  </data>
+  <data name="BrokerFullDescription" xml:space="preserve">
+    <value>Un rôle IMPOSTEUR permettant de désigner une cible bonus pour votre partenaire
+Les Courtiers ne savent pas qui sont leurs partenaires Courtiers
+Utilisez le bouton "RECHERCHÉ" pour marquer un joueur comme cible bonus
+Lorsqu'un partenaire du même groupe élimine la cible, il obtient une réduction du temps de recharge d'élimination ainsi qu'une réduction du temps de recharge de capacité et des utilisations supplémentaires (Courtier et rôle combiné)
+Si l'exclusion des faux imposteurs est activée, cibler un faux imposteur échoue sans changer la cible et consomme uniquement une utilisation
+La cible ne change pas automatiquement et persiste après les réunions</value>
+  </data>
+  <data name="BrokerCurrentTarget" xml:space="preserve">
+    <value>Cible recherchée actuelle</value>
+  </data>
+  <data name="BrokerNoTarget" xml:space="preserve">
+    <value>Aucune</value>
+  </data>
 </root>

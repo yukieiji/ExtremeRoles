@@ -1191,4 +1191,57 @@
   <data name="AssassinCanKilledFromLiberal" xml:space="preserve">
     <value>激進派能否擊殺刺客</value>
   </data>
+  <data name="Broker" xml:space="preserve">
+    <value>中間人</value>
+  </data>
+  <data name="BrokerAbilityCoolTime" xml:space="preserve">
+    <value>「通緝」技能冷卻時間</value>
+  </data>
+  <data name="BrokerAbilityCount" xml:space="preserve">
+    <value>「通緝」使用次數</value>
+  </data>
+  <data name="BrokerWantedRange" xml:space="preserve">
+    <value>「通緝」有效範圍</value>
+  </data>
+  <data name="BrokerIsExcludeFakeImpostor" xml:space="preserve">
+    <value>是否將偽內鬼排除在通緝目標外</value>
+  </data>
+  <data name="BrokerKillCoolReduceTime" xml:space="preserve">
+    <value>擊殺通緝目標時的擊殺冷卻減少時間</value>
+  </data>
+  <data name="BrokerAbilityCoolReduceTime" xml:space="preserve">
+    <value>擊殺通緝目標時的技能冷卻減少時間</value>
+  </data>
+  <data name="BrokerAddAbilityCount" xml:space="preserve">
+    <value>擊殺通緝目標時的技能次數增加數</value>
+  </data>
+  <data name="BrokerIsShowArrow" xml:space="preserve">
+    <value>是否顯示指向目標的箭頭</value>
+  </data>
+  <data name="BrokerArrowUpdateCycle" xml:space="preserve">
+    <value>目標箭頭更新間隔</value>
+  </data>
+  <data name="BrokerWanted" xml:space="preserve">
+    <value>通緝</value>
+  </data>
+  <data name="BrokerIntroDescription" xml:space="preserve">
+    <value>為搭檔標出獵物，加速狩獵</value>
+  </data>
+  <data name="BrokerShortDescription" xml:space="preserve">
+    <value>為搭檔指定通緝目標</value>
+  </data>
+  <data name="BrokerFullDescription" xml:space="preserve">
+    <value>可以為搭檔指定獎勵擊殺目標的內鬼
+中間人之間互相不知道對方是誰
+使用按鈕技能「通緝」將一名玩家設為獎勵擊殺目標
+同組搭檔擊殺該目標時，可獲得擊殺冷卻減少，以及自身與複合職業的技能冷卻減少和技能次數增加等獎勵
+若開啟排除偽內鬼，指定偽內鬼時不會變更目標，僅消耗使用次數
+目標不會自動切換，並會跨越會議保留</value>
+  </data>
+  <data name="BrokerCurrentTarget" xml:space="preserve">
+    <value>當前通緝目標</value>
+  </data>
+  <data name="BrokerNoTarget" xml:space="preserve">
+    <value>無</value>
+  </data>
 </root>

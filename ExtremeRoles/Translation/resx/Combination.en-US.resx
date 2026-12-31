@@ -1212,4 +1212,57 @@ After awakening, the KILL button changes to "CASTLING" and can be used a specifi
   <data name="NiceBarter" xml:space="preserve">
     <value>Nice Barter</value>
   </data>
+  <data name="Broker" xml:space="preserve">
+    <value>Broker</value>
+  </data>
+  <data name="BrokerAbilityCoolTime" xml:space="preserve">
+    <value>"WANTED" : Ability Cooldown</value>
+  </data>
+  <data name="BrokerAbilityCount" xml:space="preserve">
+    <value>"WANTED" : Max Uses</value>
+  </data>
+  <data name="BrokerWantedRange" xml:space="preserve">
+    <value>"WANTED" : Range</value>
+  </data>
+  <data name="BrokerIsExcludeFakeImpostor" xml:space="preserve">
+    <value>Exclude Fake Impostors from Wanted Targets</value>
+  </data>
+  <data name="BrokerKillCoolReduceTime" xml:space="preserve">
+    <value>Kill Cooldown Reduction on Target Kill</value>
+  </data>
+  <data name="BrokerAbilityCoolReduceTime" xml:space="preserve">
+    <value>Ability Cooldown Reduction on Target Kill</value>
+  </data>
+  <data name="BrokerAddAbilityCount" xml:space="preserve">
+    <value>Ability Count Gain on Target Kill</value>
+  </data>
+  <data name="BrokerIsShowArrow" xml:space="preserve">
+    <value>Show Arrow to Target</value>
+  </data>
+  <data name="BrokerArrowUpdateCycle" xml:space="preserve">
+    <value>Target Arrow Update Interval</value>
+  </data>
+  <data name="BrokerWanted" xml:space="preserve">
+    <value>Wanted</value>
+  </data>
+  <data name="BrokerIntroDescription" xml:space="preserve">
+    <value>Mark the prey for your partner and accelerate the hunt</value>
+  </data>
+  <data name="BrokerShortDescription" xml:space="preserve">
+    <value>Designate a wanted target for your partner</value>
+  </data>
+  <data name="BrokerFullDescription" xml:space="preserve">
+    <value>An IMPOSTOR role that assigns a bonus kill target for your partner
+Brokers do not know who their partner Broker is
+Use the "WANTED" button to mark a player as the bonus kill target
+When a partner in the same group kills the target, they gain reduced kill cooldown, plus reduced ability cooldown and extra uses for both Broker and any combined role
+If excluding Fake Impostors is enabled, targeting a Fake Impostor fails silently and only consumes a use
+The target does not switch automatically and persists across meetings</value>
+  </data>
+  <data name="BrokerCurrentTarget" xml:space="preserve">
+    <value>Current Wanted Target</value>
+  </data>
+  <data name="BrokerNoTarget" xml:space="preserve">
+    <value>None</value>
+  </data>
 </root>
