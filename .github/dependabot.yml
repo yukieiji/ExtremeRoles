@@ -8,15 +8,11 @@ registries:
   nuget-bepinex:
     type: nuget-feed
     url: https://nuget.bepinex.dev/v3/index.json
-  nuget-samboy:
-    type: nuget-feed
-    url: https://nuget.samboy.dev/v3/index.json
 updates:
   - package-ecosystem: "nuget" # See documentation for possible values
     directories: ["/ExtremeRoles", "/ExtremeSkins", "/ExtremeVoiceEngine"] # Location of package manifests
     registries:
       - nuget-bepinex
-      - nuget-samboy
     schedule:
       interval: "weekly"
     target-branch: develop/next-release
