@@ -4,7 +4,8 @@
 
 ## 基本構造
 
-`IStatusModel` インターフェースを実装します。`IStatusModel` はアクセス用のプレースホルダーインターフェースです
+`IStatusModel` インターフェースを実装します。`IStatusModel` はアクセス用のプレースホルダーインターフェースです。
+外部からの意図しない書き換えを防ぐため、`public set` は原則避け、`internal set` または明示的な状態更新メソッドを優先します。
 
 ```csharp
 using ExtremeRoles.Roles.API.Interface.Status;
@@ -13,14 +14,19 @@ namespace ExtremeRoles.Roles.Solo.Crewmate.MyRole;
 
 public sealed class MyRoleStatusModel : IStatusModel
 {
-    // 例：現在のストレスゲージ
-    public float StressGage { get; set; } = 0f;
+	// 例：現在のストレスゲージ（状態更新メソッド経由で変更）
+	public float StressGage { get; private set; } = 0f;
 
-    // 例：能力が発動中かどうか
-    public bool IsActive { get; set; } = false;
+	// 例：能力が発動中かどうか（同一アセンブリ内のみ変更可）
+	public bool IsActive { get; internal set; } = false;
 
-    // 例：ロックオンしているターゲットのID
-    public byte? TargetId { get; set; }
+	// 例：ロックオンしているターゲットのID
+	public byte? TargetId { get; internal set; }
+
+	internal void AddStress(float delta)
+	{
+		this.StressGage += delta;
+	}
 }
 ```
 

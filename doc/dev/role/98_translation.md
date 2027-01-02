@@ -26,7 +26,7 @@
 - **`{ExtremeRoleId}`**: 役職名（例：`MyRole`）
 - **`{ExtremeRoleId}FullDescription`**: 役職の詳細な説明（設定画面などで表示）
 - **`{ExtremeRoleId}IntroDescription`**: ゲーム開始時の役職紹介画面で表示される説明
-- **`{ExtremeRoleId}ImportantText`**: ゲーム中に画面上部に表示される短い指示や説明
+- **`{ExtremeRoleId}ShortDescription`**: ゲーム中に画面上部に表示される短い指示や説明（`SingleRoleBase.GetImportantText` が参照）
 
 日本語向けのキーは`scripts/translation/add_role_translation_keys.py {role_id}`を使用して自動生成することができます（`CreateAbilityCountOption` 等が暗黙生成する `*AbilityCoolTime` / `*AbilityActiveTime` / `*AbilityCount` は取りこぼす場合があるため、必要に応じてロビーの `GET /exr/option/csv/` 出力で補完してください）。
 キーの一括追加は`scripts/translation/translation_keys_adder.py`を使用すると楽です。

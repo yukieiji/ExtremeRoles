@@ -23,15 +23,19 @@ Extreme Rolesにおける役職作成の全体像と、推奨される設計指�
 `IStatusModel`を実装したクラスです。役職の「状態（データ）」を担います。
 - ゲージの量、フラグ、ターゲットのプレイヤーIDなど、その役職固有のデータ保持
 
+### 4. Visualクラス (XXXVisual)（任意）
+`IVisual`を実装したクラスです。他人・自分から見た際のビジュアル情報（役職名色、タグなど）を担います。
+
 ## 推奨されるディレクトリ構成
 
 既存の `Loner` や `CEO` のコードが非常に参考になります。
 
 ```
 ExtremeRoles/Roles/Solo/Crewmate/MyRole/
-├── MyRole.cs              (Roleクラス)
+├── MyRole.cs               (Roleクラス)
 ├── MyRoleAbilityHandler.cs (AbilityHandlerクラス)
-└── MyRoleStatusModel.cs    (StatusModelクラス)
+├── MyRoleStatusModel.cs    (StatusModelクラス)
+└── MyRoleVisual.cs         (Visualクラス・任意)
 ```
 
 ## 実装と登録の流れ
@@ -40,9 +44,11 @@ ExtremeRoles/Roles/Solo/Crewmate/MyRole/
 2.  **オプションの実装**: [03_option_factory.md](./03_option_factory.md)
 3.  **能力の実装**: [04_ability_handler.md](./04_ability_handler.md)
 4.  **状態管理の実装**: [05_status_model.md](./05_status_model.md)
-5.  **インターフェースの活用**: [07_interfaces.md](./07_interfaces.md) / [08_methods.md](./08_methods.md)
-6.  **特殊勝利・勝者決定の実装**: [20_win.md](./20_win.md)
-7.  **役職の登録**: [98_registration.md](./98_registration.md)
-8.  **翻訳の追加**: [99_translation.md](./99_translation.md)
+5.  **ビジュアルの実装（任意）**: [06_visual.md](./06_visual.md)
+6.  **インターフェースの活用**: [07_interfaces.md](./07_interfaces.md) / [08_methods.md](./08_methods.md)
+7.  **特殊勝利・勝者決定の実装**: [20_win.md](./20_win.md)
+8.  **役職の登録**: [97_registration.md](./97_registration.md)
+9.  **翻訳の追加**: [98_translation.md](./98_translation.md)
+10. **ユニットテストの実装**: [99_test.md](./99_test.md)
 
 各ステップの詳細は、番号順の各ドキュメントを参照してください。

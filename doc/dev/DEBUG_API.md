@@ -100,7 +100,7 @@ Start-Process "$env:AmongUs\Among Us.exe"
 - `POST /debug/action/force-kill/`: `{ "killerId": 0, "targetId": 1, "unchecked": true, "useButton": false }`（`useButton: true` でキルボタン `DoClick()` 経由実行）
 - `POST /debug/action/report/`: `{ "emergency": true }` / `{ "targetPlayerId": 1 }` / `{}` (最寄り)
 - `POST /debug/action/vote/`: `{ "voterId": 0, "targetPlayerId": 1, "skip": false }`
-- `POST /debug/meeting/proceed/`: 会議 `Results` 状態から進行（終了）
+- `POST /debug/meeting/proceed/`: 会議 `Results` 状態から進行（終了）（ホスト限定、非ホスト時は 412）
 - `POST /debug/action/task/`: `{ "playerId": 0, "completeAll": true }`
 - `POST /debug/action/vent/`: `{ "action": "enter", "ventId": 0 }`
 - `POST /debug/action/sabotage/`: `{ "action": "repair_all" }` または `{ "action": "trigger", "systemType": "Reactor", "data": 128 }`（`systemType` は文字列・整数どちらでも指定可能）
