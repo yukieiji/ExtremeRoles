@@ -56,7 +56,7 @@ description: ExtremeRoles のサブモジュール初期化、MSBuild ビルド�
 - **新規プロジェクト追加時の確認**: `.editorconfig` が `<EditorConfigFiles Remove="..\.editorconfig" />` で意図せず無効化されていないか、`ExtremeRoles.sln` のビルド構成マッピングが入っているか確認する。
 
 ## 3. Python・翻訳・CI チェック
-- **Python コマンド**: `uv` 経由で実行する。
+- **Python コマンド（`scripts/` または Python 依存変更時のみ実行）**: `uv` 経由で実行する。
   ```bash
   uv run pytest scripts/tests
   uv run ruff check scripts

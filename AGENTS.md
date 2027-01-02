@@ -4,10 +4,6 @@
 ## Quick Commands
 - **ユニットテスト（フル実行）**: `pwsh -File run_tests.ps1`（Windows）/ `bash ./run_tests.sh`（Linux）
   - モック生成を伴うため `ExtremeRoles.UnitTest` への `dotnet test` 単体実行は不可（`ExtremeRoles.DebugApi.UnitTest` の単体実行のみ可）。
-- **Python テスト・静的チェック**:
-  - `uv run pytest scripts/tests`
-  - `uv run ruff check scripts`
-  - `uv run ty check --extra-search-path scripts/translation scripts/translation`
 
 ## 絶対不変の技術制約
 - `UnityEngine.Object` 継承型への `?.` / `??` / `is null` / `is not null` / `is Object` は禁止（`== null` / `!= null` のみ）。
