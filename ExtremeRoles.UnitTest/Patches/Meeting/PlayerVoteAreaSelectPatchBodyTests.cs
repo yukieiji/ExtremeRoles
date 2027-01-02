@@ -181,10 +181,7 @@ public class PlayerVoteAreaSelectPatchBodyTests : IDisposable
 
 		SetupGameOptionsManagerMock();
 
-		if (ExtremeGameModeManager.Instance == null)
-		{
-			ExtremeGameModeManager.Create(GameModes.Normal);
-		}
+		ExtremeGameModeManager.Create(GameModes.Normal);
 
 		var oneman = OnemanMeetingSystemManager.CreateOrGet();
 		oneman.Reset(ResetTiming.MeetingEnd);

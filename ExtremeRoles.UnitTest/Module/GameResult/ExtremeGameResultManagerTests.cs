@@ -50,10 +50,7 @@ public class ExtremeGameResultManagerTests : IDisposable
 
         shipStateProp.SetValue(null, new ExtremeShipStatus());
 
-        if (ExtremeGameModeManager.Instance == null)
-        {
-            ExtremeGameModeManager.Create(AmongUs.GameOptions.GameModes.Normal);
-        }
+        ExtremeGameModeManager.Create(AmongUs.GameOptions.GameModes.Normal);
     }
 
     public void Dispose()

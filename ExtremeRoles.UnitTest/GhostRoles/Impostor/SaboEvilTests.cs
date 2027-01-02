@@ -23,15 +23,36 @@ using ExtremeRoles.Roles.API.Interface;
 namespace ExtremeRoles.UnitTest.GhostRoles.Impostor;
 
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
-public sealed class SaboEvilTests
+public sealed class SaboEvilTests : IDisposable
 {
+    private readonly MockObjectInstantiateHelper5? previousInstantiate5;
+    private readonly MockObjectInstantiateHelper10? previousInstantiate10;
+    private readonly MockUnityActionop_ImplicitHelper? previousUnityActionImplicit;
+
     public SaboEvilTests()
     {
+        this.previousInstantiate5 = MockObjectInstantiateHelper5.Instance;
+        this.previousInstantiate10 = MockObjectInstantiateHelper10.Instance;
+        this.previousUnityActionImplicit = MockUnityActionop_ImplicitHelper.Instance;
+
         MockSetupHelper.SetupUnityCommonMocks();
         MockSetupHelper.SetupObjectImplicitHelpers();
         MockSetupHelper.SetupOptionManager();
         var plugin = MockSetupHelper.SetupMockExtremeRolePlugin();
         MockSetupHelper.SetupMockConfig(plugin);
+
+        var mockTranslation = MockSetupHelper.SetupDestroyableSingletonMock<TranslationController>();
+        mockTranslation.Setup(t => t.GetString(It.IsAny<StringNames>())).Returns("TestString");
+        mockTranslation.Setup(t => t.GetString(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Il2CppSystem.Object>>())).Returns("TestString");
+        mockTranslation.Setup(t => t.GetString(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Il2CppSystem.Object[]>())).Returns("TestString");
+        mockTranslation.Setup(t => t.GetString(It.IsAny<StringNames>(), It.IsAny<Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Il2CppSystem.Object>>())).Returns("TestString");
+    }
+
+    public void Dispose()
+    {
+        MockObjectInstantiateHelper5.Instance = this.previousInstantiate5!;
+        MockObjectInstantiateHelper10.Instance = this.previousInstantiate10!;
+        MockUnityActionop_ImplicitHelper.Instance = this.previousUnityActionImplicit!;
     }
 
     [Fact]

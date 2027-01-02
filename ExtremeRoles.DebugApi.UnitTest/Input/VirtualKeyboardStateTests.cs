@@ -34,14 +34,22 @@ public sealed class VirtualKeyboardStateTests
 
 		// Act
 		kb.Tick(0.016f);
-		bool down = kb.GetKeyDown(102);
-		bool held = kb.GetKey(102);
-		bool up = kb.GetKeyUp(102);
+		bool downAfterFirstTick = kb.GetKeyDown(102);
+		bool heldAfterFirstTick = kb.GetKey(102);
+		bool upAfterFirstTick = kb.GetKeyUp(102);
+
+		kb.Tick(0.016f);
+		bool downAfterSecondTick = kb.GetKeyDown(102);
+		bool heldAfterSecondTick = kb.GetKey(102);
+		bool upAfterSecondTick = kb.GetKeyUp(102);
 
 		// Assert
-		Assert.False(down);
-		Assert.False(held);
-		Assert.True(up);
+		Assert.True(downAfterFirstTick);
+		Assert.True(heldAfterFirstTick);
+		Assert.False(upAfterFirstTick);
+		Assert.False(downAfterSecondTick);
+		Assert.False(heldAfterSecondTick);
+		Assert.True(upAfterSecondTick);
 	}
 
 	[Fact]
@@ -50,6 +58,7 @@ public sealed class VirtualKeyboardStateTests
 		// Arrange
 		var kb = new VirtualKeyboardState();
 		kb.PressKey(102, VirtualKeyMode.Tap, null);
+		kb.Tick(0.016f);
 		kb.Tick(0.016f);
 
 		// Act
@@ -66,6 +75,7 @@ public sealed class VirtualKeyboardStateTests
 		// Arrange
 		var kb = new VirtualKeyboardState();
 		kb.PressAction(5, VirtualKeyMode.Hold, 0.5f);
+		kb.Tick(0.016f);
 
 		// Act
 		kb.Tick(0.3f);
@@ -83,6 +93,7 @@ public sealed class VirtualKeyboardStateTests
 		// Arrange
 		var kb = new VirtualKeyboardState();
 		kb.PressAction(5, VirtualKeyMode.Hold, 0.5f);
+		kb.Tick(0.016f);
 
 		// Act
 		kb.Tick(0.6f);

@@ -1,3 +1,4 @@
+using System;
 using System.Reflection;
 using AmongUs.GameOptions;
 using ExtremeRoles.GameMode;
@@ -11,10 +12,14 @@ using Xunit;
 namespace ExtremeRoles.UnitTest.GameMode;
 
 [Collection(nameof(MockSetupHelper.SetupUnityCommonMocks))]
-public class ExtremeGameModeManagerTests
+public class ExtremeGameModeManagerTests : IDisposable
 {
+    private readonly ExtremeGameModeManager? previousInstance;
+
     public ExtremeGameModeManagerTests()
     {
+        this.previousInstance = ExtremeGameModeManager.Instance;
+
         MockSetupHelper.SetupUnityCommonMocks();
         MockSetupHelper.SetupExtremeSystemTypeManagerMock();
         MockSetupHelper.SetupAmongUsClientMock();
@@ -29,10 +34,20 @@ public class ExtremeGameModeManagerTests
         ResetInstance();
     }
 
+    public void Dispose()
+    {
+        SetInstance(this.previousInstance);
+    }
+
     private static void ResetInstance()
     {
+        SetInstance(null);
+    }
+
+    private static void SetInstance(ExtremeGameModeManager? instance)
+    {
         var prop = typeof(ExtremeGameModeManager).GetProperty(nameof(ExtremeGameModeManager.Instance), BindingFlags.Public | BindingFlags.Static);
-        prop?.SetValue(null, null);
+        prop?.SetValue(null, instance);
     }
 
     [Fact]
