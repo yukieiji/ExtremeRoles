@@ -2,9 +2,6 @@
 
 `ExtremeRoles/Roles`・`ExtremeRoles/GhostRoles` と `ExtremeRoles.UnitTest` の突合、および `Microsoft.Testing.Extensions.CodeCoverage`（Cobertura XML、`final_full_cov.xml`）による計測結果。
 
-> [!IMPORTANT]
-> 作業開始時は `develop/v2027.1.27-NewWave` ブランチから `Skills` と `.mockbuilder` を持ってきて作業すること。
-
 > [!NOTE]
 > 表記: `line% / branch%`（本体クラス基準）。ヘッドレス IL2CPP 環境でモック不可な経路（`new GameObject(...).transform` / `MapOptions.set_Mode` / `DynamicAdapter` `TypeLoadException` / `ExtremeMultiModalAbilityButton` 等）は備考欄に記載。
 

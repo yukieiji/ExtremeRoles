@@ -14,24 +14,6 @@ namespace ExtremeRoles.DebugApi.State;
 
 #nullable enable
 
-internal enum DebugTestMode
-{
-	Asset,
-	Lobby,
-	All,
-	Performance,
-	Translations,
-}
-
-internal readonly record struct DebugTestRequest(DebugTestMode Mode, string? Filter);
-
-internal interface ITestRunnerController
-{
-	bool TryParseMode(string? rawMode, out DebugTestMode mode, out string error);
-	bool TryEnqueue(DebugTestMode mode, string? filter, out string error);
-	void Tick();
-}
-
 internal sealed class TestRunnerController(IDebugApiLogger logger) : ITestRunnerController
 {
 	private readonly IDebugApiLogger logger = logger;
@@ -130,7 +112,7 @@ internal sealed class TestRunnerController(IDebugApiLogger logger) : ITestRunner
 	private void startLobbyRunners(bool assetOnly, string? filter)
 	{
 		IServiceProvider provider = ExtremeRolesTestPlugin.Instance.Provider;
-		var targetRunners = new List<ILobbyTestRunner>();
+		List<ILobbyTestRunner> targetRunners = [];
 
 		foreach (ILobbyTestRunner runner in provider.GetServices<ILobbyTestRunner>())
 		{

@@ -37,15 +37,46 @@ if ($LogLevel -notin $AllowedLogLevels) {
     exit 1
 }
 
-Write-Host "=== Building ExtremeRoles with Mock ==="
-& (Join-Path $ScriptDir "ExtremeRoles.UnitTest\build_with_mock.ps1") -LogLevel $LogLevel
-if ($LASTEXITCODE -ne 0) {
-    exit $LASTEXITCODE
-}
+$unitTestProjPath = Join-Path $ScriptDir "ExtremeRoles.UnitTest\ExtremeRoles.UnitTest.csproj"
+$debugApiTestProjPath = Join-Path $ScriptDir "ExtremeRoles.DebugApi.UnitTest\ExtremeRoles.DebugApi.UnitTest.csproj"
+$hasDebugApiFilter = ($TestArgs | Where-Object { [string]$_ -like '*ExtremeRoles.DebugApi.UnitTest*' }).Count -gt 0
 
-Write-Host "=== Running Unit Tests ==="
-$projPath = Join-Path $ScriptDir "ExtremeRoles.UnitTest\ExtremeRoles.UnitTest.csproj"
-& dotnet test --project $projPath @TestArgs
-if ($LASTEXITCODE -ne 0) {
-    exit $LASTEXITCODE
+if ($hasDebugApiFilter) {
+    Write-Host "=== Running DebugApi Unit Tests ==="
+    & dotnet test --project $debugApiTestProjPath @TestArgs
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+    }
+}
+elseif ($TestArgs.Count -eq 0) {
+    Write-Host "=== Building ExtremeRoles with Mock ==="
+    & (Join-Path $ScriptDir "ExtremeRoles.UnitTest\build_with_mock.ps1") -LogLevel $LogLevel
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+    }
+
+    Write-Host "=== Running Unit Tests ==="
+    & dotnet test --project $unitTestProjPath
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+    }
+
+    Write-Host "=== Running DebugApi Unit Tests ==="
+    & dotnet test --project $debugApiTestProjPath
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+    }
+}
+else {
+    Write-Host "=== Building ExtremeRoles with Mock ==="
+    & (Join-Path $ScriptDir "ExtremeRoles.UnitTest\build_with_mock.ps1") -LogLevel $LogLevel
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+    }
+
+    Write-Host "=== Running Unit Tests ==="
+    & dotnet test --project $unitTestProjPath @TestArgs
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+    }
 }

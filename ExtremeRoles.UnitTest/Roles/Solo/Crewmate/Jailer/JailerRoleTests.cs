@@ -110,6 +110,7 @@ public class JailerRoleTests : IDisposable
 
 	public void Dispose()
 	{
+		PlayerCache.RemovePlayerControl(_ => true);
 		this.magHook.Dispose();
 		this.normHook.Dispose();
 		this.ctorHook.Dispose();
@@ -248,13 +249,16 @@ public class JailerRoleTests : IDisposable
 		var localPlayerMock = MockSetupHelper.SetupPlayerControlMocks();
 		localPlayerMock.SetupGet(p => p.PlayerId).Returns(localId);
 		localPlayerMock.SetupGet(p => p.CanMove).Returns(true);
+		localPlayerMock.Setup(p => p.GetTruePosition()).Returns(new Vector2(0f, 0f));
 
 		var mockTargetControl = new Mock<PlayerControl>(IntPtr.Zero);
 		mockTargetControl.SetupGet(p => p.PlayerId).Returns(targetId);
 		mockTargetControl.SetupGet(p => p.inVent).Returns(false);
 		mockTargetControl.SetupGet(p => p.inMovingPlat).Returns(false);
 		mockTargetControl.SetupGet(p => p.onLadder).Returns(false);
+		mockTargetControl.Setup(p => p.GetTruePosition()).Returns(new Vector2(0f, 0f));
 
+		PlayerCache.RemovePlayerControl(_ => true);
 		PlayerCache.AddPlayerControl(localPlayerMock.Object);
 		PlayerCache.AddPlayerControl(mockTargetControl.Object);
 

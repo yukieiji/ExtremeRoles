@@ -205,6 +205,9 @@ public class InspectorRoleTests
 	[Fact]
 	public void IsAbilityUse_ReturnsCommonUseValue()
 	{
+		var localPlayerMock = MockSetupHelper.SetupPlayerControlMocks();
+		localPlayerMock.SetupGet(p => p.CanMove).Returns(false);
+
 		var role = new Inspector();
 
 		bool result = role.IsAbilityUse();

@@ -105,7 +105,7 @@ public class ChargerTests : IDisposable
 		MockSetupHelper.SetupGameDataMock();
 		MockSetupHelper.SetupDestroyableSingletonMock<HudManager>();
 		MockSetupHelper.SetupOptionManager();
-		SetupGameOptionsManagerMock();
+		MockSetupHelper.SetupGameOptionsManagerMock();
 		SetupMasksAndPhysicsMocks();
 
 		var shipStateField = typeof(ExtremeRolesPlugin).GetField("<ShipState>k__BackingField", BindingFlags.NonPublic | BindingFlags.Static);
@@ -257,20 +257,6 @@ public class ChargerTests : IDisposable
 			var mockLobbyHelper = new Mock<MockLobbyBehaviourget_InstanceHelper>();
 			mockLobbyHelper.Setup(x => x.Invoke()).Returns((LobbyBehaviour)null!);
 			MockLobbyBehaviourget_InstanceHelper.Instance = mockLobbyHelper.Object;
-		}
-	}
-
-	private static void SetupGameOptionsManagerMock()
-	{
-		if (MockGameOptionsManagerget_InstanceHelper.Instance == null)
-		{
-			var mockGameOptions = new Mock<IGameOptions>(IntPtr.Zero);
-			var mockGameOptionsManager = new Mock<GameOptionsManager>(IntPtr.Zero);
-			mockGameOptionsManager.SetupGet(g => g.CurrentGameOptions).Returns(mockGameOptions.Object);
-
-			var mockOptionsMgrHelper = new Mock<MockGameOptionsManagerget_InstanceHelper>();
-			mockOptionsMgrHelper.Setup(h => h.Invoke()).Returns(mockGameOptionsManager.Object);
-			MockGameOptionsManagerget_InstanceHelper.Instance = mockOptionsMgrHelper.Object;
 		}
 	}
 

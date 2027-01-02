@@ -2,7 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Net;
 
+using InnerNet;
+
 using ExtremeRoles.DebugApi.Input;
+using ExtremeRoles.DebugApi.Recording;
+using ExtremeRoles.DebugApi.RoleAssignment;
 using ExtremeRoles.Module.Interface;
 using ExtremeRoles.Module.SystemType;
 using ExtremeRoles.Performance.Il2Cpp;
@@ -11,68 +15,156 @@ namespace ExtremeRoles.DebugApi.Handlers;
 
 #nullable enable
 
-internal readonly record struct DebugStatusDto(
-	string Scene,
-	string GameState,
-	string Progress,
-	bool IsHost,
-	bool IsLobby,
-	bool IsInGame,
-	bool IsMeeting,
-	bool IsEndGame,
+internal enum DebugScene
+{
+	MainMenu,
+	Lobby,
+	InGame,
+	Meeting,
+	EndGame,
+}
+
+internal enum DebugClientRole
+{
+	None,
+	Host,
+	Client,
+}
+
+internal enum DebugFeatureState
+{
+	Idle,
+	Active,
+}
+
+internal readonly record struct DebugGameStatusDto(
+	InnerNetClient.GameStates State,
+	GameProgressSystem.Progress Progress,
+	DebugClientRole ClientRole,
 	byte? MapId,
-	int TotalPlayers,
-	int AlivePlayers,
-	int DummyPlayers,
-	IReadOnlyList<string> ActiveSabotages,
+	IReadOnlyList<string> ActiveSabotages);
+
+internal readonly record struct DebugPlayersSummaryDto(
+	int Total,
+	int Alive,
+	int Dummy);
+
+internal readonly record struct DebugToolsStatusDto(
 	int ReservedRolesCount,
-	bool IsMovementEmulating);
+	DebugFeatureState MovementEmulation,
+	RecordingState Recording);
+
+internal readonly record struct DebugStatusDto(
+	DebugScene Scene,
+	DebugGameStatusDto Game,
+	DebugPlayersSummaryDto Players,
+	DebugToolsStatusDto Debug);
 
 internal sealed class GetStatusHandler(
-	RoleAssignment.IRoleReservationStore roleReservations,
-	IMovementEmulatorState movementEmulator) : IRequestHandler
+	IRoleReservationStore roleReservations,
+	IMovementEmulatorState movementEmulator,
+	IScreenRecordingController recordingController) : IRequestHandler
 {
-	private readonly RoleAssignment.IRoleReservationStore roleReservations = roleReservations;
+	private static readonly GameProgressSystem.Progress[] progressValues =
+		Enum.GetValues<GameProgressSystem.Progress>();
+
+	private readonly IRoleReservationStore roleReservations = roleReservations;
 	private readonly IMovementEmulatorState movementEmulator = movementEmulator;
+	private readonly IScreenRecordingController recordingController = recordingController;
 
 	public Action<HttpListenerContext> Request => this.handle;
 
 	private void handle(HttpListenerContext context)
 	{
-		bool isLobby = LobbyBehaviour.Instance != null;
-		bool isMeeting = MeetingHud.Instance != null;
-		bool isEndGame = UnityEngine.GameObject.Find("EndGameNavigation") != null;
-		bool isInGame = ShipStatus.Instance != null && !isLobby && !isEndGame;
+		DebugScene scene = resolveScene();
+		InnerNetClient.GameStates gameState = AmongUsClient.Instance != null
+			? AmongUsClient.Instance.GameState
+			: InnerNetClient.GameStates.NotJoined;
+		GameProgressSystem.Progress progress = resolveProgress();
+		DebugClientRole clientRole = resolveClientRole();
 
-		string scene = isLobby
-			? "Lobby"
-			: isEndGame
-				? "EndGame"
-				: isMeeting
-					? "Meeting"
-					: isInGame
-						? "InGame"
-						: "MainMenu";
-
-		string gameState = AmongUsClient.Instance != null
-			? AmongUsClient.Instance.GameState.ToString()
-			: "None";
-
-		string progress = "None";
-		foreach (GameProgressSystem.Progress p in Enum.GetValues<GameProgressSystem.Progress>())
-		{
-			if (p != GameProgressSystem.Progress.None && GameProgressSystem.Is(p))
-			{
-				progress = p.ToString();
-				break;
-			}
-		}
-
-		bool isHost = AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost;
 		byte? mapId = GameOptionsManager.Instance != null && GameOptionsManager.Instance.CurrentGameOptions != null
 			? GameOptionsManager.Instance.CurrentGameOptions.MapId
 			: null;
 
+		DebugPlayersSummaryDto playersSummary = buildPlayersSummary();
+		List<string> sabotages = buildActiveSabotages();
+
+		int reservedCount = this.roleReservations.Get()?.Assignments.Count ?? 0;
+		DebugFeatureState movementState = this.movementEmulator.IsActive
+			? DebugFeatureState.Active
+			: DebugFeatureState.Idle;
+
+		DebugApiResponse.WriteOk(
+			context.Response,
+			new DebugStatusDto(
+				scene,
+				new DebugGameStatusDto(
+					gameState,
+					progress,
+					clientRole,
+					mapId,
+					sabotages),
+				playersSummary,
+				new DebugToolsStatusDto(
+					reservedCount,
+					movementState,
+					this.recordingController.State)));
+	}
+
+	private static DebugScene resolveScene()
+	{
+		if (LobbyBehaviour.Instance != null)
+		{
+			return DebugScene.Lobby;
+		}
+
+		if (UnityEngine.GameObject.Find("EndGameNavigation") != null)
+		{
+			return DebugScene.EndGame;
+		}
+
+		if (MeetingHud.Instance != null)
+		{
+			return DebugScene.Meeting;
+		}
+
+		if (ShipStatus.Instance != null)
+		{
+			return DebugScene.InGame;
+		}
+
+		return DebugScene.MainMenu;
+	}
+
+	private static DebugClientRole resolveClientRole()
+	{
+		if (AmongUsClient.Instance == null
+			|| AmongUsClient.Instance.GameState == InnerNetClient.GameStates.NotJoined)
+		{
+			return DebugClientRole.None;
+		}
+
+		return AmongUsClient.Instance.AmHost
+			? DebugClientRole.Host
+			: DebugClientRole.Client;
+	}
+
+	private static GameProgressSystem.Progress resolveProgress()
+	{
+		foreach (GameProgressSystem.Progress p in progressValues)
+		{
+			if (p != GameProgressSystem.Progress.None && GameProgressSystem.Is(p))
+			{
+				return p;
+			}
+		}
+
+		return GameProgressSystem.Progress.None;
+	}
+
+	private static DebugPlayersSummaryDto buildPlayersSummary()
+	{
 		int totalPlayers = 0;
 		int alivePlayers = 0;
 		int dummyPlayers = 0;
@@ -84,11 +176,13 @@ internal sealed class GetStatusHandler(
 				{
 					continue;
 				}
+
 				totalPlayers++;
 				if (!info.IsDead && !info.Disconnected)
 				{
 					alivePlayers++;
 				}
+
 				if (info.Object != null && info.Object.isDummy)
 				{
 					dummyPlayers++;
@@ -96,7 +190,12 @@ internal sealed class GetStatusHandler(
 			}
 		}
 
-		var sabotages = new List<string>();
+		return new DebugPlayersSummaryDto(totalPlayers, alivePlayers, dummyPlayers);
+	}
+
+	private static List<string> buildActiveSabotages()
+	{
+		List<string> sabotages = [];
 		if (PlayerControl.LocalPlayer != null)
 		{
 			foreach (PlayerTask task in PlayerControl.LocalPlayer.myTasks.GetFastEnumerator())
@@ -108,25 +207,6 @@ internal sealed class GetStatusHandler(
 			}
 		}
 
-		int reservedCount = this.roleReservations.Get()?.Assignments.Count ?? 0;
-
-		DebugApiResponse.WriteOk(
-			context.Response,
-			new DebugStatusDto(
-				scene,
-				gameState,
-				progress,
-				isHost,
-				isLobby,
-				isInGame,
-				isMeeting,
-				isEndGame,
-				mapId,
-				totalPlayers,
-				alivePlayers,
-				dummyPlayers,
-				sabotages,
-				reservedCount,
-				this.movementEmulator.IsActive));
+		return sabotages;
 	}
 }

@@ -4,6 +4,7 @@ using System.Net;
 
 using ExtremeRoles.Helper;
 using ExtremeRoles.Module.Interface;
+using ExtremeRoles.Performance.Il2Cpp;
 
 namespace ExtremeRoles.DebugApi.Handlers;
 
@@ -23,9 +24,19 @@ internal sealed class PostSpawnDummiesHandler : IRequestHandler
 		if (AmongUsClient.Instance == null ||
 			!AmongUsClient.Instance.AmHost ||
 			LobbyBehaviour.Instance == null ||
-			GameData.Instance == null)
+			GameData.Instance == null ||
+			PlayerControl.LocalPlayer == null)
 		{
 			DebugApiResponse.WriteError(context.Response, HttpStatusCode.PreconditionFailed, "Must be host in lobby to spawn dummies.");
+			return;
+		}
+
+		if (hasNonHostRealPlayer(PlayerControl.LocalPlayer.PlayerId))
+		{
+			DebugApiResponse.WriteError(
+				context.Response,
+				HttpStatusCode.PreconditionFailed,
+				"Cannot spawn dummies when real players other than host are in the lobby.");
 			return;
 		}
 
@@ -57,5 +68,23 @@ internal sealed class PostSpawnDummiesHandler : IRequestHandler
 		}
 
 		DebugApiResponse.WriteOk(context.Response, new ApiOkDto(true, $"Spawned {plan.Names.Count} dummy player(s)."));
+	}
+
+	private static bool hasNonHostRealPlayer(byte hostPlayerId)
+	{
+		foreach (NetworkedPlayerInfo info in GameData.Instance.AllPlayers.GetFastEnumerator())
+		{
+			if (info == null || info.Disconnected || info.PlayerId == hostPlayerId)
+			{
+				continue;
+			}
+
+			if (info.Object == null || !info.Object.isDummy)
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 }
