@@ -39,8 +39,33 @@ case "$LOG_LEVEL" in
         ;;
 esac
 
-echo "=== Building ExtremeRoles with Mock ==="
-bash "$SCRIPT_DIR/ExtremeRoles.UnitTest/build_with_mock.sh" --log-level "$LOG_LEVEL"
+UNIT_TEST_PROJ="$SCRIPT_DIR/ExtremeRoles.UnitTest/ExtremeRoles.UnitTest.csproj"
+DEBUG_API_TEST_PROJ="$SCRIPT_DIR/ExtremeRoles.DebugApi.UnitTest/ExtremeRoles.DebugApi.UnitTest.csproj"
 
-echo "=== Running Unit Tests ==="
-dotnet test --project "$SCRIPT_DIR/ExtremeRoles.UnitTest/ExtremeRoles.UnitTest.csproj" "${TEST_ARGS[@]}"
+HAS_DEBUG_API_FILTER=false
+for arg in "${TEST_ARGS[@]}"; do
+    if [[ "$arg" == *"ExtremeRoles.DebugApi.UnitTest"* ]]; then
+        HAS_DEBUG_API_FILTER=true
+        break
+    fi
+done
+
+if [[ "$HAS_DEBUG_API_FILTER" == true ]]; then
+    echo "=== Running DebugApi Unit Tests ==="
+    dotnet test --project "$DEBUG_API_TEST_PROJ" "${TEST_ARGS[@]}"
+elif [[ ${#TEST_ARGS[@]} -eq 0 ]]; then
+    echo "=== Building ExtremeRoles with Mock ==="
+    bash "$SCRIPT_DIR/ExtremeRoles.UnitTest/build_with_mock.sh" --log-level "$LOG_LEVEL"
+
+    echo "=== Running Unit Tests ==="
+    dotnet test --project "$UNIT_TEST_PROJ"
+
+    echo "=== Running DebugApi Unit Tests ==="
+    dotnet test --project "$DEBUG_API_TEST_PROJ"
+else
+    echo "=== Building ExtremeRoles with Mock ==="
+    bash "$SCRIPT_DIR/ExtremeRoles.UnitTest/build_with_mock.sh" --log-level "$LOG_LEVEL"
+
+    echo "=== Running Unit Tests ==="
+    dotnet test --project "$UNIT_TEST_PROJ" "${TEST_ARGS[@]}"
+fi

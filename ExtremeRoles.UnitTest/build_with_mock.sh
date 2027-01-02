@@ -52,6 +52,17 @@ fi
 if [ -z "$BUILDER_EXEC" ]; then
     echo "Mock builder not found in $MOCK_DIR. Fetching latest release..."
 
+    TESTABLE_AMONG_US_ACCESS="${TestableAmongUsAccess:-}"
+    if [ -z "$TESTABLE_AMONG_US_ACCESS" ]; then
+        while IFS= read -r var_name; do
+            var_lower="$(printf '%s' "$var_name" | tr '[:upper:]' '[:lower:]')"
+            if [ "$var_lower" = "testableamongusaccess" ] && [ -n "${!var_name:-}" ]; then
+                TESTABLE_AMONG_US_ACCESS="${!var_name}"
+                break
+            fi
+        done < <(compgen -e)
+    fi
+
     RELEASE_JSON=""
     # Try without token first
     RELEASE_JSON=$(curl -sSL "https://api.github.com/repos/yukieiji/TestableAmongUsModBuilder/releases/latest" 2>/dev/null || true)
@@ -59,8 +70,8 @@ if [ -z "$BUILDER_EXEC" ]; then
     # Check if response contains valid asset info
     if ! echo "$RELEASE_JSON" | grep -q "$ASSET_NAME"; then
         echo "Fetching release info without token failed. Trying with TestableAmongUsAccess token..."
-        if [ -n "$TestableAmongUsAccess" ]; then
-            RELEASE_JSON=$(curl -sSL -H "Authorization: token $TestableAmongUsAccess" "https://api.github.com/repos/yukieiji/TestableAmongUsModBuilder/releases/latest")
+        if [ -n "$TESTABLE_AMONG_US_ACCESS" ]; then
+            RELEASE_JSON=$(curl -sSL -H "Authorization: token $TESTABLE_AMONG_US_ACCESS" "https://api.github.com/repos/yukieiji/TestableAmongUsModBuilder/releases/latest")
         else
             echo "Error: Failed to fetch release info and TestableAmongUsAccess environment variable is not set." >&2
             exit 1
@@ -97,8 +108,8 @@ sys.exit(1)
 
     if [ "$DOWNLOAD_SUCCESS" -ne 1 ]; then
         echo "Downloading asset without token failed. Retrying with token..."
-        if [ -n "$TestableAmongUsAccess" ]; then
-            curl -sSL -H "Authorization: token $TestableAmongUsAccess" -H "Accept: application/octet-stream" "$ASSET_API_URL" -o "$ZIP_PATH"
+        if [ -n "$TESTABLE_AMONG_US_ACCESS" ]; then
+            curl -sSL -H "Authorization: token $TESTABLE_AMONG_US_ACCESS" -H "Accept: application/octet-stream" "$ASSET_API_URL" -o "$ZIP_PATH"
         else
             echo "Error: Download failed and TestableAmongUsAccess environment variable is not set." >&2
             exit 1
